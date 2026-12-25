@@ -2,11 +2,12 @@
 import * as THREE from 'three';
 import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
 import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
+import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
 import { BRAIN, CAMERA, QUALITY, PALETTE } from './config.js';
 import { REGIONS, WAVES } from './content.js';
 import { createBrain, graph } from './brain.js';
-import { skyVertex, skyFragment, spriteVertex, dotFragment } from './shaders.js';
+import { skyVertex, skyFragment, spriteVertex, dotFragment, toneShader } from './shaders.js';
 import { regionCentre } from './brain-data.js';
 import { createSynapseVisuals } from './synapse-visuals.js';
 import { clamp, damp, lerp, rng } from './util.js';
@@ -92,8 +93,9 @@ export function createScene(canvas) {
 
   const composer = new EffectComposer(renderer);
   composer.addPass(new RenderPass(scene, camera));
-  const bloom = new UnrealBloomPass(new THREE.Vector2(256, 256), 0.62, 0.55, 0.3);
+  const bloom = new UnrealBloomPass(new THREE.Vector2(256, 256), 0.45, 0.5, 0.42);
   composer.addPass(bloom);
+  composer.addPass(new ShaderPass(toneShader));
 
   let width = 0, height = 0;
   const pixelRatio = () => Math.min(window.devicePixelRatio || 1, QUALITY.maxPixelRatio) * (quality.level > 0 ? 0.7 : 1);
@@ -166,7 +168,7 @@ export function createScene(canvas) {
     const fit = clamp(0.9 / camera.aspect, 1, 1.85);
     const lockedYaw = Math.PI * 2 * Math.round(view.yaw / (Math.PI * 2));
     const poses = {
-      brain: [view.yaw, view.pitch, view.dist * fit, ...view.target, portrait ? 0 : 0.17, portrait ? (view.region >= 0 ? -0.2 : -0.12) : 0],
+      brain: [view.yaw, view.pitch, view.dist * fit * (view.region < 0 ? 1.07 : 1), ...view.target, portrait ? 0 : 0.2, portrait ? (view.region >= 0 ? -0.2 : -0.12) : 0],
       synapse: [lockedYaw, 0.04, lerp(10.5, 4.8, view.synapseProgress) * (portrait ? 1.35 : 1), 0, 0, 0, portrait ? 0 : 0.18, portrait ? -0.14 : 0],
       memory: [lockedYaw, 0, 8, 0, 0, 0, 0, 0],
       grow: [lockedYaw, 0.22, 7, 0, -0.6, 0, 0, 0],
@@ -184,7 +186,7 @@ export function createScene(canvas) {
     camera.updateMatrixWorld();
 
     // Keep the additive glow from burning out where points crowd together.
-    bloom.strength = lerp(0.62, 0.45, weights.synapse);
+    bloom.strength = lerp(0.45, 0.35, weights.synapse);
     dust.rotation.y = state.time * 0.008;
     synapse.update(sim, weights.synapse);
     composer.render(dt);

@@ -61,6 +61,16 @@ if (!process.argv.includes('--shots-only')) {
     await until(page, () => window.__mreza.three.uniforms.uIntro.value === 1);
   });
 
+  await test('fonts load and cover č, š, ž', async () => {
+    const faces = await page.evaluate(async () => {
+      await document.fonts.load('16px Figtree', 'čšž');
+      await document.fonts.load('16px Unbounded', 'čšž');
+      await document.fonts.ready;
+      return [...document.fonts].map((f) => `${f.family} ${f.unicodeRange.slice(0, 6)} ${f.status}`);
+    });
+    assert.equal(faces.filter((f) => f.endsWith('loaded')).length, 4, faces.join(', '));
+  });
+
   await test('clicking a neuron starts a wave', async () => {
     const before = await read(page, () => window.__mreza.three.stats.waves);
     const point = await read(page, () => window.__mreza.three.neuronOnScreen());

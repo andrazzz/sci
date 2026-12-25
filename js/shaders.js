@@ -64,7 +64,7 @@ void main() {
 
   vec3 base = uPal[int(aColor + 0.5)];
   float flash = nodeGlow(aNode, uTime);
-  float alpha = aShade * 0.78;
+  float alpha = aShade * 0.62;
   float size = 1.0 + step(0.975, aSeed) * 1.8;
   if (uActiveMix > 0.0 && uActive > -0.5) {
     base = mix(base, uRegionCol[int(uActive + 0.5)], lit);
@@ -88,8 +88,14 @@ void main() {
 
   vec4 mv = modelViewMatrix * vec4(p, 1.0);
   gl_Position = projectionMatrix * mv;
-  gl_PointSize = max(1.0, size * uPx * 0.022 / -mv.z);
-  float depthFade = mix(1.0, clamp(1.0 - (-mv.z - length(cameraPosition)) * 0.42, 0.28, 1.25), brainW);
+  gl_PointSize = max(1.0, size * uPx * mix(0.014, 0.0105, brainW) / -mv.z);
+  float depthFade = mix(1.0, clamp(1.0 - (-mv.z - length(cameraPosition)) * 0.55, 0.2, 1.2), brainW);
+  // Light the cloud like a surface: a key light, a bright rim and a faint far side.
+  vec3 nrm = normalize(mat3(modelViewMatrix) * normalize((position - vec3(0.0, 0.05, -0.05)) * vec3(1.0, 1.1, 0.62)));
+  float facing = nrm.z;
+  float key = max(0.0, dot(nrm, normalize(vec3(-0.35, 0.75, 0.55))));
+  float form = mix(0.1, 0.4 + 0.9 * key, smoothstep(-0.25, 0.45, facing)) + 0.75 * sq(1.0 - abs(facing));
+  depthFade *= mix(1.0, form, brainW);
   vColor = col;
   vAlpha = alpha * depthFade * (0.15 + 0.85 * k);
 }
@@ -139,7 +145,7 @@ void main() {
     if (h > -0.2 && h < 2.6) wave = max(wave, exp(-sq((s - h) * 4.5)) + 0.35 * step(s, h) * exp(-(h - s) * 1.8));
   }
 
-  float alpha = 0.105 + ambient * 0.75;
+  float alpha = 0.13 + ambient * 0.7;
   if (uActive > -0.5) {
     col = mix(col, uRegionCol[int(uActive + 0.5)], act);
     alpha *= mix(1.0, act > 0.0 ? 2.6 : 0.2, uActiveMix);
@@ -179,10 +185,10 @@ void main() {
   if (uActive > -0.5) { col = mix(col, uRegionCol[int(uActive + 0.5)], act); dim = mix(1.0, act > 0.0 ? 1.3 : 0.22, uActiveMix); }
   vec4 mv = modelViewMatrix * vec4(p, 1.0);
   gl_Position = projectionMatrix * mv;
-  gl_PointSize = uPx * (0.085 + flash * 0.16 + hov * 0.2 + act * 0.03) / -mv.z;
+  gl_PointSize = uPx * (0.055 + flash * 0.11 + hov * 0.16 + act * 0.02) / -mv.z;
   float depthFade = clamp(1.0 - (-mv.z - length(cameraPosition)) * 0.42, 0.3, 1.2);
   vColor = col + vec3(flash * 0.7 + hov * 0.4);
-  vAlpha = (0.75 * dim + flash + hov) * depthFade * uBrain * smoothstep(0.5, 1.0, uIntro);
+  vAlpha = (0.6 * dim + flash + hov) * depthFade * uBrain * smoothstep(0.5, 1.0, uIntro);
 }
 `;
 
@@ -239,3 +245,23 @@ void main() {
   vAlpha = aAlpha * uAll;
 }
 `;
+
+// Soft shoulder before the screen: overlapping glow keeps its hue and never clips to white.
+export const toneShader = {
+  uniforms: { tDiffuse: { value: null } },
+  vertexShader: /* glsl */`
+varying vec2 vUv;
+void main() { vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }
+`,
+  fragmentShader: /* glsl */`
+uniform sampler2D tDiffuse;
+varying vec2 vUv;
+void main() {
+  vec3 c = texture2D(tDiffuse, vUv).rgb;
+  float m = max(c.r, max(c.g, c.b));
+  float knee = 0.6;
+  if (m > knee) c *= (knee + (0.97 - knee) * (1.0 - exp(-(m - knee) / (0.97 - knee)))) / m;
+  gl_FragColor = vec4(c, 1.0);
+}
+`,
+};
