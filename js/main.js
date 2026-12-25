@@ -161,6 +161,7 @@ window.addEventListener('keydown', (e) => {
 });
 
 // ---- Which scene is in view ----
+let lastActive = null;
 function readScroll() {
   const middle = window.innerHeight / 2;
   let active = sections[0];
@@ -170,7 +171,9 @@ function readScroll() {
     if (a.hash === `#${active.id}`) a.setAttribute('aria-current', 'location');
     else a.removeAttribute('aria-current');
   }
-  if (active !== regionsSection && regions.current >= 0) regions.select(-1);
+  // Close the story only when the visitor leaves the regions, not while approaching them.
+  if (lastActive === regionsSection && active !== regionsSection && regions.current >= 0) regions.select(-1);
+  lastActive = active;
   if (active !== hero) setHover(-1);
   const syn = $('#synapse').getBoundingClientRect();
   if (three) three.view.synapseProgress = clamp(-syn.top / Math.max(1, syn.height - window.innerHeight), 0, 1);
