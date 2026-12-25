@@ -51,7 +51,7 @@ function cortex(rand, depth) {
   y -= temporal * 0.3; x *= 1 + temporal * 0.12;       // temporal lobe
   if (y < -0.2 && z < -0.55) y += (-0.55 - z) * 0.45;  // room for the cerebellum
   const k = swell * depth;
-  return [side * (0.055 + x * k), y * k + 0.14, z * k, rim ? 1.35 : 0.3 + Math.min(fold, 0.5) * 0.6];
+  return [side * (0.055 + x * k), y * k + 0.14, z * k, rim ? 1.65 : 0.16 + Math.min(fold, 0.5) * 0.45];
 }
 
 function cerebellum(rand, depth) {

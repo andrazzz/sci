@@ -69,7 +69,7 @@ void main() {
   vec3 base = uPal[int(aColor + 0.5)];
   float flash = nodeGlow(aNode, uTime);
   float alpha = aShade * 0.62;
-  float size = 1.0 + step(0.975, aSeed) * 1.8;
+  float size = 1.0 + step(0.975, aSeed) * 1.8 + step(1.5, aShade) * 0.4 * brainW;
   if (uActiveMix > 0.0 && uActive > -0.5) {
     base = mix(base, uRegionCol[int(uActive + 0.5)], lit);
     alpha *= mix(1.0, lit > 0.0 ? 1.75 : 0.16, uActiveMix * brainW);

@@ -215,10 +215,19 @@ export function createScene(canvas) {
   }
 
   /** Screen positions of the neurons closest to a point, for the pointer threads. */
-  const nearest = (px, py, count) => graph.nodes
-    .map((n) => project(n.x, n.y, n.z))
-    .sort((a, b) => Math.hypot(a.x - px, a.y - py) - Math.hypot(b.x - px, b.y - py))
-    .slice(0, count);
+  const nearest = (px, py, count) => {
+    const best = new Array(count).fill(null);
+    const score = new Array(count).fill(Infinity);
+    for (const n of graph.nodes) {
+      const p = project(n.x, n.y, n.z);
+      const d = Math.hypot(p.x - px, p.y - py);
+      if (d > 200) continue;
+      const sector = Math.min(count - 1, Math.floor((Math.atan2(p.y - py, p.x - px) / (Math.PI * 2) + 0.5) * count));
+      const off = Math.abs(d - 115); // one neuron per direction, at arm's length
+      if (off < score[sector]) { score[sector] = off; best[sector] = p; }
+    }
+    return best.filter(Boolean);
+  };
 
   const regionPoints = () => REGIONS.map((_, i) => project(...regionCentre(i)));
 
