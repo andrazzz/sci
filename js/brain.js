@@ -1,6 +1,6 @@
 // The living brain in Three.js: point cloud, curved fibres, neuron somata and signal waves.
 import * as THREE from 'three';
-import { BRAIN, PALETTE, WAVE_SPEED } from './config.js';
+import { BRAIN, PALETTE } from './config.js';
 import { REGIONS, WAVES } from './content.js';
 import { buildGraph, buildCloud, waveTimes } from './brain-data.js';
 import { cloudVertex, dotFragment, fibreVertex, fibreFragment, somaVertex, somaFragment } from './shaders.js';
@@ -28,7 +28,6 @@ export function fireWave(start, { maxHops, silent } = {}) {
 }
 
 export const randomNeuron = () => Math.floor(Math.random() * nodeCount);
-export const waveDurationPerUnit = WAVE_SPEED.secondsPerUnit;
 
 let brain = null;
 

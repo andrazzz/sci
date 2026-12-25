@@ -5,6 +5,8 @@ uniform sampler2D tNodes;
 uniform vec3 uPal[5];
 uniform vec3 uRegionCol[5];
 
+float sq(float x) { return x * x; }   // pow() is undefined for negative bases
+
 float nodeGlow(float node, float time) {
   vec4 s = texelFetch(tNodes, ivec2(int(node), 0), 0);
   float g = 0.0;
@@ -40,8 +42,8 @@ void main() {
   int r = int(aRegion + 0.5);
   bool inRegion = aRegion > -0.5;
   vec3 brain = position;
-  float active = (inRegion && abs(aRegion - uActive) < 0.5) ? uActiveMix : 0.0;
-  if (active > 0.0) brain += character(position, r, aSeed, uTime) * active * uCalm;
+  float lit = (inRegion && abs(aRegion - uActive) < 0.5) ? uActiveMix : 0.0;
+  if (lit > 0.0) brain += character(position, r, aSeed, uTime) * lit * uCalm;
   brain += 0.006 * uCalm * sin(uTime * 0.9 + aSeed * 40.0 + vec3(0.0, 2.0, 4.0));
 
   vec3 syn = aSyn + 0.012 * uCalm * sin(uTime * 1.4 + aSeed * 50.0 + vec3(0.0, 2.0, 4.0));
@@ -50,7 +52,7 @@ void main() {
   vec3 field = aField; field.y += 0.12 * uCalm * sin(uTime * 0.6 + aField.x * 1.1 + aField.z);
   vec3 wav = aWave;
   float f = 0.5 + uWaveHz * 0.11;
-  float env = exp(-pow((aWave.z + 1.0) * 0.28, 2.0));
+  float env = exp(-sq((aWave.z + 1.0) * 0.28));
   wav.y += (sin(aWave.x * f - uTime * 2.2 + aWave.z * 0.9) * 0.55 + sin(aWave.x * f * 2.3 + uTime * 1.3 - aWave.z * 1.7) * 0.22) * env * (0.4 + uCalm * 0.6);
 
   vec3 p = brain * brainW + syn * uW.x + neb * uW.y + field * uW.z + wav * uW.w;
@@ -65,9 +67,9 @@ void main() {
   float alpha = aShade * 0.78;
   float size = 1.0 + step(0.975, aSeed) * 1.8;
   if (uActiveMix > 0.0 && uActive > -0.5) {
-    base = mix(base, uRegionCol[int(uActive + 0.5)], active);
-    alpha *= mix(1.0, active > 0.0 ? 1.75 : 0.16, uActiveMix * brainW);
-    size *= 1.0 + active * 0.45;
+    base = mix(base, uRegionCol[int(uActive + 0.5)], lit);
+    alpha *= mix(1.0, lit > 0.0 ? 1.75 : 0.16, uActiveMix * brainW);
+    size *= 1.0 + lit * 0.45;
   }
   float hov = abs(aNode - uHover) < 0.5 ? 1.0 : 0.0;
   vec3 col = base * (1.0 + flash * 0.9) + vec3(flash * 0.55 + hov * 0.6);
@@ -121,7 +123,7 @@ void main() {
 
   // Ambient pulses run along every fibre.
   float head = fract(uTime * (0.14 + aSeed * 0.2) + aSeed * 13.0) * 2.2 - 0.4;
-  float ambient = exp(-pow((aT - head) * 11.0, 2.0)) * step(0.45, fract(aSeed * 31.0));
+  float ambient = exp(-sq((aT - head) * 11.0)) * step(0.45, fract(aSeed * 31.0));
 
   // Signal waves: travel from the neuron reached first towards the one reached later.
   float wave = 0.0;
@@ -134,7 +136,7 @@ void main() {
     float t0 = min(ta, tb), t1 = max(max(ta, tb), t0 + 0.14);
     float s = ta <= tb ? aT : 1.0 - aT;
     float h = (uTime - t0) / (t1 - t0);
-    if (h > -0.2 && h < 2.6) wave = max(wave, exp(-pow((s - h) * 4.5, 2.0)) + 0.35 * step(s, h) * exp(-(h - s) * 1.8));
+    if (h > -0.2 && h < 2.6) wave = max(wave, exp(-sq((s - h) * 4.5)) + 0.35 * step(s, h) * exp(-(h - s) * 1.8));
   }
 
   float alpha = 0.105 + ambient * 0.75;
