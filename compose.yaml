@@ -1,0 +1,9 @@
+# Local network site: docker compose up -d --build, then http://<server IP>:3300
+services:
+  web:
+    build: .
+    image: mreza7:latest
+    container_name: mreza7
+    restart: unless-stopped
+    ports:
+      - "3300:80"
