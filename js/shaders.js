@@ -1,0 +1,239 @@
+// GLSL for the living network. Colour management is off: values are written as seen.
+const COMMON = /* glsl */`
+uniform float uTime, uIntro, uCalm, uActive, uActiveMix, uPx, uHover;
+uniform sampler2D tNodes;
+uniform vec3 uPal[5];
+uniform vec3 uRegionCol[5];
+
+float nodeGlow(float node, float time) {
+  vec4 s = texelFetch(tNodes, ivec2(int(node), 0), 0);
+  float g = 0.0;
+  for (int k = 0; k < 2; k++) {
+    float a = time - (k == 0 ? s.r : s.g);
+    if (a > 0.0) g = max(g, exp(-a * 3.2) * smoothstep(0.0, 0.08, a));
+  }
+  return g;
+}
+
+// Each region moves in its own character.
+vec3 character(vec3 p, int r, float seed, float t) {
+  if (r == 0) return p * 0.035 * sin(t * 1.3 + seed * 1.5);                          // memory: slow breathing
+  if (r == 1) return 0.075 * vec3(sin(t * 0.7 + p.y * 7.0), sin(t * 0.9 + p.z * 6.0), cos(t * 0.6 + p.x * 8.0)); // dreams: drifting swirl
+  if (r == 2) return 0.022 * vec3(sin(t * 31.0 + seed * 40.0), sin(t * 37.0 + seed * 70.0), sin(t * 29.0 + seed * 90.0)); // fear: tremor
+  if (r == 3) return normalize(p) * 0.07 * pow(max(0.0, sin(t * 6.0 - p.z * 9.0)), 6.0); // language: syllables
+  return vec3(0.0, 0.055 * sin(t * 3.4 - p.x * 5.0), 0.04 * cos(t * 3.4 - p.x * 5.0));   // movement: sweep
+}
+`;
+
+export const cloudVertex = /* glsl */`
+${COMMON}
+attribute vec3 aSyn, aNeb, aField, aWave;
+attribute float aNode, aRegion, aShade, aSeed, aSide, aColor;
+uniform vec4 uW;            // synapse, nebula, field, wave
+uniform float uWaveHz, uFire;
+uniform vec3 uWaveA, uWaveB;
+varying vec3 vColor;
+varying float vAlpha;
+
+void main() {
+  float brainW = clamp(1.0 - dot(uW, vec4(1.0)), 0.0, 1.0);
+  int r = int(aRegion + 0.5);
+  bool inRegion = aRegion > -0.5;
+  vec3 brain = position;
+  float active = (inRegion && abs(aRegion - uActive) < 0.5) ? uActiveMix : 0.0;
+  if (active > 0.0) brain += character(position, r, aSeed, uTime) * active * uCalm;
+  brain += 0.006 * uCalm * sin(uTime * 0.9 + aSeed * 40.0 + vec3(0.0, 2.0, 4.0));
+
+  vec3 syn = aSyn + 0.012 * uCalm * sin(uTime * 1.4 + aSeed * 50.0 + vec3(0.0, 2.0, 4.0));
+  float na = uTime * 0.025 * uCalm;
+  vec3 neb = vec3(aNeb.x * cos(na) - aNeb.y * sin(na), aNeb.x * sin(na) + aNeb.y * cos(na), aNeb.z);
+  vec3 field = aField; field.y += 0.12 * uCalm * sin(uTime * 0.6 + aField.x * 1.1 + aField.z);
+  vec3 wav = aWave;
+  float f = 0.5 + uWaveHz * 0.11;
+  float env = exp(-pow((aWave.z + 1.0) * 0.28, 2.0));
+  wav.y += (sin(aWave.x * f - uTime * 2.2 + aWave.z * 0.9) * 0.55 + sin(aWave.x * f * 2.3 + uTime * 1.3 - aWave.z * 1.7) * 0.22) * env * (0.4 + uCalm * 0.6);
+
+  vec3 p = brain * brainW + syn * uW.x + neb * uW.y + field * uW.z + wav * uW.w;
+  // Assembly: each point flies home from far away, on its own schedule.
+  float k = clamp((uIntro - aSeed * 0.45) / 0.55, 0.0, 1.0);
+  k = 1.0 - pow(1.0 - k, 3.0);
+  vec3 far = vec3(sin(aSeed * 91.0), cos(aSeed * 57.0), sin(aSeed * 23.0)) * (5.0 + aSeed * 5.0);
+  p = mix(far, p, k);
+
+  vec3 base = uPal[int(aColor + 0.5)];
+  float flash = nodeGlow(aNode, uTime);
+  float alpha = aShade * 0.78;
+  float size = 1.0 + step(0.975, aSeed) * 1.8;
+  if (uActiveMix > 0.0 && uActive > -0.5) {
+    base = mix(base, uRegionCol[int(uActive + 0.5)], active);
+    alpha *= mix(1.0, active > 0.0 ? 1.75 : 0.16, uActiveMix * brainW);
+    size *= 1.0 + active * 0.45;
+  }
+  float hov = abs(aNode - uHover) < 0.5 ? 1.0 : 0.0;
+  vec3 col = base * (1.0 + flash * 0.9) + vec3(flash * 0.55 + hov * 0.6);
+  alpha = alpha + flash * 0.9 + hov * 0.6;
+
+  // Colours and brightness of the other scenes.
+  vec3 synCol = aSide > 2.5 ? mix(uPal[4], uPal[3], fract(aSeed * 7.0)) : mix(uPal[1], uPal[3], fract(aSeed * 7.0) * 0.6);
+  synCol += uFire * step(aSide, 2.0) * vec3(0.9, 0.8, 0.3);
+  vec3 wavCol = mix(uWaveA, uWaveB, 0.5 + 0.5 * sin(aWave.x * 0.6 + aWave.z));
+  col = mix(col, synCol, uW.x);
+  col = mix(col, wavCol, uW.w);
+  alpha = mix(alpha, 0.55, uW.x);
+  alpha = mix(alpha, 0.22 + flash * 0.3, uW.y);
+  alpha = mix(alpha, 0.2 + flash * 0.3, uW.z);
+  alpha = mix(alpha, 0.5 * env + 0.06, uW.w);
+
+  vec4 mv = modelViewMatrix * vec4(p, 1.0);
+  gl_Position = projectionMatrix * mv;
+  gl_PointSize = max(1.0, size * uPx * 0.022 / -mv.z);
+  float depthFade = mix(1.0, clamp(1.0 - (-mv.z - length(cameraPosition)) * 0.42, 0.28, 1.25), brainW);
+  vColor = col;
+  vAlpha = alpha * depthFade * (0.15 + 0.85 * k);
+}
+`;
+
+export const dotFragment = /* glsl */`
+varying vec3 vColor;
+varying float vAlpha;
+void main() {
+  float d = length(gl_PointCoord - 0.5) * 2.0;
+  float a = smoothstep(1.0, 0.15, d);
+  gl_FragColor = vec4(vColor, a * vAlpha);
+}
+`;
+
+export const fibreVertex = /* glsl */`
+${COMMON}
+attribute float aA, aB, aT, aColA, aColB, aRegA, aRegB, aSeed;
+uniform float uBrain;
+varying vec3 vColor;
+varying float vAlpha;
+
+void main() {
+  vec3 p = position;
+  float act = 0.0;
+  if (uActive > -0.5) {
+    act = mix(abs(aRegA - uActive) < 0.5 ? 1.0 : 0.0, abs(aRegB - uActive) < 0.5 ? 1.0 : 0.0, aT) * uActiveMix;
+    if (act > 0.0) p += character(p, int(uActive + 0.5), aSeed, uTime) * act * uCalm;
+  }
+  vec3 col = mix(uPal[int(aColA + 0.5)], uPal[int(aColB + 0.5)], aT);
+
+  // Ambient pulses run along every fibre.
+  float head = fract(uTime * (0.14 + aSeed * 0.2) + aSeed * 13.0) * 2.2 - 0.4;
+  float ambient = exp(-pow((aT - head) * 11.0, 2.0)) * step(0.45, fract(aSeed * 31.0));
+
+  // Signal waves: travel from the neuron reached first towards the one reached later.
+  float wave = 0.0;
+  vec4 A = texelFetch(tNodes, ivec2(int(aA), 0), 0);
+  vec4 B = texelFetch(tNodes, ivec2(int(aB), 0), 0);
+  for (int k = 0; k < 2; k++) {
+    float ta = k == 0 ? A.r : A.g;
+    float tb = k == 0 ? B.r : B.g;
+    if (ta < 0.0 || tb < 0.0) continue;
+    float t0 = min(ta, tb), t1 = max(max(ta, tb), t0 + 0.14);
+    float s = ta <= tb ? aT : 1.0 - aT;
+    float h = (uTime - t0) / (t1 - t0);
+    if (h > -0.2 && h < 2.6) wave = max(wave, exp(-pow((s - h) * 4.5, 2.0)) + 0.35 * step(s, h) * exp(-(h - s) * 1.8));
+  }
+
+  float alpha = 0.105 + ambient * 0.75;
+  if (uActive > -0.5) {
+    col = mix(col, uRegionCol[int(uActive + 0.5)], act);
+    alpha *= mix(1.0, act > 0.0 ? 2.6 : 0.2, uActiveMix);
+  }
+  col = col + vec3(wave * 0.75 + ambient * 0.25);
+  alpha += wave * 1.1;
+  float grow = smoothstep(0.0, 0.08, uIntro * 1.9 - 0.75 - aSeed * 0.7 - aT * 0.2);
+
+  vec4 mv = modelViewMatrix * vec4(p, 1.0);
+  gl_Position = projectionMatrix * mv;
+  float depthFade = clamp(1.0 - (-mv.z - length(cameraPosition)) * 0.45, 0.25, 1.3);
+  vColor = col;
+  vAlpha = alpha * depthFade * grow * uBrain;
+}
+`;
+
+export const fibreFragment = /* glsl */`
+varying vec3 vColor;
+varying float vAlpha;
+void main() { gl_FragColor = vec4(vColor, vAlpha); }
+`;
+
+export const somaVertex = /* glsl */`
+${COMMON}
+attribute float aNode, aColor, aRegion;
+uniform float uBrain;
+varying vec3 vColor;
+varying float vAlpha;
+void main() {
+  vec3 p = position;
+  float act = (uActive > -0.5 && abs(aRegion - uActive) < 0.5) ? uActiveMix : 0.0;
+  if (act > 0.0) p += character(p, int(uActive + 0.5), aNode * 0.013, uTime) * act * uCalm;
+  float flash = nodeGlow(aNode, uTime);
+  float hov = abs(aNode - uHover) < 0.5 ? 1.0 : 0.0;
+  vec3 col = uPal[int(aColor + 0.5)];
+  float dim = 1.0;
+  if (uActive > -0.5) { col = mix(col, uRegionCol[int(uActive + 0.5)], act); dim = mix(1.0, act > 0.0 ? 1.3 : 0.22, uActiveMix); }
+  vec4 mv = modelViewMatrix * vec4(p, 1.0);
+  gl_Position = projectionMatrix * mv;
+  gl_PointSize = uPx * (0.085 + flash * 0.16 + hov * 0.2 + act * 0.03) / -mv.z;
+  float depthFade = clamp(1.0 - (-mv.z - length(cameraPosition)) * 0.42, 0.3, 1.2);
+  vColor = col + vec3(flash * 0.7 + hov * 0.4);
+  vAlpha = (0.75 * dim + flash + hov) * depthFade * uBrain * smoothstep(0.5, 1.0, uIntro);
+}
+`;
+
+export const somaFragment = /* glsl */`
+varying vec3 vColor;
+varying float vAlpha;
+void main() {
+  float d = length(gl_PointCoord - 0.5) * 2.0;
+  float core = smoothstep(0.34, 0.18, d);
+  float halo = pow(max(0.0, 1.0 - d), 2.2) * 0.55;
+  gl_FragColor = vec4(mix(vColor, vec3(1.0), core * 0.55), (core + halo) * vAlpha);
+}
+`;
+
+export const skyVertex = /* glsl */`
+varying vec2 vUv;
+void main() { vUv = uv; gl_Position = vec4(position.xy, 1.0, 1.0); }
+`;
+
+// Deep violet ground with slow drifting nebula.
+export const skyFragment = /* glsl */`
+uniform float uTime, uAspect;
+uniform vec3 uGround, uTintA, uTintB;
+varying vec2 vUv;
+float h(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+float n(vec2 p) {
+  vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
+  return mix(mix(h(i), h(i + vec2(1, 0)), f.x), mix(h(i + vec2(0, 1)), h(i + 1.0), f.x), f.y);
+}
+float fbm(vec2 p) { return n(p) * 0.55 + n(p * 2.1) * 0.3 + n(p * 4.3) * 0.15; }
+void main() {
+  vec2 p = (vUv - 0.5) * vec2(uAspect, 1.0);
+  float a = fbm(p * 2.2 + vec2(uTime * 0.012, 0.0));
+  float b = fbm(p * 3.1 - vec2(0.0, uTime * 0.016) + 7.0);
+  vec3 col = uGround * (1.15 - length(p) * 0.55);
+  col += uTintA * pow(a, 3.0) * 0.22;
+  col += uTintB * pow(b, 3.5) * 0.2;
+  col += (h(vUv * 913.0) - 0.5) / 180.0;
+  gl_FragColor = vec4(col, 1.0);
+}
+`;
+
+export const spriteVertex = /* glsl */`
+attribute float aSize, aAlpha;
+attribute vec3 aCol;
+uniform float uPx, uAll;
+varying vec3 vColor;
+varying float vAlpha;
+void main() {
+  vec4 mv = modelViewMatrix * vec4(position, 1.0);
+  gl_Position = projectionMatrix * mv;
+  gl_PointSize = uPx * aSize / -mv.z;
+  vColor = aCol;
+  vAlpha = aAlpha * uAll;
+}
+`;

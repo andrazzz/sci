@@ -1,0 +1,48 @@
+# Mreža 7 – potovanje po živem umu
+
+Znanstvenofantastična interaktivna stran. Leta 2191 raziskovalci odprejo prvi celotni zemljevid živega uma, ti pa potuješ po njem: živi 3D možgani, pet območij uma, pogled v sinapso, mreža spominov, gojenje lastne nevronske mreže in možganski valovi z zvokom.
+
+## Zagon
+
+Gradnje ni. Stran potrebuje le statični strežnik:
+
+```sh
+python3 -m http.server 8000
+```
+
+Nato odpri <http://localhost:8000>. Vse knjižnice in pisave so v mapi `vendor/`, stran ne kliče nobenega zunanjega naslova.
+
+Parameter `?q=high` izklopi samodejno nižanje kakovosti.
+
+## Upravljanje
+
+- Povleci po možganih, da jih zavrtiš. Klik na nevron sproži signal.
+- Kolesce približa samo v načinu »Raziskuj od blizu«. Puščice vrtijo, `+` in `−` približata, `Esc` zapre.
+- Vse deluje tudi s tipkovnico. Zvok je privzeto izklopljen.
+
+## Zgradba
+
+| Pot | Vsebina |
+| --- | --- |
+| `index.html`, `css/` | ogrodje strani in videz |
+| `js/main.js` | povezave med moduli in glavna zanka |
+| `js/scene.js` | 3D prizor, kamera, sij, kakovost |
+| `js/brain.js`, `js/brain-data.js`, `js/shaders.js` | možgani: oblika, graf nevronov, senčilniki |
+| `js/regions.js` | območja uma |
+| `js/synapse.js`, `js/synapse-visuals.js` | simulacija in prikaz sinapse |
+| `js/memory-web.js` | mreža spominov |
+| `js/grow.js` | gojenje mreže |
+| `js/waves.js`, `js/audio.js` | možganski valovi in zvok |
+| `js/config.js`, `js/content.js` | nastavitve in slovenska vsebina |
+| `js/state.js`, `js/util.js` | skupno stanje in pomožne funkcije |
+| `vendor/` | Three.js 0.180.0 (MIT) ter pisavi Unbounded in Figtree (OFL) |
+
+## Preizkusi
+
+```sh
+npm install
+npx playwright install chromium
+npm test
+```
+
+Preizkusi zaženejo Chromium s programskim WebGL, preverijo vse interakcije in shranijo posnetke zaslona v `screenshots/`. `npm test -- --no-shots` preskoči posnetke, `--shots-only` naredi samo te. Programsko risanje je počasno in ne pove nič o hitrosti na pravi grafični kartici.
