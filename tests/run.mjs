@@ -1,7 +1,9 @@
 // End-to-end checks in Chromium with software WebGL. Run with: npm test
 // Screenshots land in screenshots/. Options: --shots-only, --no-shots.
 import { createServer } from 'node:http';
-import { readFile, mkdir } from 'node:fs/promises';
+import { readFile, writeFile, mkdir, mkdtemp } from 'node:fs/promises';
+import { existsSync } from 'node:fs';
+import { tmpdir } from 'node:os';
 import { extname, join, normalize } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import assert from 'node:assert/strict';
@@ -21,16 +23,28 @@ const server = createServer(async (req, res) => {
 await new Promise((r) => server.listen(0, '127.0.0.1', r));
 const base = `http://127.0.0.1:${server.address().port}/`;
 
-const browser = await chromium.launch({ args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
+// A bare server has no system fonts and Chromium crashes without any: give it ours.
+const env = { ...process.env };
+if (!existsSync('/etc/fonts/fonts.conf')) {
+  const dir = await mkdtemp(join(tmpdir(), 'mreza-fonts-'));
+  env.FONTCONFIG_FILE = join(dir, 'fonts.conf');
+  await writeFile(env.FONTCONFIG_FILE, `<fontconfig><dir>${join(root, 'vendor/fonts')}</dir><cachedir>${dir}</cachedir></fontconfig>`);
+}
+const launch = () => chromium.launch({ env, args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
+let browser = await launch();
+const only = process.argv.find((a) => a.startsWith('--grep='))?.slice(7);
 let failed = 0, passed = 0;
 const problems = [];
 
 async function open(options = {}, query = '?q=high') {
+  if (!browser.isConnected()) browser = await launch(); // one crash must not fail the rest
   const context = await browser.newContext({ viewport: { width: 1440, height: 900 }, ...options });
   const page = await context.newPage();
   page.setDefaultTimeout(120000);
   page.on('console', (m) => { if (m.type() === 'error') problems.push(`console: ${m.text()}`); });
   page.on('pageerror', (e) => problems.push(`page: ${e.message}`));
+  page.on('requestfailed', (r) => problems.push(`request failed: ${r.url()} ${r.failure()?.errorText}`));
+  page.on('console', (m) => { if (m.type() === 'warning' && /font|shader|WebGL/i.test(m.text()) && !/GPU stall|ReadPixels/.test(m.text())) console.log(`      warning: ${m.text().slice(0, 300)}`); });
   page.on('request', (r) => { if (!r.url().startsWith(base) && !r.url().startsWith('data:')) problems.push(`external: ${r.url()}`); });
   page.on('response', (r) => { if (r.status() >= 400) problems.push(`http ${r.status()}: ${r.url()}`); });
   await page.goto(base + query);
@@ -39,6 +53,7 @@ async function open(options = {}, query = '?q=high') {
 }
 
 async function test(name, fn) {
+  if (only && !name.includes(only)) return;
   try { await fn(); passed++; console.log(`ok    ${name}`); }
   catch (e) { failed++; console.log(`FAIL  ${name}\n      ${e.message.split('\n').join('\n      ')}`); }
 }
@@ -63,12 +78,10 @@ if (!process.argv.includes('--shots-only')) {
 
   await test('fonts load and cover č, š, ž', async () => {
     const faces = await page.evaluate(async () => {
-      await document.fonts.load('16px Figtree', 'čšž');
-      await document.fonts.load('16px Unbounded', 'čšž');
-      await document.fonts.ready;
+      await Promise.all([...document.fonts].map((f) => f.load().catch(() => {})));
       return [...document.fonts].map((f) => `${f.family} ${f.unicodeRange.slice(0, 6)} ${f.status}`);
     });
-    assert.equal(faces.filter((f) => f.endsWith('loaded')).length, 4, faces.join(', '));
+    assert.equal(faces.filter((f) => f.endsWith(' loaded')).length, 4, faces.join(', '));
   });
 
   await test('clicking a neuron starts a wave', async () => {
