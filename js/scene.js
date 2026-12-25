@@ -168,7 +168,7 @@ export function createScene(canvas) {
     const fit = clamp(0.9 / camera.aspect, 1, 1.85);
     const lockedYaw = Math.PI * 2 * Math.round(view.yaw / (Math.PI * 2));
     const poses = {
-      brain: [view.yaw, view.pitch, view.dist * fit * (view.region < 0 ? 1.07 : 1), ...view.target, portrait ? 0 : 0.2, portrait ? (view.region >= 0 ? -0.2 : -0.12) : 0],
+      brain: [view.yaw, view.pitch, view.dist * fit * (view.region < 0 ? 1.07 : 1), ...view.target, portrait ? 0 : 0.2, portrait ? (view.region >= 0 ? -0.27 : -0.14) : 0],
       synapse: [lockedYaw, 0.04, lerp(10.5, 4.8, view.synapseProgress) * (portrait ? 1.35 : 1), 0, 0, 0, portrait ? 0 : 0.18, portrait ? -0.14 : 0],
       memory: [lockedYaw, 0, 8, 0, 0, 0, 0, 0],
       grow: [lockedYaw, 0.22, 7, 0, -0.6, 0, 0, 0],

@@ -188,10 +188,10 @@ if (!process.argv.includes('--shots-only')) {
 
   await test('brain waves change tempo and colour, sound is off until toggled', async () => {
     await scrollTo(page, 'waves');
-    await page.getByText('Zbranost', { exact: true }).click();
+    await page.getByRole('radio', { name: 'Zbranost' }).check();
     assert.equal(await read(page, () => window.__mreza.state.mode), 'zbranost');
     assert.ok(await read(page, () => window.__mreza.state.tempo) > 1.5);
-    await page.getByText('Spanje', { exact: true }).click();
+    await page.getByRole('radio', { name: 'Spanje' }).check();
     assert.equal(await read(page, () => document.documentElement.dataset.mode), 'spanje');
     assert.equal(await read(page, () => window.__mreza.audio.started), false);
     await page.click('#sound');
@@ -320,11 +320,11 @@ if (!process.argv.includes('--no-shots')) {
       await settle(page);
       await shot('6-waves-mir');
       for (const mode of ['Spanje', 'Zbranost']) {
-        await page.getByText(mode, { exact: true }).click();
+        await page.getByRole('radio', { name: mode }).check();
         await settle(page);
         await shot(`6-waves-${mode.toLowerCase()}`);
       }
-      await page.getByText('Mir', { exact: true }).click();
+      await page.getByRole('radio', { name: 'Mir' }).check();
       await scrollTo(page, 'end');
       await settle(page);
       await shot('7-end');

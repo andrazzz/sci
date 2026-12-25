@@ -82,9 +82,11 @@ export function initGrow(section) {
     // Pick the emptiest of a few random spots, clear of the text.
     const wide = view.w > 860;
     let best = null, bestD = -1;
+    const text = section.querySelector('.column');
+    const top = wide ? view.h * 0.14 : Math.min(view.h * 0.6, text.offsetTop + text.offsetHeight + 30);
     for (let k = 0; k < 14; k++) {
       const x = view.w * (wide ? 0.4 + Math.random() * 0.52 : 0.1 + Math.random() * 0.8);
-      const y = view.h * (wide ? 0.14 + Math.random() * 0.72 : 0.1 + Math.random() * 0.8);
+      const y = top + Math.random() * (view.h * (wide ? 0.86 : 0.94) - top);
       const d = Math.min(1e9, ...neurons.map((n) => Math.hypot(n.x - x, n.y - y)));
       if (d > bestD) { bestD = d; best = [x, y]; }
     }

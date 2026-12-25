@@ -191,7 +191,8 @@ function frame(now) {
   const ms = now - previous;
   previous = now;
   if (document.hidden) return;
-  const dt = Math.min(ms / 1000, 0.05);
+  const real = clamp(ms / 1000, 0, 0.25);
+  const dt = Math.min(real, 0.05);
   state.time += dt * state.tempo * (state.reduced ? 0.35 : 1);
 
   synapse.frame(dt);
@@ -200,7 +201,7 @@ function frame(now) {
   waves.frame(dt);
 
   if (!scene) return;
-  intro = state.reduced ? 1 : Math.min(1, intro + ms / 1000 / CAMERA.introSeconds);
+  intro = state.reduced ? 1 : Math.min(1, intro + Math.max(0, ms) / 1000 / CAMERA.introSeconds);
   scene.brain.uniforms.uIntro.value = intro;
   // Every so often a small spontaneous thought.
   ambient -= dt * state.tempo;
@@ -208,7 +209,7 @@ function frame(now) {
     ambient = 2.6 + Math.random() * 2;
     if (state.time > quietUntil) three.fireWave(three.randomNeuron(), { maxHops: 4, silent: true });
   }
-  scene.update(dt, sim);
+  scene.update(real, sim);
   if (window.innerWidth > 860) regions.frame(scene.regionPoints());
   scene.watchQuality(ms);
 }

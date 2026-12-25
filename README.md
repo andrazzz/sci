@@ -45,4 +45,4 @@ npx playwright install chromium
 npm test
 ```
 
-Preizkusi zaženejo Chromium s programskim WebGL, preverijo vse interakcije in shranijo posnetke zaslona v `screenshots/`. `npm test -- --no-shots` preskoči posnetke, `--shots-only` naredi samo te. Programsko risanje je počasno in ne pove nič o hitrosti na pravi grafični kartici.
+Preizkusi zaženejo Chromium s programskim WebGL, preverijo vse interakcije in shranijo posnetke zaslona v `screenshots/`. `npm test -- --no-shots` preskoči posnetke, `--shots-only` naredi samo te. Programsko risanje je počasno (celoten tek traja več kot 10 minut) in ne pove nič o hitrosti na pravi grafični kartici.
