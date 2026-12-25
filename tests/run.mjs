@@ -253,12 +253,16 @@ if (!process.argv.includes('--shots-only')) {
     }
     await page.evaluate(() => window.scrollTo({ top: 0, behavior: 'instant' }));
     const cdp = await context.newCDPSession(page);
-    await cdp.send('Input.synthesizeScrollGesture', { x: 200, y: 250, yDistance: -400, gestureSourceType: 'touch' });
+    const touch = (type, y) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: y === undefined ? [] : [{ x: 200, y }] });
+    await touch('touchStart', 700);
+    for (let y = 660; y >= 260; y -= 40) await touch('touchMove', y);
+    await touch('touchEnd');
     await until(page, () => window.scrollY > 150);
     await context.close();
   });
 
   await test('without WebGL: message shown, text and 2D parts work', async () => {
+    if (!browser.isConnected()) browser = await launch();
     const context = await browser.newContext();
     await context.addInitScript(() => {
       const get = HTMLCanvasElement.prototype.getContext;
