@@ -7,6 +7,7 @@ import { initMemory } from './memory-web.js';
 import { initGrow } from './grow.js';
 import { initWaves } from './waves.js';
 import { audio } from './audio.js';
+import { createCursorWeb } from './cursor-web.js';
 import { clamp } from './util.js';
 
 const $ = (s) => document.querySelector(s);
@@ -63,6 +64,7 @@ for (const button of document.querySelectorAll('[data-fire]')) {
 }
 
 // ---- Turning, zooming and picking the brain ----
+const threads = createCursorWeb($('#cursor-web'));
 const pointers = new Map();
 let moved = 0, pinch = 0, hovered = -1;
 
@@ -91,6 +93,10 @@ for (const surface of [hero, regionsSection]) {
   surface.addEventListener('pointermove', (e) => {
     if (!scene) return;
     const p = pointers.get(e.pointerId);
+    if (e.pointerType === 'mouse') {
+      if (isControl(e.target)) threads.leave();
+      else threads.move(e.clientX, e.clientY);
+    }
     if (!p) {
       if (e.pointerType === 'mouse') setHover(isControl(e.target) ? -1 : scene.pick(e.clientX, e.clientY), e.clientX, e.clientY);
       return;
@@ -112,11 +118,11 @@ for (const surface of [hero, regionsSection]) {
   surface.addEventListener('pointerup', (e) => {
     if (pointers.delete(e.pointerId) && moved <= 8 && scene) {
       const i = scene.pick(e.clientX, e.clientY, e.pointerType === 'mouse' ? 18 : 28);
-      if (i >= 0) three.fireWave(i);
+      if (i >= 0) { three.fireWave(i); threads.ripple(e.clientX, e.clientY); }
     }
   });
   surface.addEventListener('pointercancel', (e) => pointers.delete(e.pointerId));
-  surface.addEventListener('pointerleave', () => setHover(-1));
+  surface.addEventListener('pointerleave', () => { setHover(-1); threads.leave(); });
 }
 
 for (const button of document.querySelectorAll('[data-orbit]')) {
@@ -175,6 +181,7 @@ function readScroll() {
   if (lastActive === regionsSection && active !== regionsSection && regions.current >= 0) regions.select(-1);
   lastActive = active;
   if (active !== hero) setHover(-1);
+  if (active.dataset.scene !== 'brain') threads.leave();
   const syn = $('#synapse').getBoundingClientRect();
   if (three) three.view.synapseProgress = clamp(-syn.top / Math.max(1, syn.height - window.innerHeight), 0, 1);
 }
@@ -206,11 +213,12 @@ function frame(now) {
   // Every so often a small spontaneous thought.
   ambient -= dt * state.tempo;
   if (ambient < 0 && intro >= 1 && !state.reduced) {
-    ambient = 2.6 + Math.random() * 2;
-    if (state.time > quietUntil) three.fireWave(three.randomNeuron(), { maxHops: 4, silent: true });
+    ambient = 1.2 + Math.random() * 1.4;
+    if (state.time > quietUntil) three.fireWave(three.randomNeuron(), { maxHops: 6, silent: true });
   }
   scene.update(real, sim);
   if (window.innerWidth > 860) regions.frame(scene.regionPoints());
+  threads.frame(real, scene.nearest);
   scene.watchQuality(ms);
 }
 // A visitor's own wave stays on screen without spontaneous ones competing.

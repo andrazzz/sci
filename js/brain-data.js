@@ -1,6 +1,6 @@
 // Procedural brain: surface cloud, neuron graph, and the other shapes the cloud morphs into.
 // Pure data, no DOM and no Three.js, so it can be checked in Node.
-import { rng, noise3, clamp } from './util.js';
+import { rng, noise3 } from './util.js';
 import { WAVE_SPEED } from './config.js';
 
 export const REGION_IDS = ['spomin', 'sanje', 'strah', 'jezik', 'gibanje'];
@@ -40,7 +40,9 @@ function cortex(rand, depth) {
   // Winding grooves: the zero crossings of warped noise.
   const w = noise3(dx * 2.1 + 9, dy * 2.1, dz * 2.1) * 0.9;
   const fold = Math.abs(noise3(dx * 3.6 + w + side * 5, dy * 3.6 + w, dz * 3.6 - w));
-  if (fold < 0.085 && rand() < 0.92) return null;
+  if (fold < 0.085 && rand() < 0.94) return null;
+  const rim = fold < 0.15;
+  if (!rim && rand() < 0.4) return null;
   const swell = 0.9 + Math.min(fold, 0.5) * 0.24;
   let x = dx * 0.92, y = dy * 0.98, z = dz * 1.52;
   if (y < 0) y *= 0.62;                               // flat underside
@@ -49,7 +51,7 @@ function cortex(rand, depth) {
   y -= temporal * 0.3; x *= 1 + temporal * 0.12;       // temporal lobe
   if (y < -0.2 && z < -0.55) y += (-0.55 - z) * 0.45;  // room for the cerebellum
   const k = swell * depth;
-  return [side * (0.055 + x * k), y * k + 0.14, z * k, fold];
+  return [side * (0.055 + x * k), y * k + 0.14, z * k, rim ? 1.35 : 0.3 + Math.min(fold, 0.5) * 0.6];
 }
 
 function cerebellum(rand, depth) {
@@ -59,13 +61,13 @@ function cerebellum(rand, depth) {
   const stripe = Math.abs(Math.sin(dy * 17 + dx * 2));
   if (stripe < 0.35 && rand() < 0.85) return null;
   const k = depth * (0.93 + stripe * 0.08);
-  return [side * (0.04 + dx * 0.68 * k), -0.62 + dy * 0.37 * k, -0.92 + dz * 0.56 * k, stripe];
+  return [side * (0.04 + dx * 0.68 * k), -0.62 + dy * 0.37 * k, -0.92 + dz * 0.56 * k, stripe < 0.6 ? 1.2 : 0.4];
 }
 
 function stem(rand) {
   const t = rand(), a = rand() * Math.PI * 2;
   const r = 0.25 - t * 0.12 + Math.exp(-((t - 0.22) ** 2) * 60) * 0.08;
-  return [Math.cos(a) * r, -0.4 - t * 1.15, -0.28 - t * 0.28 + Math.sin(a) * r, 0.3];
+  return [Math.cos(a) * r, -0.4 - t * 1.15, -0.28 - t * 0.28 + Math.sin(a) * r, 0.75];
 }
 
 function surfacePoint(rand) {
@@ -189,7 +191,7 @@ export function buildCloud(count, nodes, rand = rng(5)) {
   };
   const cols = Math.ceil(Math.sqrt(count * 2.2)), rows = Math.ceil(count / cols);
   for (let i = 0; i < count; i++) {
-    const [x, y, z, fold, depth] = surfacePoint(rand);
+    const [x, y, z, light, depth] = surfacePoint(rand);
     let near = 0, best = Infinity;
     for (let j = 0; j < nodes.length; j++) {
       const n = nodes[j];
@@ -205,7 +207,7 @@ export function buildCloud(count, nodes, rand = rng(5)) {
     out.wave.set([((i % cols) / cols - 0.5) * 15, -1.5, (Math.floor(i / cols) / rows - 0.6) * 9], i * 3);
     out.node[i] = near;
     out.region[i] = regionAt(x, y, z);
-    out.shade[i] = clamp(0.3 + fold * 1.5, 0.3, 1) * (depth < 1 ? 0.45 : 1);
+    out.shade[i] = light * (depth < 1 ? 0.4 : 1);
     out.seed[i] = rand();
   }
   return out;

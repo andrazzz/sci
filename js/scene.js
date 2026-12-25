@@ -4,7 +4,7 @@ import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
 import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
-import { BRAIN, CAMERA, QUALITY, PALETTE } from './config.js';
+import { BRAIN, CAMERA, QUALITY, PALETTE, SYNAPSE } from './config.js';
 import { REGIONS, WAVES } from './content.js';
 import { createBrain, graph } from './brain.js';
 import { skyVertex, skyFragment, spriteVertex, dotFragment, toneShader } from './shaders.js';
@@ -146,6 +146,7 @@ export function createScene(canvas) {
     u.uW.value.set(weights.synapse, weights.memory, weights.grow, weights.waves);
     u.uBrain.value = clamp((weights.brain - 0.35) / 0.65, 0, 1);
     u.uFire.value = sim.flash;
+    u.uSpike.value = SYNAPSE.interval - sim.clock;
     brain.fibres.visible = brain.somata.visible = u.uBrain.value > 0.01;
 
     if (view.region >= 0) u.uActive.value = view.region;
@@ -168,7 +169,7 @@ export function createScene(canvas) {
     const fit = clamp(0.9 / camera.aspect, 1, 1.85);
     const lockedYaw = Math.PI * 2 * Math.round(view.yaw / (Math.PI * 2));
     const poses = {
-      brain: [view.yaw, view.pitch, view.dist * fit * (view.region < 0 ? 1.07 : 1), ...view.target, portrait ? 0 : 0.2, portrait ? (view.region >= 0 ? -0.27 : -0.14) : 0],
+      brain: [view.yaw, view.pitch, view.dist * fit * (view.region < 0 ? 0.99 : 1), ...view.target, portrait ? 0 : 0.215, portrait ? (view.region >= 0 ? -0.27 : -0.14) : 0],
       synapse: [lockedYaw, 0.04, lerp(10.5, 4.8, view.synapseProgress) * (portrait ? 1.35 : 1), 0, 0, 0, portrait ? 0 : 0.18, portrait ? -0.14 : 0],
       memory: [lockedYaw, 0, 8, 0, 0, 0, 0, 0],
       grow: [lockedYaw, 0.22, 7, 0, -0.6, 0, 0, 0],
@@ -213,7 +214,13 @@ export function createScene(canvas) {
     return best;
   }
 
+  /** Screen positions of the neurons closest to a point, for the pointer threads. */
+  const nearest = (px, py, count) => graph.nodes
+    .map((n) => project(n.x, n.y, n.z))
+    .sort((a, b) => Math.hypot(a.x - px, a.y - py) - Math.hypot(b.x - px, b.y - py))
+    .slice(0, count);
+
   const regionPoints = () => REGIONS.map((_, i) => project(...regionCentre(i)));
 
-  return { brain, update, pick, project, regionPoints, watchQuality, camera };
+  return { brain, update, pick, project, nearest, regionPoints, watchQuality, camera };
 }

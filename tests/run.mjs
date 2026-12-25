@@ -94,6 +94,15 @@ if (!process.argv.includes('--shots-only')) {
     assert.match(await page.textContent('#signal-status'), /Signal teče/);
   });
 
+  await test('pointer threads follow the mouse over the brain', async () => {
+    await page.mouse.move(1000, 400, { steps: 3 });
+    await until(page, () => {
+      const c = document.getElementById('cursor-web');
+      const d = c.getContext('2d').getImageData(1000 * c.width / innerWidth, 400 * c.height / innerHeight, 1, 1).data;
+      return d[3] > 0;
+    });
+  });
+
   await test('drag rotates, the wheel scrolls outside explore mode and zooms inside it', async () => {
     const yaw = await read(page, () => window.__mreza.three.view.yaw);
     await page.mouse.move(1000, 420); await page.mouse.down(); await page.mouse.move(1180, 430, { steps: 4 }); await page.mouse.up();
@@ -293,7 +302,9 @@ if (!process.argv.includes('--no-shots')) {
       await settle(page, 3000);
       await shot('1-brain');
       await page.evaluate(() => document.querySelector('#brain [data-fire]').click());
-      await settle(page, 1800);
+      await settle(page, 1200);
+      if (label === 'desktop') await page.mouse.move(1010, 380, { steps: 3 });
+      await settle(page, 600);
       await shot('1b-wave');
       await scrollTo(page, 'regions');
       await settle(page);

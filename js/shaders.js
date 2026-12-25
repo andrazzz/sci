@@ -12,7 +12,7 @@ float nodeGlow(float node, float time) {
   float g = 0.0;
   for (int k = 0; k < 2; k++) {
     float a = time - (k == 0 ? s.r : s.g);
-    if (a > 0.0) g = max(g, exp(-a * 3.2) * smoothstep(0.0, 0.08, a));
+    if (a > 0.0) g = max(g, exp(-a * 2.3) * smoothstep(0.0, 0.08, a));
   }
   return g;
 }
@@ -32,7 +32,7 @@ ${COMMON}
 attribute vec3 aSyn, aNeb, aField, aWave;
 attribute float aNode, aRegion, aShade, aSeed, aSide, aColor;
 uniform vec4 uW;            // synapse, nebula, field, wave
-uniform float uWaveHz, uFire;
+uniform float uWaveHz, uFire, uSpike;
 uniform vec3 uWaveA, uWaveB;
 varying vec3 vColor;
 varying float vAlpha;
@@ -56,6 +56,10 @@ void main() {
   wav.y += (sin(aWave.x * f - uTime * 2.2 + aWave.z * 0.9) * 0.55 + sin(aWave.x * f * 2.3 + uTime * 1.3 - aWave.z * 1.7) * 0.22) * env * (0.4 + uCalm * 0.6);
 
   vec3 p = brain * brainW + syn * uW.x + neb * uW.y + field * uW.z + wav * uW.w;
+  // Between two scenes the cloud streams through a vortex.
+  float settled = max(brainW, max(max(uW.x, uW.y), max(uW.z, uW.w)));
+  float morph = clamp((1.0 - settled) * 2.0, 0.0, 1.0) * uCalm;
+  p += morph * (0.35 + aSeed * 0.5) * vec3(sin(p.y * 2.1 + uTime + aSeed * 6.3), cos(p.z * 2.3 + uTime * 1.3 + aSeed * 4.0), sin(p.x * 2.0 + uTime * 0.8));
   // Assembly: each point flies home from far away, on its own schedule.
   float k = clamp((uIntro - aSeed * 0.45) / 0.55, 0.0, 1.0);
   k = 1.0 - pow(1.0 - k, 3.0);
@@ -77,11 +81,16 @@ void main() {
 
   // Colours and brightness of the other scenes.
   vec3 synCol = aSide > 2.5 ? mix(uPal[4], uPal[3], fract(aSeed * 7.0)) : mix(uPal[1], uPal[3], fract(aSeed * 7.0) * 0.6);
-  synCol += uFire * step(aSide, 2.0) * vec3(0.9, 0.8, 0.3);
+  // The action potential runs down the sending axon and, if it fires, on down the receiver.
+  float arriving = uSpike < 0.8 ? exp(-sq((aSyn.y - 0.6 - uSpike * 6.0) * 2.2)) * step(2.5, aSide) : 0.0;
+  float leaving = uFire > 0.0 ? exp(-sq((-aSyn.y - 0.6 - (1.0 - uFire) * 5.0) * 1.8)) * step(aSide, 2.0) * min(1.0, uFire * 3.0) : 0.0;
+  float charge = max(arriving, leaving);
+  synCol += charge * vec3(1.0, 0.85, 0.45) + uFire * step(aSide, 2.0) * vec3(0.35, 0.3, 0.1);
   vec3 wavCol = mix(uWaveA, uWaveB, 0.5 + 0.5 * sin(aWave.x * 0.6 + aWave.z));
   col = mix(col, synCol, uW.x);
   col = mix(col, wavCol, uW.w);
-  alpha = mix(alpha, 0.55, uW.x);
+  alpha = mix(alpha, 0.55 + charge * 0.45, uW.x);
+  size *= 1.0 + charge * uW.x * 1.4;
   alpha = mix(alpha, 0.22 + flash * 0.3, uW.y);
   alpha = mix(alpha, 0.2 + flash * 0.3, uW.z);
   alpha = mix(alpha, 0.5 * env + 0.06, uW.w);
@@ -150,8 +159,8 @@ void main() {
     col = mix(col, uRegionCol[int(uActive + 0.5)], act);
     alpha *= mix(1.0, act > 0.0 ? 2.6 : 0.2, uActiveMix);
   }
-  col = col + vec3(wave * 0.75 + ambient * 0.25);
-  alpha += wave * 1.1;
+  col = col + vec3(wave * 0.95 + ambient * 0.25);
+  alpha += wave * 1.7;
   float grow = smoothstep(0.0, 0.08, uIntro * 1.9 - 0.75 - aSeed * 0.7 - aT * 0.2);
 
   vec4 mv = modelViewMatrix * vec4(p, 1.0);

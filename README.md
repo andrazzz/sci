@@ -17,6 +17,7 @@ Parameter `?q=high` izklopi samodejno nižanje kakovosti.
 ## Upravljanje
 
 - Povleci po možganih, da jih zavrtiš. Klik na nevron sproži signal.
+- Ko se z miško sprehodiš čez možgane, se od kazalca do nevronov spletejo žive niti.
 - Kolesce približa samo v načinu »Raziskuj od blizu«. Puščice vrtijo, `+` in `−` približata, `Esc` zapre.
 - Vse deluje tudi s tipkovnico. Zvok je privzeto izklopljen.
 
@@ -29,6 +30,7 @@ Parameter `?q=high` izklopi samodejno nižanje kakovosti.
 | `js/scene.js` | 3D prizor, kamera, sij, kakovost |
 | `js/brain.js`, `js/brain-data.js`, `js/shaders.js` | možgani: oblika, graf nevronov, senčilniki |
 | `js/regions.js` | območja uma |
+| `js/cursor-web.js` | niti okrog kazalca in kolobarji ob kliku |
 | `js/synapse.js`, `js/synapse-visuals.js` | simulacija in prikaz sinapse |
 | `js/memory-web.js` | mreža spominov |
 | `js/grow.js` | gojenje mreže |

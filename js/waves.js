@@ -1,6 +1,6 @@
 // Brain-wave states: they recolour and re-time the whole page, and draw the traces.
 import { WAVES } from './content.js';
-import { canvas2d } from './util.js';
+import { canvas2d, drawGlow } from './util.js';
 import { state, emit } from './state.js';
 
 export function setMode(mode) {
@@ -36,9 +36,12 @@ export function initWaves(section) {
     const lines = 16;
     const cycles = 1.5 + hz * 0.55;
     const amp = state.mode === 'spanje' ? 1 : state.mode === 'mir' ? 0.75 : 0.55;
+    let previous = null;
     for (let l = 0; l < lines; l++) {
       const base = h * (0.12 + l / (lines - 1) * 0.76);
       ctx.strokeStyle = mode.colors[l % 2];
+      const sparkX = ((t * 0.13 + Math.sin(l * 0.55) * 0.12 + l * 0.018) % 1) * w;
+      let spark = null;
       ctx.beginPath();
       for (let x = 0; x <= w; x += 3) {
         const u = x / w;
@@ -48,9 +51,19 @@ export function initWaves(section) {
           + (state.mode === 'zbranost' ? 0.5 * Math.sin(u * cycles * 31 + l * 3 - t * 11) : 0);
         y = base - y * envelope * h * 0.085 * amp - Math.sin(u * 5 + l + t) * 2;
         ctx[x ? 'lineTo' : 'moveTo'](x, y);
+        if (!spark && x >= sparkX) spark = [x, y];
       }
       ctx.globalAlpha = 0.14; ctx.lineWidth = 7; ctx.stroke();
       ctx.globalAlpha = 0.9; ctx.lineWidth = 1.4; ctx.stroke();
+      if (spark) {
+        if (previous && Math.abs(previous[0] - spark[0]) < w / 4) {
+          ctx.strokeStyle = '#ffffff';
+          ctx.globalAlpha = 0.35; ctx.lineWidth = 1;
+          ctx.beginPath(); ctx.moveTo(...previous); ctx.lineTo(...spark); ctx.stroke();
+        }
+        drawGlow(ctx, mode.colors[l % 2], spark[0], spark[1], 11);
+        previous = spark;
+      }
     }
     ctx.globalAlpha = 1;
     ctx.globalCompositeOperation = 'source-over';
