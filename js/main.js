@@ -339,7 +339,7 @@ window.__mreza = {
       uniforms: scene.brain.uniforms,
       cloudDrawn: () => scene.brain.cloud.geometry.drawRange.count,
       levels: scene.atlas.levels, renders: () => scene.renders, pickStructure: scene.pickStructure,
-      anchors: scene.atlas.anchors,
+      anchors: scene.atlas.anchors, cableDim: scene.atlas.cableDim, cameraAt: () => scene.camera.position.toArray(),
       // Feed the quality control with made-up frame times (tests only).
       tune: (ms, times) => { for (let i = 0; i < times; i++) scene.watchQuality(ms); },
       project: scene.project,

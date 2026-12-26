@@ -30,6 +30,23 @@ export const screenshots = (label) => async ({ open, test }) => {
     await page.evaluate(() => { window.__mreza.atlas.select(-1); document.getElementById('tab-cables').click(); document.getElementById('cables-all').click(); });
     await settle(page);
     await shot('2d-atlas-cables');
+    for (const n of [4, 5, 6, 8]) {
+      await page.evaluate((n) => { document.getElementById('cables-none').click(); document.getElementById(`cable-${n}`).click(); }, n);
+      await settle(page);
+      await shot(`2d-atlas-crossing-${n}`);
+    }
+    await page.evaluate(() => { document.getElementById('cables-none').click(); document.getElementById('tab-places').click(); });
+    if (label === 'phone') {
+      await page.evaluate(() => document.getElementById('numbers').click());
+      await settle(page, 800);
+      await shot('2f-numbers');
+    }
+    await page.evaluate(() => [...document.querySelectorAll('.structure')].find((b) => b.textContent === 'Amigdala').click());
+    await settle(page, 800);
+    await page.evaluate(() => document.querySelector('#card .story-open').click());
+    await settle(page);
+    await shot('2g-story');
+    await page.evaluate(() => window.__mreza.atlas.select(-1));
     await scrollTo(page, 'journeys');
     await settle(page, 1500);
     for (let k = 0; k < 3; k++) await page.evaluate(() => document.getElementById('journey-next').click());

@@ -33,20 +33,19 @@ if (!existsSync('/etc/fonts/fonts.conf')) {
 }
 const launch = () => chromium.launch({ env, args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
 
+// What Playwright says when the browser or the page process is gone.
+const CRASH = /has been closed|crashed|Browser closed/i;
+
 /** One group of tests: its own browser, so groups can run side by side. */
 export function createGroup(name, base, { only, log }) {
   let browser = null;
   const result = { passed: 0, failed: 0 };
   const problems = [];
 
-  async function context(options = {}) {
-    if (!browser?.isConnected()) browser = await launch(); // one crash must not fail the rest
-    return browser.newContext({ viewport: { width: 1440, height: 900 }, ...options });
-  }
-
   /** Load the site. `init` runs in the page before anything else; `tolerate` skips expected console messages. */
-  async function open(options = {}, { query = '?q=high', init, tolerate } = {}) {
-    const ctx = await context(options);
+  async function load(options, { query, init, tolerate }) {
+    if (!browser?.isConnected()) browser = await launch(); // one crash must not fail the rest
+    const ctx = await browser.newContext({ viewport: { width: 1440, height: 900 }, ...options });
     if (init) await ctx.addInitScript(init);
     const page = await ctx.newPage();
     page.setDefaultTimeout(120000);
@@ -60,6 +59,22 @@ export function createGroup(name, base, { only, log }) {
     await page.goto(base + query);
     await page.waitForSelector('html.ready');
     return { page, context: ctx };
+  }
+
+  // This server has no system fonts, and Chromium sometimes dies while it starts or opens a page.
+  // Only that is tried again, and said out loud. A test that has begun is never repeated.
+  async function open(options = {}, { query = '?q=high', init, tolerate } = {}) {
+    for (let attempt = 1; ; attempt++) {
+      const before = problems.length;
+      try { return await load(options, { query, init, tolerate }); }
+      catch (error) {
+        if (attempt === 3 || !CRASH.test(error.message)) throw error;
+        log(`RETRY [${name}] the browser crashed while starting or opening the page (attempt ${attempt} of 3): ${error.message.split('\n')[0]}`);
+        problems.length = before;
+        await browser?.close().catch(() => {});
+        browser = null;
+      }
+    }
   }
 
   async function test(title, fn) {

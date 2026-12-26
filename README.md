@@ -16,6 +16,8 @@ Na počasnih napravah se kakovost sama zniža in po potrebi spet zviša; paramet
 
 Signali tečejo po povezavi samo v eno smer, tako kot pri kemičnih sinapsah.
 
+Poti vida, dotika, giba in malih možganov se križajo tam kot v telesu. Ko takšno povezavo vklopiš, se pogled obrne tako, da je križišče vidno, in ga poimenuje.
+
 ## Vsebina in viri
 
 Stran ima atlas, potovanja misli, prenašalce, možganske valove in noč, mite, zgodovino zemljevida in seznam 90 virov. Besedila z oznako »Resnično« (ravna črta) imajo vir, besedila z oznako »Zgodba 2191« (črtkan okvir) so izmišljena. Ocene so posebej označene. Stran je izobraževalna in ni zdravniški nasvet.
@@ -63,5 +65,7 @@ npm test
 ```
 
 Preizkusi zaženejo Chromium s programskim WebGL, preverijo interakcije in popravljene napake ter shranijo posnetke zaslona v `screenshots/`. Neodvisne skupine iz `tests/` tečejo vzporedno (privzeto največ tri, na osemjedrnem računalniku dve; `TEST_WORKERS=1` jih zažene zaporedno). `npm test -- --no-shots` preskoči posnetke, `--shots-only` naredi samo te, `--grep=input` zažene samo eno skupino ali test. Programsko risanje ne pove nič o hitrosti na pravi grafični kartici.
+
+Na strežniku brez sistemskih pisav se Chromium občasno sesuje že ob zagonu ali odpiranju strani. Samo takrat preizkus stran odpre še enkrat (največ dvakrat) in to izpiše z `RETRY`; že začetega preizkusa ne ponovi nikoli.
 
 Če Chromiumu manjkajo sistemske knjižnice (npr. `libatk-1.0.so.0`), mu jih pokaži z `LD_LIBRARY_PATH`.
