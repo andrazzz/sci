@@ -1,36 +1,41 @@
-// All Slovenian content that JavaScript renders.
+// The five stories of 2191 and the web of Vida's memories. Real facts live in js/data/.
 export const REGIONS = [
   {
-    id: 'spomin', name: 'Spomin', of: 'spomina', lives: 'živi', color: '#ffd84d',
-    place: 'globoko v senčnem režnju, v hipokampusu',
+    id: 'spomin', at: 'hipokampus', name: 'Spomin', of: 'spomina', color: '#ffd84d',
     title: 'Vonj po mokri vrvi',
     story: 'Ko Vida zavoha katran, se prižge isti venček nevronov kot leta 2124 na pomolu v Piranu. Raziskovalci so ga sprva imeli za napako zemljevida. Potem so ugotovili, da je to oče, ki veže čoln.',
   },
   {
-    id: 'sanje', name: 'Sanje', of: 'sanj', lives: 'živijo', color: '#a86bff',
-    place: 'zadaj zgoraj, kjer se slike sestavljajo brez oči',
+    id: 'sanje', at: 'zatilni', name: 'Sanje', of: 'sanj', color: '#a86bff',
     title: 'Mesto, ki ga ni nikjer',
     story: 'Že štirideset let se Vida v sanjah vrača v mesto s stopnicami iz stekla. Na zemljevidu ima svoje ulice: vsako noč se pot signalov vije po istem vrtincu in na koncu vedno zgreši isti vogal.',
   },
   {
-    id: 'strah', name: 'Strah', of: 'strahu', lives: 'živi', color: '#ff6f61',
-    place: 'v amigdali, majhnem mandlju pod vsem ostalim',
+    id: 'strah', at: 'amigdala', name: 'Strah', of: 'strahu', color: '#ff6f61',
     title: 'Tri sekunde brez luči',
     story: 'Neke zime je svetilnik ugasnil za tri sekunde. Ta trenutek zaseda več povezav kot vse Vidino deseto leto. Ko se ga dotakneš, se amigdala strese, preden Vida sploh ve, zakaj.',
   },
   {
-    id: 'jezik', name: 'Jezik', of: 'jezika', lives: 'živi', color: '#3ee6ff',
-    place: 'na levi strani, ob stranski brazdi',
+    id: 'jezik', at: 'broca', also: 'wernicke', name: 'Jezik', of: 'jezika', color: '#3ee6ff',
     title: 'Beseda za točno to meglo',
     story: 'Vida pozna besedo, ki je ni v nobenem slovarju: »sivkljanje«, megla, ki diši po soli. Signal za njo teče v zlogih, po tri naenkrat, kot bi nekdo trkal na leseno mizo.',
   },
   {
-    id: 'gibanje', name: 'Gibanje', of: 'gibanja', lives: 'živi', color: '#ff4fd8',
-    place: 'v pasu čez vrh glave, v motorični skorji',
+    id: 'gibanje', at: 'motoricna', name: 'Gibanje', of: 'gibanja', color: '#ff4fd8',
     title: 'Sto štiriinsedemdeset stopnic',
     story: 'Noge poznajo stolp bolje od glave. Val gre od ušesa do temena in nazaj, stopnica za stopnico. Tudi zdaj, ko Vida mirno leži v skenerju, se ponoči še vedno vzpenja.',
   },
 ];
+
+// What is real about where each story lives (with the corrections from the research).
+export const STORY_PLACES = {
+  spomin: 'Vrata spominov so v hipokampusu.',
+  sanje: 'Sanje niso v enem kraju. Najbolj se slišijo zadaj, kjer se slike sestavljajo brez oči.',
+  strah: 'Amigdala je majhen mandelj globoko v senčnem režnju. A strah ima več poti kot eno.',
+  jezik: 'Jezik je pri večini na levi strani, ob stranski brazdi.',
+  gibanje: 'Gibanje vodi pas čez vrh glave, motorična skorja.',
+};
+export const STORY_SOURCES = { spomin: [14, 64], sanje: [61], strah: [17, 19], jezik: [11, 90], gibanje: [3] };
 
 // [id, title, colour index, text]
 export const MEMORIES = [
@@ -81,18 +86,3 @@ export const LINKS = [
   ['hci', 'rojstni', 'leta se štejejo'], ['rojstni', 'mama', 'ista nagajivost v očeh'], ['nevihta', 'hci', 'rodila se je ob grmenju'],
   ['oce', 'radio', 'on vrti gumb'], ['coln', 'poljub', 'sidro leži ob njem'],
 ];
-
-export const WAVES = {
-  spanje: {
-    name: 'Spanje', hz: 2, tempo: 0.42, colors: ['#8a6bff', '#4f7dff'], ground: '#0d0830',
-    text: 'Počasni delta valovi, 0,5 do 4 na sekundo. Vida prestavlja današnji dan v dolgoročni spomin.',
-  },
-  mir: {
-    name: 'Mir', hz: 10, tempo: 1, colors: ['#3ee6ff', '#ff4fd8'], ground: '#1a0b45',
-    text: 'Alfa valovi, 8 do 12 na sekundo. Oči so zaprte, morje je blizu, nič ni treba.',
-  },
-  zbranost: {
-    name: 'Zbranost', hz: 22, tempo: 1.9, colors: ['#ffd84d', '#ff6f61'], ground: '#2a0d48',
-    text: 'Hitri beta valovi, 13 do 30 na sekundo. Vida popravlja luč in šteje vijake.',
-  },
-};

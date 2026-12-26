@@ -2,8 +2,17 @@
 import { state, on } from './state.js';
 import { CAMERA } from './config.js';
 import { REGIONS } from './content.js';
+import { STRUCTURES } from './data/atlas.js';
+import { GROW_FACTS } from './data/facts.js';
+import { fillCites, fillSources, real } from './cite.js';
+import { atlasState } from './state.js';
 import { sim, initSynapse } from './synapse.js';
-import { initRegions } from './regions.js';
+import { initAtlas } from './atlas.js';
+import { initJourneys } from './journeys.js';
+import { initChem } from './chem.js';
+import { initNight } from './night.js';
+import { initMyths } from './myths.js';
+import { initTimeline } from './timeline.js';
 import { initMemory } from './memory-web.js';
 import { initGrow } from './grow.js';
 import { initWaves } from './waves.js';
@@ -14,7 +23,10 @@ import { clamp } from './util.js';
 const $ = (s) => document.querySelector(s);
 const sections = [...document.querySelectorAll('[data-scene]')];
 const railLinks = [...document.querySelectorAll('.rail a')];
-const hero = $('#brain'), regionsSection = $('#regions');
+const hero = $('#brain'), atlasSection = $('#regions'), journeySection = $('#journeys');
+fillCites();
+fillSources($('#source-list'));
+$('#grow-facts').append(...GROW_FACTS.map((f) => real(f.t, f.s, f.name)));
 
 // The 3D part is optional: without it the text and 2D parts still work.
 let scene = null, three = null, lost = null;
@@ -23,6 +35,7 @@ function noWebGL(error) {
   scene = null;
   document.body.classList.add('no-webgl');
   $('#no-webgl').hidden = false;
+  $('.all-steps').open = true;
   if (error) console.warn('WebGL unavailable:', error.message);
 }
 $('#no-webgl-close').addEventListener('click', () => { $('#no-webgl').hidden = true; });
@@ -58,7 +71,15 @@ try {
 }
 
 const synapse = initSynapse($('#synapse'));
-const regions = initRegions(regionsSection, { onSelect: (i) => three?.focusRegion(i) });
+const atlas = initAtlas(atlasSection, { onSelect: (i) => { if (three) three.focusStructure(i); if (three && i < 0) three.view.region = -1; } });
+const journeys = initJourneys(journeySection);
+const chem = initChem($('#chem'));
+const night = initNight($('#night'));
+const myths = initMyths($('#myths'));
+const timeline = initTimeline($('#map'));
+// One of the five stories lights its old region of the living network, with its own motion.
+on('story', (i) => { if (three) three.view.region = i; });
+on('fire-from', (i) => fireFrom(i));
 const memory = initMemory($('#memory'));
 const grow = initGrow($('#grow'));
 const waves = initWaves($('#waves'));
@@ -76,13 +97,18 @@ const status = $('#signal-status');
 const tip = $('#tip');
 on('wave', ({ reached }) => { status.textContent = `Signal teče. Dosegel bo ${reached} nevronov.`; });
 for (const button of document.querySelectorAll('[data-fire]')) {
-  button.addEventListener('click', () => {
-    if (!scene) return;
-    // With a region open, the signal starts inside it.
-    let start = three.randomNeuron();
-    for (let k = 0; k < 60 && regions.current >= 0 && three.graph.nodes[start].region !== regions.current; k++) start = three.randomNeuron();
-    three.fireWave(start);
+  button.addEventListener('click', () => { if (scene) three.fireWave(three.randomNeuron()); });
+}
+// From a structure of the atlas: the wave starts at the neuron nearest to it.
+function fireFrom(i) {
+  if (!scene) return;
+  const [x, y, z] = scene.atlas.anchors[i];
+  let best = 0, near = Infinity;
+  three.graph.nodes.forEach((n, k) => {
+    const d = (n.x - x) ** 2 + (n.y - y) ** 2 + (n.z - z) ** 2;
+    if (d < near) { near = d; best = k; }
   });
+  three.fireWave(best);
 }
 
 // ---- Turning, zooming and picking the brain ----
@@ -91,23 +117,31 @@ const pointers = new Map();
 let moved = 0, pinch = 0;
 let hoverAt = null; // picked once per frame, however many times the mouse moved
 
+function placeTip(text, x, y) {
+  tip.hidden = false;
+  tip.textContent = text;
+  tip.style.transform = `translate(${Math.min(x + 16, window.innerWidth - tip.offsetWidth - 8)}px, ${y + 14}px)`;
+}
 function setHover(i, x, y) {
-  if (i < 0) hoverAt = null;
+  if (i < 0) { hoverAt = null; atlasState.hover = -1; }
   if (!scene) return;
-  scene.brain.uniforms.uHover.value = i;
+  // In the atlas the pointer finds structures, elsewhere neurons.
+  const inAtlas = i >= 0 && state.section === 'atlas';
+  if (inAtlas) i = scene.pickStructure(x, y);
+  atlasState.hover = inAtlas ? i : -1;
+  scene.brain.uniforms.uHover.value = inAtlas ? -1 : i;
   document.body.classList.toggle('on-neuron', i >= 0);
   tip.hidden = i < 0;
-  if (i >= 0) {
-    const n = three.graph.nodes[i];
-    const where = n.region >= 0 ? `Nevron v območju ${REGIONS[n.region].of}` : 'Nevron';
-    tip.textContent = `${where}, povezav: ${n.links.length}`;
-    tip.style.transform = `translate(${Math.min(x + 16, window.innerWidth - tip.offsetWidth - 8)}px, ${y + 14}px)`;
-  }
+  if (i < 0) return;
+  if (inAtlas) return placeTip(STRUCTURES[i].full, x, y);
+  const n = three.graph.nodes[i];
+  const where = n.region >= 0 ? `Nevron v območju ${REGIONS[n.region].of}` : 'Nevron';
+  placeTip(`${where}, povezav: ${n.links.length}`, x, y);
 }
 
-const isControl = (target) => target.closest('button, a, input, label, .panel');
+const isControl = (target) => target.closest('button, a, input, label, summary, .panel, .atlas-panel, .journeys .column');
 
-for (const surface of [hero, regionsSection]) {
+for (const surface of [hero, atlasSection]) {
   surface.addEventListener('pointerdown', (e) => {
     if (e.button !== 0 || isControl(e.target)) return;
     pointers.set(e.pointerId, { x: e.clientX, y: e.clientY, type: e.pointerType });
@@ -148,7 +182,11 @@ for (const surface of [hero, regionsSection]) {
 // The button can be released anywhere, so the end of a drag is heard on the window.
 window.addEventListener('pointerup', (e) => {
   if (!pointers.delete(e.pointerId) || moved > 8 || !scene) return;
-  if (!(hero.contains(e.target) || regionsSection.contains(e.target)) || isControl(e.target)) return;
+  if (!(hero.contains(e.target) || atlasSection.contains(e.target)) || isControl(e.target)) return;
+  if (atlasSection.contains(e.target)) {
+    const s = scene.pickStructure(e.clientX, e.clientY, e.pointerType === 'mouse' ? 26 : 34);
+    if (s >= 0) { atlas.select(s); threads.ripple(e.clientX, e.clientY); return; }
+  }
   const i = scene.pick(e.clientX, e.clientY, e.pointerType === 'mouse' ? 18 : 28);
   if (i >= 0) { three.fireWave(i); threads.ripple(e.clientX, e.clientY); }
 });
@@ -185,8 +223,9 @@ window.addEventListener('wheel', (e) => {
 
 window.addEventListener('keydown', (e) => {
   if (e.key === 'Escape') {
+    if ($('#rail').matches('.open')) { setStations(false); return; }
     if (state.explore) setExplore(false);
-    else if (regions.current >= 0) $('#story .close').click();
+    else if (atlas.current >= 0) atlas.close(true);
     else if (memory.selected >= 0) memory.choose(-1);
     return;
   }
@@ -195,6 +234,15 @@ window.addEventListener('keydown', (e) => {
   if (moves[e.key]) { e.preventDefault(); three.orbit(...moves[e.key]); }
 });
 
+// ---- Stations menu (small screens) ----
+const stations = $('#stations');
+function setStations(open) {
+  $('#rail').classList.toggle('open', open);
+  stations.setAttribute('aria-expanded', String(open));
+}
+stations.addEventListener('click', () => setStations(!$('#rail').matches('.open')));
+for (const a of railLinks) a.addEventListener('click', () => setStations(false));
+
 // ---- Which scene is in view ----
 let lastActive = null;
 function readScroll() {
@@ -202,15 +250,16 @@ function readScroll() {
   let active = sections[0];
   for (const s of sections) if (s.getBoundingClientRect().top <= middle) active = s;
   state.section = active.dataset.scene;
+  document.body.classList.toggle('flat-ground', state.section === 'off');
   for (const a of railLinks) {
     if (a.hash === `#${active.id}`) a.setAttribute('aria-current', 'location');
     else a.removeAttribute('aria-current');
   }
-  // Close the story only when the visitor leaves the regions, not while approaching them.
-  if (lastActive === regionsSection && active !== regionsSection && regions.current >= 0) regions.select(-1);
+  // Close the card only when the visitor leaves the atlas, not while approaching it.
+  if (lastActive === atlasSection && active !== atlasSection && atlas.current >= 0) atlas.select(-1);
   lastActive = active;
-  if (active !== hero) setHover(-1);
-  if (active.dataset.scene !== 'brain') threads.leave();
+  if (active !== hero && active !== atlasSection) setHover(-1);
+  if (active !== hero && active !== atlasSection) threads.leave();
   const syn = $('#synapse').getBoundingClientRect();
   if (three) three.view.synapseProgress = clamp(-syn.top / Math.max(1, syn.height - window.innerHeight), 0, 1);
 }
@@ -240,7 +289,12 @@ function frame(now) {
   const dt = Math.min(real, 0.05);
   state.time += dt * state.tempo * (state.reduced ? 0.35 : 1);
 
-  run('synapse', () => synapse.frame(dt));
+  run('synapse', () => synapse.frame(dt, chem.visible));
+  run('chem', () => chem.frame(dt));
+  run('night', () => night.frame(real)); // real time: a slow device must not slow the night
+  run('myths', () => myths.frame(dt));
+  run('map', () => timeline.frame(dt));
+  run('journeys', () => journeys.frame(real, state.section === 'journey' || !state.webgl, scene && state.section === 'journey' ? scene.project : null));
   run('memory', () => memory.frame(dt));
   run('grow', () => grow.frame(dt));
   run('waves', () => waves.frame(dt));
@@ -262,7 +316,7 @@ function frame(now) {
     setHover(scene.pick(hoverAt.x, hoverAt.y), hoverAt.x, hoverAt.y);
     hoverAt = null;
   });
-  run('region threads', () => { if (window.innerWidth > 860) regions.frame(scene.regionPoints()); });
+  run('atlas names', () => { if (state.section === 'atlas') atlas.frame(scene.atlas, scene.project); });
   run('pointer threads', () => threads.frame(real, scene.nearest));
   run('quality', () => scene.watchQuality(ms));
 }
@@ -274,12 +328,14 @@ requestAnimationFrame(frame);
 document.documentElement.classList.add('ready');
 // Small hook for the automated tests.
 window.__mreza = {
-  state, sim, audio, memory, grow, regions, waves,
+  state, atlasState, sim, audio, memory, grow, atlas, waves, journeys, chem, night, myths, timeline,
   get three() {
     return three && scene ? {
       pose: three.pose, view: three.view, stats: three.stats, weights: three.weights, quality: scene.quality,
       uniforms: scene.brain.uniforms,
       cloudDrawn: () => scene.brain.cloud.geometry.drawRange.count,
+      levels: scene.atlas.levels, renders: () => scene.renders, pickStructure: scene.pickStructure,
+      anchors: scene.atlas.anchors,
       // Feed the quality control with made-up frame times (tests only).
       tune: (ms, times) => { for (let i = 0; i < times; i++) scene.watchQuality(ms); },
       project: scene.project,

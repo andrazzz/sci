@@ -29,28 +29,30 @@ export function createSynapseVisuals(uPx) {
     size[i] = s; alpha[i] = a; i++;
   };
 
+  const messenger = new THREE.Color();
   function update(s, weight) {
     points.visible = weight > 0.02;
     if (!points.visible) return;
     uAll.value = weight * weight;
     i = 0;
-    const t = s.clock;
+    messenger.set(s.chem.color);
+    const grain = 0.05 * s.chem.size;
     for (const v of s.vesicles) {
       const [x, y, z] = v.pos;
       for (let k = 0; k < RING; k++) {
         const a = k / RING * Math.PI * 2;
-        put(x + Math.cos(a) * 0.105, y + Math.sin(a) * 0.105, z, v.busy ? yellow : magenta, 0.03, 1);
+        put(x + Math.cos(a) * 0.105, y + Math.sin(a) * 0.105, z, v.busy ? messenger : magenta, 0.03, 1);
       }
-      put(x, y, z, yellow, v.busy ? 0.36 : 0.18, v.busy ? 0.8 : 0.45);
+      put(x, y, z, messenger, v.busy ? 0.36 : 0.18, v.busy ? 0.8 : 0.45);
     }
-    for (const m of s.molecules) put(m.p[0], m.p[1], m.p[2], yellow, m.on ? 0.05 : 0, m.on ? 1 : 0);
+    for (const m of s.molecules) put(m.p[0], m.p[1], m.p[2], messenger, m.on ? grain : 0, m.on ? 1 : 0);
     for (const r of s.receptors) {
       const [x, y, z] = r.pos;
       for (let k = 0; k < CUP; k++) {
         const a = Math.PI + k / (CUP - 1) * Math.PI; // open towards the gap
-        put(x + Math.cos(a) * 0.11, y + 0.06 + Math.sin(a) * 0.14, z, r.lit > 0.1 ? yellow : cyan, 0.032 + r.lit * 0.03, 1);
+        put(x + Math.cos(a) * 0.11, y + 0.06 + Math.sin(a) * 0.14, z, r.lit > 0.1 ? messenger : cyan, 0.032 + r.lit * 0.03, 1);
       }
-      put(x, y, z, r.lit > 0.1 ? coral : violet, 0.2 + r.lit * 0.4, 0.25 + r.lit * 0.6);
+      put(x, y, z, r.lit > 0.1 ? (s.chem.sign < 0 ? cyan : coral) : violet, 0.2 + r.lit * 0.4, 0.25 + r.lit * 0.6);
     }
     // The spike leaving the receiving neuron after it fires.
     for (let k = 0; k < 60; k++) {

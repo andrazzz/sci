@@ -243,33 +243,34 @@ export async function layoutFixes({ open, test }) {
   }).filter((r) => !r.ok), selector);
 
   for (const [label, viewport] of [['phone', phone.viewport], ['tablet', { width: 820, height: 1180 }]]) {
-    await test(`5, visual 2: ${label} shows the region list on arrival and the whole opened story`, async () => {
+    await test(`5, visual 2: ${label} shows the atlas list on arrival and the card of a place on screen`, async () => {
       const { page, context } = await open({ ...phone, viewport });
       await scrollTo(page, 'regions');
       await frames(page, 2);
-      assert.deepEqual(await onScreen(page, '#regions-title, .region'), []);
+      assert.deepEqual(await onScreen(page, '#regions-title, #depth, #atlas-search'), []);
       assert.ok(await read(page, () => document.getElementById('regions').offsetHeight <= innerHeight + 1), 'taller than one screen');
-      for (const name of ['Strah', 'Gibanje']) {
-        await page.getByRole('button', { name, exact: true }).tap();
-        await page.waitForSelector('#story:not([hidden])');
-        await settle(page, 1500);
-        assert.deepEqual(await onScreen(page, '#story, .region'), [], `${name} is cut off`);
+      for (const name of ['Amigdala', 'Primarna motorična skorja']) {
+        await page.locator('.structure', { hasText: name }).tap();
+        await page.waitForSelector('#card h3');
+        await settle(page, 800);
+        assert.deepEqual(await onScreen(page, '#card, #card .close, .card-actions'), [], `${name}: the card is cut off`);
+        await page.locator('#card .close').tap();
       }
       await context.close();
     });
   }
 
-  await test('5, 10, 12: on desktop the list stays put when a story opens; Slovenian is right', async () => {
+  await test('5, 10, 12: on desktop the list stays put when a card opens; Slovenian is right', async () => {
     const { page, context } = await open();
     await scrollTo(page, 'regions');
-    const top = () => page.evaluate(() => document.querySelector('.region').getBoundingClientRect().top + scrollY);
+    const top = () => page.evaluate(() => document.getElementById('atlas-search').getBoundingClientRect().top + scrollY);
     const before = await top();
-    await page.getByRole('button', { name: 'Sanje', exact: true }).click();
-    await settle(page, 1000);
+    await page.locator('.structure', { hasText: 'Zatilni reženj' }).click();
+    await page.locator('#card .story-open').click();
+    await settle(page, 800);
     assert.equal(await top(), before);
-    assert.deepEqual(await onScreen(page, '#story'), []);
-    assert.match(await page.textContent('.story-place'), /^Sanje živijo /);
-    assert.match(await page.textContent('#regions'), /prebereš, kaj tam hrani Vida/);
+    assert.deepEqual(await onScreen(page, '#card'), []);
+    assert.match(await page.textContent('#card .story-place'), /^Sanje niso v enem kraju/);
     await context.close();
   });
 
@@ -287,11 +288,11 @@ export async function layoutFixes({ open, test }) {
   await test('22: the chosen brain-wave button is readable in every state', async () => {
     const { page, context } = await open();
     await scrollTo(page, 'waves');
-    for (const name of ['Spanje', 'Mir', 'Zbranost']) {
-      await page.getByRole('radio', { name }).check();
+    for (const name of ['Delta', 'Theta', 'Alfa', 'Beta', 'Gama']) {
+      await page.getByRole('radio', { name: new RegExp(`^${name}`) }).check();
       await settle(page, 600);
       const worst = await page.evaluate(() => {
-        const style = getComputedStyle(document.querySelector('.modes input:checked + span'));
+        const style = getComputedStyle(document.querySelector('.modes input:checked + .band'));
         const luminance = (rgb) => rgb.match(/\d+/g).slice(0, 3).map((v) => v / 255)
           .map((v) => (v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4))
           .reduce((sum, v, i) => sum + v * [0.2126, 0.7152, 0.0722][i], 0);

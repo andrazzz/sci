@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { read, until, scrollTo } from './harness.mjs';
 
-const sections = ['brain', 'regions', 'synapse', 'memory', 'grow', 'waves', 'end'];
+const sections = ['brain', 'regions', 'journeys', 'synapse', 'chem', 'memory', 'grow', 'waves', 'night', 'myths', 'map', 'end', 'sources'];
 const overflow = (page) => page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
 
 /** Keyboard, reduced motion and phone. */
@@ -19,9 +19,12 @@ export async function access({ open, test }) {
     await page.keyboard.press('ArrowRight');
     assert.ok(await read(page, () => window.__mreza.three.view.yaw) > yaw);
     await page.keyboard.press('Escape');
-    await press(page.getByRole('button', { name: 'Jezik', exact: true }));
-    await page.waitForSelector('#story:not([hidden])');
+    await press(page.locator('.structure', { hasText: 'Brocovo področje' }));
+    await page.waitForSelector('#card .story-open');
+    await press(page.locator('#card .story-open'));
+    await page.waitForSelector('#story');
     await page.keyboard.press('Escape');
+    assert.equal(await read(page, () => window.__mreza.atlas.current), -1);
     await press(page.getByRole('button', { name: 'Svetilnik', exact: true }), 'Space');
     await until(page, () => window.__mreza.memory.selected >= 0);
     await scrollTo(page, 'grow');
@@ -38,7 +41,7 @@ export async function access({ open, test }) {
     const { page, context } = await open({ reducedMotion: 'reduce' });
     await until(page, () => window.__mreza.three.uniforms.uIntro.value === 1);
     await scrollTo(page, 'regions');
-    await page.getByRole('button', { name: 'Strah', exact: true }).click();
+    await page.locator('.structure', { hasText: 'Amigdala' }).click();
     // One or two frames later the camera is already there.
     await page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))));
     const [pose, view] = await read(page, () => [window.__mreza.three.pose, window.__mreza.three.view]);
@@ -52,7 +55,7 @@ export async function access({ open, test }) {
       await scrollTo(page, id);
       assert.ok(await overflow(page) <= 0, `overflow in #${id}: ${await overflow(page)} px`);
       const wide = await page.evaluate((id) => [...document.querySelectorAll(`#${id} h1, #${id} h2, #${id} p, #${id} button, .top button`)]
-        .filter((el) => el.offsetParent && !el.closest('.chips, .trail') && el.getBoundingClientRect().right > innerWidth + 1).map((el) => el.textContent.trim().slice(0, 30)), id);
+        .filter((el) => el.offsetParent && !el.closest('.chips, .trail, .structure-list, .years, .labels') && el.getBoundingClientRect().right > innerWidth + 1).map((el) => el.textContent.trim().slice(0, 30)), id);
       assert.deepEqual(wide, [], `clipped in #${id}`);
     }
     await page.evaluate(() => window.scrollTo({ top: 0, behavior: 'instant' }));

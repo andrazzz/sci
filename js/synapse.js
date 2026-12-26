@@ -3,6 +3,7 @@ import { SYNAPSE } from './config.js';
 import { SYN_GAP } from './brain-data.js';
 import { state, emit } from './state.js';
 import { canvas2d, clamp, drawGlow } from './util.js';
+import { TRANSMITTERS } from './data/chem.js';
 
 const COUNT = SYNAPSE.vesicles * SYNAPSE.transmittersPerVesicle;
 const gap = SYN_GAP;
@@ -10,6 +11,7 @@ const gap = SYN_GAP;
 export const sim = {
   strength: 0.6, released: 0, potential: SYNAPSE.rest, fires: 0, flash: 0, peak: SYNAPSE.rest,
   clock: 1.2,
+  chem: TRANSMITTERS[0],
   vesicles: Array.from({ length: SYNAPSE.vesicles }, (_, i) => {
     const a = i * 2.4, r = 0.2 + 0.75 * Math.sqrt((i + 0.5) / SYNAPSE.vesicles);
     const home = [Math.cos(a) * r, gap + 0.45 + (i % 3) * 0.24, Math.sin(a) * r * 0.8];
@@ -25,6 +27,20 @@ export const sim = {
 const history = new Array(240).fill(SYNAPSE.rest);
 let historyClock = 0;
 
+// Where the receiver would sit by itself: with an inhibiting messenger other inputs push it up,
+// so that there is something to hold back.
+const DRIVEN = -61;
+const resting = () => (sim.chem.sign < 0 ? DRIVEN : SYNAPSE.rest);
+
+/** Fill the gap with another messenger. */
+export function setChemistry(chem) {
+  if (sim.chem === chem) return;
+  sim.chem = chem;
+  sim.fires = 0; sim.flash = 0; sim.potential = sim.peak = resting();
+  history.fill(sim.potential);
+  for (const m of sim.molecules) m.on = false;
+}
+
 function spike() {
   sim.released = Math.round(sim.strength * SYNAPSE.vesicles);
   sim.peak = sim.potential;
@@ -39,7 +55,8 @@ function release(vi) {
     const m = sim.molecules[vi * SYNAPSE.transmittersPerVesicle + k];
     m.on = true; m.age = 0;
     m.p = [v.pos[0], gap - 0.02, v.pos[2]];
-    m.v = [(Math.random() - 0.5) * 0.7, -(0.35 + Math.random() * 0.75), (Math.random() - 0.5) * 0.7];
+    const { speed, spread } = sim.chem;
+    m.v = [(Math.random() - 0.5) * 0.7 * spread, -(0.35 + Math.random() * 0.75) * speed, (Math.random() - 0.5) * 0.7 * spread];
   }
 }
 
@@ -58,18 +75,18 @@ export function stepSynapse(dt) {
     if (!m.on) continue;
     m.age += dt;
     for (let k = 0; k < 3; k++) m.p[k] += m.v[k] * dt;
-    m.v[0] += (Math.random() - 0.5) * dt * 3;
-    m.v[2] += (Math.random() - 0.5) * dt * 3;
+    m.v[0] += (Math.random() - 0.5) * dt * 3 * sim.chem.wiggle;
+    m.v[2] += (Math.random() - 0.5) * dt * 3 * sim.chem.wiggle;
     if (m.p[1] <= -gap) {
       m.on = false;
       hits++;
       for (const r of sim.receptors) if (Math.hypot(r.pos[0] - m.p[0], r.pos[2] - m.p[2]) < 0.33) { r.lit = 1; break; }
-    } else if (m.age > 2.5) m.on = false;
+    } else if (m.age > 2.5 / Math.min(1, sim.chem.speed)) m.on = false;
   }
   for (const r of sim.receptors) r.lit = Math.max(0, r.lit - dt * 1.8);
   sim.flash = Math.max(0, sim.flash - dt * 2.2);
-  sim.potential += hits * SYNAPSE.millivoltsPerHit;
-  sim.potential += (SYNAPSE.rest - sim.potential) * Math.min(1, dt * SYNAPSE.leakPerSecond);
+  sim.potential = Math.max(-80, sim.potential + hits * SYNAPSE.millivoltsPerHit * sim.chem.sign);
+  sim.potential += (resting() - sim.potential) * Math.min(1, dt * SYNAPSE.leakPerSecond);
   sim.peak = Math.max(sim.peak, sim.potential);
   let fired = false;
   if (sim.potential >= SYNAPSE.threshold && sim.flash <= 0) {
@@ -79,6 +96,27 @@ export function stepSynapse(dt) {
   }
   historyClock += dt;
   if (fired || historyClock > 1 / 40) { historyClock = 0; history.push(fired ? 30 : sim.potential); history.shift(); }
+}
+
+/** The receiver's voltage over time, with the threshold. */
+export function drawTrace({ ctx, w, h }, top = 30) {
+  const y = (mv) => h - 8 - (clamp(mv, -80, top) + 80) / (top + 80) * (h - 16);
+  ctx.clearRect(0, 0, w, h);
+  ctx.setLineDash([4, 5]);
+  ctx.strokeStyle = '#ffd84d';
+  ctx.lineWidth = 1;
+  ctx.beginPath(); ctx.moveTo(0, y(SYNAPSE.threshold)); ctx.lineTo(w, y(SYNAPSE.threshold)); ctx.stroke();
+  ctx.setLineDash([]);
+  ctx.fillStyle = '#ffd84d';
+  ctx.font = '12px Figtree, sans-serif';
+  ctx.fillText('prag proženja', 4, y(SYNAPSE.threshold) - 5);
+  ctx.strokeStyle = '#3ee6ff';
+  ctx.lineWidth = 2;
+  ctx.lineJoin = 'round';
+  ctx.beginPath();
+  history.forEach((mv, i) => ctx[i ? 'lineTo' : 'moveTo'](i / (history.length - 1) * w, y(mv)));
+  ctx.stroke();
+  drawGlow(ctx, '#3ee6ff', w - 3, y(history.at(-1)), 10 + sim.flash * 22);
 }
 
 export function initSynapse(root) {
@@ -116,34 +154,19 @@ export function initSynapse(root) {
       out.peak.textContent = `${Math.round(sim.potential)} mV`.replace('-', '−');
       out.fires.textContent = sim.fires;
       const firing = sim.peak >= SYNAPSE.threshold;
-      const verdict = firing ? 'Prag presežen: prejemni nevron se proži.' : 'Pod pragom: prejemni nevron molči.';
+      const verdict = sim.chem.sign < 0 ? `${sim.chem.name} zavira: prejemni nevron molči.`
+        : firing ? 'Prag presežen: prejemni nevron se proži.' : 'Pod pragom: prejemni nevron molči.';
       // Words and colour change together, once the molecules have arrived.
       if (out.verdict.textContent !== verdict && sim.clock > 0.9) {
         out.verdict.textContent = verdict;
         out.verdict.classList.toggle('firing', firing);
       }
     }
-    const y = (mv) => h - 8 - (clamp(mv, -80, 30) + 80) / 110 * (h - 16);
-    ctx.clearRect(0, 0, w, h);
-    ctx.setLineDash([4, 5]);
-    ctx.strokeStyle = '#ffd84d';
-    ctx.lineWidth = 1;
-    ctx.beginPath(); ctx.moveTo(0, y(SYNAPSE.threshold)); ctx.lineTo(w, y(SYNAPSE.threshold)); ctx.stroke();
-    ctx.setLineDash([]);
-    ctx.fillStyle = '#ffd84d';
-    ctx.font = '12px Figtree, sans-serif';
-    ctx.fillText('prag proženja', 4, y(SYNAPSE.threshold) - 5);
-    ctx.strokeStyle = '#3ee6ff';
-    ctx.lineWidth = 2;
-    ctx.lineJoin = 'round';
-    ctx.beginPath();
-    history.forEach((mv, i) => ctx[i ? 'lineTo' : 'moveTo'](i / (history.length - 1) * w, y(mv)));
-    ctx.stroke();
-    drawGlow(ctx, '#3ee6ff', w - 3, y(history.at(-1)), 10 + sim.flash * 22);
+    drawTrace({ ctx, w, h });
   });
 
   return {
     setStrength,
-    frame(dt) { if (trace.visible || !state.webgl) stepSynapse(dt * (state.reduced ? 0.45 : 1)); trace.frame(dt); },
+    frame(dt, also) { if (trace.visible || also || !state.webgl) stepSynapse(dt * (state.reduced ? 0.45 : 1)); trace.frame(dt); },
   };
 }

@@ -21,7 +21,6 @@ body { margin: 0; color: var(--ink); font: 400 17px/1.6 var(--text); overflow-x:
 #scene { position: fixed; inset: 0; width: 100%; height: 100lvh; display: block; z-index: -1; }
 #cursor-web { position: fixed; inset: 0; width: 100%; height: 100%; z-index: -1; pointer-events: none; }
 .no-webgl #scene, .no-webgl #cursor-web { visibility: hidden; }
-.no-webgl #threads { display: none; }
 .no-webgl [data-fire], .no-webgl #explore, .no-webgl .hint, .no-webgl .status { display: none; }
 body.no-webgl { background: radial-gradient(90vmax 70vmax at 75% 25%, #3b1a86, transparent 70%), radial-gradient(70vmax 60vmax at 10% 90%, #5a1d6e, transparent 70%); background-attachment: fixed; }
 
@@ -70,7 +69,7 @@ button, .button {
 .notice button:not(.close) { margin-top: 10px; }
 .notice .close { position: absolute; top: 8px; right: 8px; min-height: 40px; width: 40px; padding: 0; background: none; font-size: 1.3rem; }
 .tip { position: fixed; z-index: 15; left: 0; top: 0; pointer-events: none; padding: 5px 12px; border-radius: 20px; background: rgb(16 6 44 / 0.9); border: 1px solid var(--violet); font-size: 0.85rem; white-space: nowrap; }
-body.on-neuron .hero, body.on-neuron .regions { cursor: pointer; }
+body.on-neuron .hero, body.on-neuron .atlas { cursor: pointer; }
 
 section { position: relative; min-height: 100svh; }
 .column { position: relative; z-index: 1; width: min(440px, 100%); }
@@ -80,24 +79,6 @@ section { position: relative; min-height: 100svh; }
 .hero .intro::before, .column::before { content: ''; position: absolute; inset: -60px -90px; z-index: -1; background: radial-gradient(closest-side, rgb(16 6 46 / 0.72), transparent); pointer-events: none; }
 .lead { font-size: clamp(1.05rem, 1.4vw, 1.25rem); max-width: 46ch; margin-top: 18px; }
 .status { min-height: 1.6em; margin: 6px 0 0; color: var(--yellow); font-size: 0.92rem; }
-
-.regions { display: flex; align-items: flex-start; padding: clamp(80px, 13vh, 150px) var(--edge) 24px; touch-action: pan-y; min-height: 100svh; user-select: none; }
-.regions .column { width: min(380px, 100%); }
-#threads { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; overflow: hidden; }
-#threads path { fill: none; stroke-width: 1.2; opacity: 0.6; stroke-dasharray: 2 7; stroke-linecap: round; animation: flow 1.4s linear infinite; transition: opacity 0.4s; }
-#threads path.lit { stroke-width: 2.4; opacity: 1; stroke-dasharray: 14 6; }
-#threads circle { fill: none; stroke-width: 1.5; transition: opacity 0.4s; }
-#threads .faded { opacity: 0.12; }
-@keyframes flow { to { stroke-dashoffset: -18; } }
-.region-list { list-style: none; margin: 12px 0; padding: 0; display: flex; flex-direction: column; align-items: flex-start; gap: 2px; }
-.region { background: none; padding: 6px 16px 6px 4px; font-family: var(--display); font-weight: 300; font-size: 1.25rem; }
-.region .node { width: 14px; height: 14px; border-radius: 50%; background: var(--c); box-shadow: 0 0 14px 3px var(--c); transition: 0.3s; }
-.region[aria-pressed="true"] { border-color: var(--c); padding-left: 16px; background: rgb(20 8 56 / 0.7); }
-.region[aria-pressed="true"] .node { transform: scale(1.35); background: #fff; }
-.story { position: relative; padding: 4px 0 4px 22px; border-left: 2px solid var(--c); box-shadow: -14px 0 24px -16px var(--c); }
-.story h3 { margin: 0 44px 10px 0; }
-.story-place { font-size: 0.92rem; color: var(--c); }
-.story .close { position: absolute; top: -6px; right: 0; min-height: 40px; width: 40px; padding: 0; background: none; border-color: rgb(196 170 255 / 0.4); font-size: 1.3rem; }
 
 .synapse { min-height: 250svh; }
 .sticky { position: sticky; top: 0; height: 100svh; min-height: 640px; display: flex; align-items: center; padding: 70px var(--edge) 20px; }
@@ -138,14 +119,6 @@ dd { margin: 0; font-family: var(--display); font-weight: 300; font-size: 1.05re
 
 .waves > canvas { pointer-events: none; }
 .waves { align-items: flex-end; min-height: max(100svh, 640px); }
-.modes { border: 0; padding: 0; margin: 22px 0 16px; display: flex; flex-wrap: wrap; gap: 8px; }
-.modes legend { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
-.modes label { position: relative; cursor: pointer; }
-.modes input { position: absolute; opacity: 0; inset: 0; margin: 0; cursor: pointer; }
-.modes span { display: block; padding: 10px 20px; border-radius: 40px; border: 1px solid rgb(196 170 255 / 0.45); background: rgb(22 9 62 / 0.65); font-family: var(--display); font-weight: 300; font-size: 1rem; }
-.modes input:checked + span { background: linear-gradient(100deg, var(--wave-a), var(--wave-b)); color: #14062f; font-weight: 500; border-color: transparent; box-shadow: 0 0 30px var(--wave-a); }
-.modes input:focus-visible + span { outline: 3px solid var(--yellow); outline-offset: 3px; }
-
 .end { display: flex; flex-direction: column; justify-content: flex-end; align-items: center; text-align: center; padding: 90px var(--edge) 10vh; }
 .end p { margin: 18px auto 26px; max-width: 48ch; }
 
@@ -169,13 +142,6 @@ body.exploring .hero { touch-action: none; }
   section .column, .hero .intro { padding-right: 10px; }
   .hero { padding-bottom: 28px; }
   .hero .intro::before, .column::before { inset: -40px -18px; background: radial-gradient(closest-side, rgb(16 6 46 / 0.8), transparent); }
-  #threads { display: none; }
-  .regions { align-items: flex-end; padding-top: 70px; padding-bottom: 28px; }
-  /* With a story open the introduction steps aside, so the story and the list fit one screen. */
-  .regions.open .column > h2, .regions.open .column > p { display: none; }
-  .region-list { flex-direction: row; flex-wrap: wrap; gap: 4px 8px; }
-  .region { font-size: 1rem; border-color: rgb(196 170 255 / 0.3); padding: 6px 14px; min-height: 40px; }
-  .region .node { width: 10px; height: 10px; }
   .sticky { align-items: flex-end; min-height: 600px; padding-bottom: 12px; }
   .synapse .column > p { display: none; }
   .synapse h2 { font-size: 1.25rem; }

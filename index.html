@@ -13,6 +13,7 @@
   <link rel="preload" href="vendor/fonts/figtree-latin-ext-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="css/fonts.css">
   <link rel="stylesheet" href="css/style.css">
+  <link rel="stylesheet" href="css/knowledge.css">
   <script type="importmap">
     { "imports": { "three": "./vendor/three/three.module.js", "three/addons/": "./vendor/three/addons/" } }
   </script>
@@ -25,20 +26,30 @@
 
   <header class="top">
     <a class="mark" href="#brain">Mreža 7</a>
-    <button type="button" id="sound" class="ghost" aria-pressed="false"><i aria-hidden="true"></i><span>Vklopi zvok</span></button>
+    <div class="top-actions">
+      <button type="button" id="stations" class="ghost" aria-expanded="false" aria-controls="rail">Postaje</button>
+      <button type="button" id="sound" class="ghost" aria-pressed="false"><i aria-hidden="true"></i><span>Vklopi zvok</span></button>
+    </div>
   </header>
 
-  <nav class="rail" aria-label="Postaje potovanja">
+  <nav class="rail" id="rail" aria-label="Postaje potovanja">
     <a href="#brain"><span>Možgani</span></a>
-    <a href="#regions"><span>Območja</span></a>
+    <a href="#regions"><span>Atlas</span></a>
+    <a href="#journeys"><span>Potovanja</span></a>
     <a href="#synapse"><span>Sinapsa</span></a>
+    <a href="#chem"><span>Prenašalci</span></a>
     <a href="#memory"><span>Spomini</span></a>
     <a href="#grow"><span>Gojenje</span></a>
     <a href="#waves"><span>Valovi</span></a>
+    <a href="#night"><span>Noč</span></a>
+    <a href="#myths"><span>Miti</span></a>
+    <a href="#map"><span>Zemljevid</span></a>
+    <a href="#end"><span>Prebujanje</span></a>
+    <a href="#sources"><span>Viri</span></a>
   </nav>
 
   <div id="no-webgl" class="notice" role="alert" hidden>
-    <p id="no-webgl-text">Tvoj brskalnik ne more prikazati 3D možganov (WebGL ni na voljo). Besedila, spomini, gojenje mreže, sinapsa in valovi delujejo naprej.</p>
+    <p id="no-webgl-text">Tvoj brskalnik ne more prikazati 3D možganov (WebGL ni na voljo). Atlas in potovanja lahko bereš kot besedilo, vse drugo deluje naprej.</p>
     <button type="button" class="ghost" id="no-webgl-reload" hidden>Naloži znova</button>
     <button type="button" class="close" id="no-webgl-close" aria-label="Zapri obvestilo">×</button>
   </div>
@@ -53,24 +64,66 @@
           <button type="button" class="primary" data-fire>Sproži signal</button>
           <button type="button" class="ghost" id="explore">Raziskuj od blizu</button>
         </div>
+        <p class="count-line">86 milijard nevronov. Če bi vsako sekundo preštel enega, bi štel več kot 2700 let. <span data-cite="29"></span></p>
+        <div class="legend" aria-label="Kako brati stran">
+          <p class="real"><span class="tag tag-real">Resnično</span> Ravna črta: preverjeno, z virom.</p>
+          <p class="fiction"><span class="tag tag-fiction">Zgodba 2191</span> Črtkan okvir: izmišljeno.</p>
+        </div>
         <p class="hint">Povleci, da zavrtiš. Klikni nevron in poglej, kam steče misel.</p>
         <p id="signal-status" class="status" role="status"></p>
       </div>
     </section>
 
-    <section id="regions" class="regions" data-scene="brain" aria-labelledby="regions-title">
-      <svg id="threads" aria-hidden="true"></svg>
+    <section id="regions" class="atlas" data-scene="atlas" aria-labelledby="regions-title">
+      <div id="labels" class="labels" aria-hidden="true"></div>
+      <div class="column atlas-panel">
+        <h2 id="regions-title">Dvajset krajev v eni glavi</h2>
+        <p class="atlas-intro">Poišči kraj ali ga klikni na sliki. Z drsnikom olupi skorjo in pokaži, kar je globoko.</p>
+        <div class="depth">
+          <label for="depth">Globina</label>
+          <input type="range" id="depth" min="0" max="100" value="0">
+          <span aria-hidden="true">površje</span><span aria-hidden="true">globina</span>
+        </div>
+        <div class="tabs" role="tablist" aria-label="Kaj kaže atlas">
+          <button type="button" role="tab" id="tab-places" aria-controls="places" aria-selected="true">Kraji</button>
+          <button type="button" role="tab" id="tab-cables" aria-controls="cables" aria-selected="false" tabindex="-1">Povezave</button>
+        </div>
+        <div id="places" role="tabpanel" aria-labelledby="tab-places">
+          <input type="search" id="atlas-search" placeholder="Išči, npr. hipokampus" aria-label="Išči strukturo">
+          <p id="atlas-empty" class="small" hidden>Tega kraja ni v atlasu. Poskusi z drugim imenom.</p>
+          <div id="structure-list" class="structure-list"></div>
+        </div>
+        <div id="cables" role="tabpanel" aria-labelledby="tab-cables" hidden>
+          <div class="cable-actions">
+            <button type="button" class="ghost" id="cables-all">Prižgi vse</button>
+            <button type="button" class="ghost" id="cables-none">Ugasni vse</button>
+          </div>
+          <ul id="connection-list" class="connection-list"></ul>
+        </div>
+      </div>
+      <aside id="card" class="atlas-card panel" aria-live="polite" aria-label="Kartica kraja"></aside>
+    </section>
+
+    <section id="journeys" class="journeys" data-scene="journey" aria-labelledby="journeys-title">
+      <p id="journey-pin" class="journey-pin" aria-hidden="true" hidden></p>
       <div class="column">
-        <h2 id="regions-title">Pet krajev v eni glavi</h2>
-        <p>Izberi območje. Kamera poleti tja, prižgejo se njegove prave povezave in prebereš, kaj tam hrani Vida.</p>
-        <ul id="region-list" class="region-list"></ul>
-        <article id="story" class="panel story" aria-live="polite" hidden>
-          <button type="button" class="close" aria-label="Zapri zgodbo">×</button>
-          <h3></h3>
-          <p class="story-text"></p>
-          <p class="story-place"></p>
-          <button type="button" class="ghost" data-fire>Pošlji signal od tu</button>
-        </article>
+        <h2 id="journeys-title">Misel v počasnem posnetku</h2>
+        <ul id="journey-list" class="journey-list" aria-label="Izberi potovanje"></ul>
+        <div class="clock"><span id="clock">0</span><span id="clock-unit">ms</span><span id="clock-guess"></span></div>
+        <div class="step">
+          <h3 id="step-place"></h3>
+          <div id="step-text" aria-live="polite"></div>
+        </div>
+        <ol id="ticks" class="ticks" aria-label="Koraki"></ol>
+        <div class="controls-row">
+          <button type="button" class="primary" id="journey-play" aria-pressed="false">Predvajaj</button>
+          <button type="button" class="ghost" id="journey-back">Nazaj</button>
+          <button type="button" class="ghost" id="journey-next">Naprej</button>
+          <button type="button" class="ghost" id="journey-replay">Znova</button>
+        </div>
+        <div id="journey-fact"></div>
+        <details class="all-steps"><summary>Vsi koraki kot besedilo</summary><ol id="journey-table"></ol></details>
+        <p id="journey-note" class="small"></p>
       </div>
     </section>
 
@@ -78,8 +131,8 @@
       <div class="sticky">
         <div class="syn-pad" aria-hidden="true"></div>
         <div class="column">
-          <h2 id="synapse-title">Reža, široka dvajset milijonink milimetra</h2>
-          <p>Tu se en nevron ne dotakne drugega. Mešički se izpraznijo v režo, molekule preplavajo praznino in potrkajo na receptorje. Drsi naprej, da se spustiš vanjo.</p>
+          <h2 id="synapse-title">Reža, široka komaj nekaj deset milijonink milimetra</h2>
+          <p>Pri večini sinaps se nevrona ne dotakneta. Nekaj mešičkov se izprazni v režo, molekule preplavajo praznino in potrkajo na receptorje. <span data-cite="44 87"></span></p>
           <div class="panel controls">
             <label for="strength">Moč signala <output id="strength-value" for="strength">60 %</output></label>
             <input type="range" id="strength" min="0" max="100" value="60">
@@ -91,8 +144,21 @@
             </dl>
             <canvas id="trace" role="img" aria-label="Potek napetosti prejemnega nevrona s pragom proženja"></canvas>
             <p id="verdict" class="verdict" role="status">Čakam na prvi signal.</p>
+            <p class="note">Poenostavljen model: ena sinapsa je povečana, kot bi jih govorilo na stotine hkrati. <span data-cite="85"></span></p>
           </div>
         </div>
+      </div>
+    </section>
+
+    <section id="chem" class="chem" data-scene="synapse" aria-labelledby="chem-title">
+      <div class="column">
+        <h2 id="chem-title">Sedem sporočil čez režo</h2>
+        <ul id="chem-list" class="chem-list" aria-label="Izberi živčni prenašalec"></ul>
+        <div id="chem-card" aria-live="polite"></div>
+        <canvas id="chem-trace" role="img" aria-label="Napetost prejemnega nevrona"></canvas>
+        <p id="chem-verdict" class="verdict" role="status"></p>
+        <p class="note">Poenostavljen model: ena sinapsa je povečana, kot bi jih govorilo na stotine hkrati. Gibanje molekul je ponazoritev. <span data-cite="85"></span></p>
+        <details class="more"><summary>Kaj se tu res dogaja</summary><div id="synapse-facts"></div></details>
       </div>
     </section>
 
@@ -101,6 +167,7 @@
       <div class="column">
         <h2 id="memory-title">Noben spomin ne leži sam</h2>
         <p>Primi vozel in ga potegni stran (na zaslonu na dotik ga prej za hip pridrži). Klikni ga in opazuj, koga zbudi.</p>
+        <p class="real-line">Vrata spominov so v hipokampusu. <span data-cite="14 64"></span></p>
         <ul id="memory-list" class="chips" aria-label="Seznam spominov"></ul>
         <div class="actions">
           <button type="button" class="ghost" id="memory-scatter">Raztresi mrežo</button>
@@ -122,6 +189,7 @@
         <p id="grow-count" class="count" role="status"></p>
         <p id="grow-empty" class="small" hidden>Gredica je prazna. Posadi prvi nevron.</p>
         <p id="grow-full" class="small" hidden>Mreža je polna. Počisti jo, če želiš začeti znova.</p>
+        <details class="more"><summary>Kako mreža raste v resnici</summary><div id="grow-facts"></div></details>
       </div>
     </section>
 
@@ -130,20 +198,69 @@
       <div class="column">
         <h2 id="waves-title">Kako hitro utripa um</h2>
         <fieldset class="modes">
-          <legend>Stanje možganov</legend>
-          <label><input type="radio" name="mode" value="spanje"><span>Spanje</span></label>
-          <label><input type="radio" name="mode" value="mir" checked><span>Mir</span></label>
-          <label><input type="radio" name="mode" value="zbranost"><span>Zbranost</span></label>
+          <legend>Pas možganskih valov</legend>
         </fieldset>
-        <p id="wave-text" aria-live="polite"></p>
-        <p class="small">Izbrano stanje obarva in požene celo potovanje, tudi zvok.</p>
+        <div id="wave-text" aria-live="polite"></div>
+        <p class="small">Izbrani pas obarva in požene celo potovanje, tudi zvok.</p>
       </div>
+    </section>
+
+    <section id="night" class="night" data-scene="waves" aria-labelledby="night-title">
+      <div class="night-inner">
+        <h2 id="night-title">Ena noč, povleci skoznjo</h2>
+        <canvas id="night-wave" aria-hidden="true"></canvas>
+        <p class="schematic">Shema, ne posnetek: vrstni red faz čez noč ni preverjen.</p>
+        <svg id="hypnogram" aria-hidden="true"></svg>
+        <label class="hidden-label" for="night-range">Trenutek v noči</label>
+        <input type="range" id="night-range" min="0" value="0">
+        <div class="night-row">
+          <button type="button" class="primary" id="night-play" aria-pressed="false">Prespi noč v minuti</button>
+          <p id="night-time"></p>
+        </div>
+        <div class="night-info">
+          <div id="night-info" aria-live="polite"></div>
+          <div id="night-facts"></div>
+        </div>
+      </div>
+    </section>
+
+    <section id="myths" class="myths" data-scene="off" aria-labelledby="myths-title">
+      <canvas id="myth-dust" aria-hidden="true"></canvas>
+      <div class="myths-inner">
+        <h2 id="myths-title">Dotakni se mita in razblini se</h2>
+        <ul id="myth-list" class="myth-list"></ul>
+      </div>
+    </section>
+
+    <section id="map" class="map" data-scene="off" aria-labelledby="map-title">
+      <canvas id="map-cloud" aria-hidden="true"></canvas>
+      <div class="column">
+        <h2 id="map-title">Od ene glave do celega uma</h2>
+        <div id="era" aria-live="polite"></div>
+        <p id="era-count" class="era-count"></p>
+        <div class="controls-row">
+          <button type="button" class="ghost" id="era-back">Prej</button>
+          <button type="button" class="primary" id="era-next">Naprej v času</button>
+        </div>
+        <p id="mapped" class="real-line small"></p>
+      </div>
+      <ol id="years" class="years" aria-label="Leta"></ol>
     </section>
 
     <section id="end" class="end" data-scene="end" aria-labelledby="end-title">
       <h2 id="end-title">Vida se zbuja</h2>
       <p>Skener ugasne ob šestih, ko na okno potrka enonogi galeb. Zemljevid ostane. Nihče še ne ve, ali v njem kdo sanja naprej.</p>
       <a class="button primary" href="#brain">Vrni se na začetek</a>
+    </section>
+
+    <section id="sources" class="sources" data-scene="off" aria-labelledby="sources-title">
+      <div class="sources-inner">
+        <h2 id="sources-title">Viri</h2>
+        <p class="notice-medical">Stran je izobraževalna in ni zdravniški nasvet. Zdravil ne opuščaj brez zdravnika.</p>
+        <p class="small">Povezave se odprejo šele, ko jih klikneš. Pri večini člankov je bil prebran povzetek. Vrstice »Kje je« brez vira so splošna anatomija, lega struktur na sliki je približna ocena.</p>
+        <ol id="source-list"></ol>
+        <a class="button ghost" href="#brain">Na začetek</a>
+      </div>
     </section>
   </main>
 

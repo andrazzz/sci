@@ -5,40 +5,44 @@ import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
 import { BRAIN, CAMERA, QUALITY, PALETTE, SYNAPSE } from './config.js';
-import { REGIONS, WAVES } from './content.js';
+import { WAVES } from './data/waves.js';
+import { createAtlas } from './atlas3d.js';
+import { ANCHORS } from './anatomy.js';
+import { STRUCTURES } from './data/atlas.js';
 import { createBrain, graph } from './brain.js';
 import { skyVertex, skyFragment, spriteVertex, dotFragment, toneShader } from './shaders.js';
-import { regionCentre } from './brain-data.js';
 import { createQuality } from './quality.js';
 import { createSynapseVisuals } from './synapse-visuals.js';
 import { clamp, damp, lerp, rng } from './util.js';
-import { state } from './state.js';
+import { state, atlasState } from './state.js';
 
 const POSE = ['yaw', 'pitch', 'dist', 'x', 'y', 'z', 'shiftX', 'shiftY'];
-const SCENES = ['brain', 'synapse', 'memory', 'grow', 'waves', 'end'];
+const SCENES = ['brain', 'atlas', 'journey', 'synapse', 'memory', 'grow', 'waves', 'end', 'off'];
 const forceHigh = new URLSearchParams(location.search).get('q') === 'high';
 
 export const view = {
   yaw: CAMERA.home.yaw, pitch: CAMERA.home.pitch, dist: CAMERA.home.dist, target: [0, 0, 0],
-  region: -1, synapseProgress: 0, lastInput: -10,
+  region: -1, focus: -1, synapseProgress: 0, lastInput: -10,
 };
 // What the camera is really doing right now.
 export const pose = { yaw: CAMERA.home.yaw - 1.4, pitch: 0.5, dist: 9, x: 0, y: 0, z: 0, shiftX: 0, shiftY: 0 };
-export const weights = { brain: 1, synapse: 0, memory: 0, grow: 0, waves: 0, end: 0 };
+export const weights = { brain: 1, atlas: 0, journey: 0, synapse: 0, memory: 0, grow: 0, waves: 0, end: 0, off: 0 };
 
-export function focusRegion(i) {
-  view.region = i;
+/** Fly to a structure of the atlas, or back to the whole brain with -1. */
+export function focusStructure(i) {
+  view.focus = i;
   if (i < 0) {
     Object.assign(view, { dist: CAMERA.home.dist, pitch: CAMERA.home.pitch, target: [0, 0, 0] });
     return;
   }
-  const c = regionCentre(i);
-  // Look at the region from its own side of the head.
-  const yaw = Math.atan2(c[0] * 1.6, c[2] * 0.8);
+  const c = ANCHORS[i];
+  // Look at the structure from its own side of the head; midline ones from the left.
+  const yaw = Math.abs(c[0]) < 0.2 ? -1.45 : Math.atan2(c[0] * 1.8, c[2] * 0.7);
   view.yaw = yaw + Math.PI * 2 * Math.round((view.yaw - yaw) / (Math.PI * 2));
-  view.pitch = clamp(Math.atan2(c[1], 1.1) * 0.9, -0.5, 1.0);
-  view.dist = i === 2 || i === 0 ? 3.9 : 4.3;
-  view.target = [c[0] * 0.45, c[1] * 0.55, c[2] * 0.45];
+  view.pitch = clamp(Math.atan2(c[1] - 0.1, 1.2) * 0.9, -0.5, 0.9);
+  view.dist = STRUCTURES[i].deep ? 4.5 : 4.9;
+  view.target = [c[0] * 0.35, c[1] * 0.4, c[2] * 0.35];
+  view.lastInput = performance.now() / 1000;
 }
 
 export function orbit(dYaw, dPitch, zoom = 1) {
@@ -60,7 +64,7 @@ export function createScene(canvas) {
 
   const sky = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.ShaderMaterial({
     vertexShader: skyVertex, fragmentShader: skyFragment, depthWrite: false, depthTest: false,
-    uniforms: { uTime: { value: 0 }, uAspect: { value: 1 }, uGround: { value: color(WAVES.mir.ground) }, uTintA: { value: color(PALETTE[3]) }, uTintB: { value: color(PALETTE[4]) } },
+    uniforms: { uTime: { value: 0 }, uAspect: { value: 1 }, uGround: { value: color(WAVES.alfa.ground) }, uTintA: { value: color(PALETTE[3]) }, uTintB: { value: color(PALETTE[4]) } },
   }));
   sky.frustumCulled = false;
   sky.renderOrder = -1;
@@ -68,6 +72,8 @@ export function createScene(canvas) {
 
   const brain = createBrain();
   scene.add(brain.group);
+  const atlas = createAtlas(brain.uniforms.uPx);
+  scene.add(atlas.group);
 
   // Drifting dust for depth.
   const rand = rng(31);
@@ -158,7 +164,11 @@ export function createScene(canvas) {
     u.uTime.value = state.time;
     u.uCalm.value = state.reduced ? 0.12 : 1;
     u.uW.value.set(weights.synapse, weights.memory, weights.grow, weights.waves);
-    u.uBrain.value = clamp((weights.brain + weights.end - 0.35) / 0.65, 0, 1);
+    const inAtlas = weights.atlas + weights.journey;
+    u.uBrain.value = clamp((weights.brain + inAtlas + weights.end - 0.35) / 0.65, 0, 1);
+    u.uAtlas.value = inAtlas;
+    u.uPeel.value = damp(u.uPeel.value, weights.atlas > weights.journey ? atlasState.peel : 0.3, rate(4), dt);
+    atlas.update(dt, weights.atlas, weights.journey);
     // The ending: a wave wakes the whole brain, then most of its light leaves for the stars.
     u.uEnd.value = weights.end;
     if (state.section !== 'end') { if (weights.end < 0.05) wake = -1; } else wake = wake < 0 ? 0 : wake + dt;
@@ -180,7 +190,7 @@ export function createScene(canvas) {
 
     // Idle drift on the brain.
     const idle = performance.now() / 1000 - view.lastInput > 4;
-    if (idle && view.region < 0 && !state.reduced && !state.explore && weights.brain > 0.9 && u.uIntro.value >= 1) view.yaw += dt * 0.07 * state.tempo;
+    if (idle && view.focus < 0 && !state.reduced && !state.explore && weights.brain > 0.9 && u.uIntro.value >= 1) view.yaw += dt * 0.07 * state.tempo;
 
     // Blend the camera between the pose of each scene.
     const portrait = camera.aspect < 0.85;
@@ -190,8 +200,12 @@ export function createScene(canvas) {
     // Each scene adds its own pose, weighted by how much it is in view (no tables are built per frame).
     goal.fill(0);
     const [tx, ty, tz] = view.target;
-    aim(weights.brain, view.yaw, view.pitch, view.dist * fit * (view.region < 0 ? 0.99 : 1), tx, ty, tz,
-      portrait ? 0 : 0.215, portrait ? (view.region >= 0 ? -0.27 : -0.14) : 0);
+    aim(weights.brain, view.yaw, view.pitch, view.dist * fit * 0.99, 0, 0, 0, portrait ? 0 : 0.215, portrait ? -0.14 : 0);
+    // The atlas sits between its two panels; on a phone above the lower one.
+    aim(weights.atlas, view.yaw, view.pitch, view.dist * fit * (portrait ? 0.97 : 1.08) * (1 - 0.24 * u.uPeel.value), tx, ty, tz, 0, portrait ? (view.focus >= 0 ? -0.22 : -0.13) : 0);
+    const sway = state.reduced ? 0 : Math.sin(state.time * 0.12) * 0.16;
+    const journeyYaw = lockedYaw - 1.42 + sway;
+    aim(weights.journey, journeyYaw, 0.08, portrait ? 11 : 6.6, 0, -0.14, 0.12, portrait ? 0 : 0.17, portrait ? -0.24 : 0.02);
     aim(weights.synapse, lockedYaw, 0.04, lerp(10.5, 4.8, view.synapseProgress) * (portrait ? 1.35 : 1), 0, 0, 0,
       portrait ? 0 : 0.18, portrait ? -0.14 : 0);
     aim(weights.memory, lockedYaw, 0, 8, 0, 0, 0, 0, 0);
@@ -211,8 +225,10 @@ export function createScene(canvas) {
     bloom.strength = lerp(0.45, 0.35, weights.synapse);
     dust.rotation.y = state.time * 0.008;
     synapse.update(sim, weights.synapse);
-    composer.render(dt);
+    // Behind the sections that do not show it, the picture is hidden and nothing is drawn.
+    if (state.section !== 'off' || weights.off < 0.97) { composer.render(dt); renders++; }
   }
+  let renders = 0;
 
   /** Screen position of a point in brain space, in CSS pixels. */
   function project(x, y, z, out = {}) {
@@ -250,9 +266,22 @@ export function createScene(canvas) {
     return found;
   };
 
-  const points = REGIONS.map(() => ({}));
-  const centres = REGIONS.map((_, i) => regionCentre(i));
-  const regionPoints = () => centres.map((c, i) => project(c[0], c[1], c[2], points[i]));
+  /** The structure drawn closest to a point of the screen. Peeled away, only the deep ones answer. */
+  const spot = {};
+  function pickStructure(px, py, radius = 26) {
+    let best = -1, bestScore = radius;
+    for (let s = 0; s < STRUCTURES.length; s++) {
+      const shown = atlasState.selected === s || (STRUCTURES[s].deep ? atlasState.peel > 0.3 : atlasState.peel < 0.7);
+      if (!shown) continue;
+      for (const [x, y, z] of atlas.samples[s]) {
+        project(x, y, z, spot);
+        // Of two areas on top of one another the smaller one wins.
+        const score = Math.hypot(spot.x - px, spot.y - py) + (s < 3 ? 6 : 0);
+        if (score < bestScore) { bestScore = score; best = s; }
+      }
+    }
+    return best;
+  }
 
-  return { brain, update, pick, project, nearest, regionPoints, watchQuality, quality, camera };
+  return { brain, atlas, update, pick, pickStructure, project, nearest, watchQuality, quality, camera, get renders() { return renders; } };
 }

@@ -7,7 +7,7 @@ export const state = {
   tempo: 1,
   time: 0,        // animation clock, scaled by tempo
   section: 'brain',
-  mode: 'mir',
+  mode: 'alfa',
   webgl: true,
   explore: false,
 };
@@ -17,3 +17,11 @@ motionQuery.addEventListener('change', (e) => { state.reduced = e.matches; });
 const listeners = {};
 export const on = (name, fn) => (listeners[name] ||= []).push(fn);
 export const emit = (name, data) => (listeners[name] || []).forEach((fn) => fn(data));
+
+// What the atlas and the journeys want drawn. The page writes it, the 3D scene reads it,
+// so everything also works (as text) when there is no 3D scene.
+export const atlasState = {
+  selected: -1, hover: -1, peel: 0,
+  cables: new Uint8Array(15),                               // connections switched on by hand
+  journey: { colour: '#ffd84d', from: [], to: [], legs: [], k: 1, visited: new Uint8Array(20), now: [] },
+};

@@ -55,29 +55,6 @@ export async function journey({ open, test }) {
     assert.equal(await read(page, () => window.__mreza.state.explore), false);
   });
 
-  const names = ['Spomin', 'Sanje', 'Strah', 'Jezik', 'Gibanje'];
-  for (const [i, name] of names.entries()) {
-    await test(`region ${name} moves the camera and opens its story`, async () => {
-      await scrollTo(page, 'regions');
-      await until(page, () => window.__mreza.state.section === 'brain');
-      const before = await read(page, () => ({ ...window.__mreza.three.pose }));
-      await page.getByRole('button', { name, exact: true }).click();
-      await page.waitForSelector('#story:not([hidden])');
-      assert.ok((await page.textContent('#story h3')).length > 3);
-      assert.equal(await read(page, () => window.__mreza.three.view.region), i);
-      await page.waitForFunction((b) => {
-        const p = window.__mreza.three.pose;
-        return Math.abs(p.yaw - b.yaw) + Math.abs(p.pitch - b.pitch) + Math.abs(p.dist - b.dist) + Math.abs(p.x - b.x) + Math.abs(p.z - b.z) > 0.2;
-      }, before, { polling: 200 });
-    });
-  }
-
-  await test('Escape closes the story', async () => {
-    await page.keyboard.press('Escape');
-    await page.waitForSelector('#story', { state: 'hidden' });
-    assert.equal(await read(page, () => window.__mreza.three.view.region), -1);
-  });
-
   await test('synapse: scroll dives in, slider and drag change release, strong signal fires', async () => {
     await scrollTo(page, 'synapse', 1.2);
     await until(page, () => window.__mreza.three.view.synapseProgress > 0.6);
@@ -133,11 +110,11 @@ export async function journey({ open, test }) {
 
   await test('brain waves change tempo and colour, sound is off until toggled', async () => {
     await scrollTo(page, 'waves');
-    await page.getByRole('radio', { name: 'Zbranost' }).check();
-    assert.equal(await read(page, () => window.__mreza.state.mode), 'zbranost');
+    await page.getByRole('radio', { name: /^Beta/ }).check();
+    assert.equal(await read(page, () => window.__mreza.state.mode), 'beta');
     assert.ok(await read(page, () => window.__mreza.state.tempo) > 1.5);
-    await page.getByRole('radio', { name: 'Spanje' }).check();
-    assert.equal(await read(page, () => document.documentElement.dataset.mode), 'spanje');
+    await page.getByRole('radio', { name: /^Delta/ }).check();
+    assert.equal(await read(page, () => document.documentElement.dataset.mode), 'delta');
     assert.equal(await read(page, () => window.__mreza.audio.started), false);
     await page.click('#sound');
     assert.equal(await read(page, () => window.__mreza.audio.on), true);

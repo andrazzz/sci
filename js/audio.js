@@ -1,11 +1,7 @@
 // Generated ambient sound. Nothing is created until the visitor switches it on.
 import { state, on } from './state.js';
+import { WAVES } from './data/waves.js';
 
-const MODES = {
-  spanje: { root: 55, pulse: 2, cutoff: 320 },
-  mir: { root: 82.4, pulse: 10, cutoff: 700 },
-  zbranost: { root: 110, pulse: 18, cutoff: 1500 },
-};
 const RATIOS = [1, 1.5, 2.006, 3.01];
 
 let ctx = null, master, filter, lfo, voices = [];
@@ -44,7 +40,7 @@ function build() {
 
 function apply() {
   if (!ctx) return;
-  const m = MODES[state.mode], now = ctx.currentTime;
+  const m = WAVES[state.mode].sound, now = ctx.currentTime;
   voices.forEach((o, i) => o.frequency.setTargetAtTime(m.root * RATIOS[i], now, 0.6));
   filter.frequency.setTargetAtTime(m.cutoff, now, 0.6);
   lfo.frequency.setTargetAtTime(m.pulse, now, 0.6);
@@ -56,7 +52,7 @@ function chime() {
   const now = ctx.currentTime;
   const osc = ctx.createOscillator();
   const gain = ctx.createGain();
-  osc.frequency.value = MODES[state.mode].root * 8 * scale[Math.floor(Math.random() * scale.length)];
+  osc.frequency.value = WAVES[state.mode].sound.root * 8 * scale[Math.floor(Math.random() * scale.length)];
   gain.gain.setValueAtTime(0.0001, now);
   gain.gain.exponentialRampToValueAtTime(0.14, now + 0.02);
   gain.gain.exponentialRampToValueAtTime(0.0001, now + 1.6);

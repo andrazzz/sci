@@ -1,9 +1,10 @@
 // Brain-wave states: they recolour and re-time the whole page, and draw the waves
 // that leave a small brain and roll into the landscape.
-import { WAVES } from './content.js';
+import { WAVES } from './data/waves.js';
+import { el, cites, tag } from './cite.js';
 import { buildGraph } from './brain-data.js';
 import { canvas2d, drawGlow } from './util.js';
-import { state, emit } from './state.js';
+import { state, emit, on } from './state.js';
 
 const LINES = 26;
 const STEPS = 90;
@@ -41,26 +42,47 @@ function sideBrain() {
 
 export function initWaves(section) {
   const text = section.querySelector('#wave-text');
-  const radios = section.querySelectorAll('input[name="mode"]');
-  for (const radio of radios) {
-    radio.addEventListener('change', () => {
-      setMode(radio.value);
-      text.textContent = WAVES[radio.value].text;
-    });
-  }
-  text.textContent = WAVES[state.mode].text;
+  const modes = section.querySelector('.modes');
+  const radios = Object.entries(WAVES).map(([id, band]) => {
+    const input = el('input', null);
+    input.type = 'radio'; input.name = 'mode'; input.value = id;
+    // Its own little trace: as many cycles as one second holds, within reason.
+    const cycles = Math.min(band.hz, 30);
+    let d = 'M0 12';
+    for (let x = 1; x <= 96; x++) d += ` L${x} ${(12 - Math.sin(x / 96 * cycles * Math.PI * 2) * 9 * Math.min(1, band.amp)).toFixed(1)}`;
+    const line = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+    line.setAttribute('viewBox', '0 0 96 24');
+    line.setAttribute('aria-hidden', 'true');
+    line.innerHTML = `<path d="${d}" fill="none" stroke="currentColor" stroke-width="1.3"/>`;
+    const label = el('label', null, input, el('span', 'band', el('b', null, band.name), el('small', null, `${band.range} Hz`), line));
+    label.style.setProperty('--a', band.colors[0]);
+    modes.append(label);
+    input.addEventListener('change', () => setMode(id));
+    return input;
+  });
+  const describe = () => {
+    const band = WAVES[state.mode];
+    for (const r of radios) r.checked = r.value === state.mode;
+    text.replaceChildren(
+      el('div', 'real', tag('real'), el('p', null, el('b', null, `${band.name}, ${band.range} valov na sekundo: ${band.when}. `), band.t, ' ', cites(band.s))),
+      ...(band.vida ? [el('div', 'fiction', tag('fiction'), el('p', null, band.vida))] : []),
+    );
+  };
+  on('mode', describe);
+  describe();
 
   const brain = sideBrain();
-  let t = 0, hz = WAVES.mir.hz, layout = null;
+  let t = 0, hz = WAVES.alfa.hz, layout = null;
   const view = canvas2d(section.querySelector('#eeg'), ({ ctx, w, h }, dt) => {
     const mode = WAVES[state.mode];
     hz += (mode.hz - hz) * Math.min(1, dt * 3);
     t += dt * mode.tempo * (state.reduced ? 0.15 : 1);
     const wide = w > 860;
-    const cx = w * (wide ? 0.63 : 0.5), cy = h * (wide ? 0.34 : 0.24);
+    const cx = w * (wide ? 0.66 : 0.5), cy = h * (wide ? 0.34 : 0.2);
     const r = wide ? Math.min(w * 0.16, h * 0.26) : Math.min(w * 0.34, h * 0.17);
-    const cycles = 2 + hz * 0.32;
-    const amp = state.mode === 'spanje' ? 1.25 : state.mode === 'mir' ? 1 : 0.7;
+    const cycles = 2 + hz * 0.2;
+    const amp = mode.amp;
+    const fast = mode.hz > 15;
     ctx.clearRect(0, 0, w, h);
     ctx.globalCompositeOperation = 'lighter';
     ctx.lineJoin = 'round';
@@ -88,7 +110,7 @@ export function initWaves(section) {
         const swell = Math.pow(u, 1.5) * Math.min(h * 0.035, w * 0.035) * amp;
         const wave = Math.sin(u * cycles * 6.283 - t * 5 + l * 0.42)
           + 0.4 * Math.sin(u * cycles * 13.1 - t * 8 + l * 1.3)
-          + (state.mode === 'zbranost' ? 0.45 * Math.sin(u * cycles * 29 - t * 13 + l * 3) : 0);
+          + (fast ? 0.45 * Math.sin(u * cycles * 29 - t * 13 + l * 3) : 0);
         return [x - (ay - by) / length * wave * swell, y + (ax - bx) / length * wave * swell];
       };
       const color = mode.colors[l % 2];

@@ -1,7 +1,8 @@
 // The living brain in Three.js: point cloud, curved fibres, neuron somata and signal waves.
 import * as THREE from 'three';
 import { BRAIN, PALETTE } from './config.js';
-import { REGIONS, WAVES } from './content.js';
+import { REGIONS } from './content.js';
+import { WAVES } from './data/waves.js';
 import { buildGraph, buildCloud, waveTimes } from './brain-data.js';
 import { cloudVertex, dotFragment, fibreVertex, fibreFragment, somaVertex, somaFragment } from './shaders.js';
 import { rng } from './util.js';
@@ -36,10 +37,10 @@ export function createBrain() {
   nodeTex.needsUpdate = true;
   const color = (c) => new THREE.Color(c);
   const uniforms = {
-    uTime: { value: 0 }, uIntro: { value: 0 }, uCalm: { value: 1 }, uActive: { value: -1 }, uActiveMix: { value: 0 },
+    uPeel: { value: 0 }, uAtlas: { value: 0 }, uTime: { value: 0 }, uIntro: { value: 0 }, uCalm: { value: 1 }, uActive: { value: -1 }, uActiveMix: { value: 0 },
     uPx: { value: 800 }, uWake: { value: -1 }, uEnd: { value: 0 }, uHover: { value: -1 }, uBrain: { value: 1 }, uFire: { value: 0 }, uSpike: { value: 9 },
-    uW: { value: new THREE.Vector4() }, uWaveHz: { value: WAVES.mir.hz },
-    uWaveA: { value: color(WAVES.mir.colors[0]) }, uWaveB: { value: color(WAVES.mir.colors[1]) },
+    uW: { value: new THREE.Vector4() }, uWaveHz: { value: WAVES.alfa.hz },
+    uWaveA: { value: color(WAVES.alfa.colors[0]) }, uWaveB: { value: color(WAVES.alfa.colors[1]) },
     tNodes: { value: nodeTex },
     uPal: { value: PALETTE.map(color) },
     uRegionCol: { value: REGIONS.map((r) => color(r.color)) },

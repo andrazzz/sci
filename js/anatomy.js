@@ -1,0 +1,134 @@
+// Where the 20 structures, the points outside the brain and the bends of the cables are.
+// Pure data (no DOM, no Three.js), so it can be checked in Node.
+import { STRUCTURES } from './data/atlas.js';
+import { surfacePoint } from './brain-data.js';
+import { rng } from './util.js';
+
+export const INDEX = Object.fromEntries(STRUCTURES.map((s, i) => [s.id, i]));
+
+
+export const COLORS = [
+  '#ff6f61', '#3ee6ff', '#ffd84d', '#a86bff', '#ff4fd8', '#7dffb0', '#ff9d42', '#59a8ff', '#ff5a9e', '#c8ff5a',
+  '#46f0d0', '#ffd84d', '#ff6f61', '#d68bff', '#3ee6ff', '#ff9d42', '#ff4fd8', '#7dffb0', '#f4efff', '#ff8fb3',
+];
+
+// Points outside the brain that signals start from or reach.
+export const OUTSIDE = {
+  mreznica: { name: 'mrežnica', at: [-0.34, -0.02, 1.86] },
+  uho: { name: 'uho', at: [-1.48, -0.24, -0.05] },
+  nos: { name: 'nos', at: [-0.05, -0.55, 1.78] },
+  koza: { name: 'koža', at: [-1.5, 0.62, 0.3] },
+  hrbtenjaca: { name: 'hrbtenjača', at: [0, -1.78, -0.62] },
+  roka: { name: 'roka', at: [-1.05, -1.62, -0.05] },
+  veke: { name: 'veke', at: [-0.5, -0.62, 1.82] },
+  vrat: { name: 'vrat', at: [0.55, -1.62, 0.15] },
+  vohalna: { name: 'vohalna skorja', at: [-0.2, -0.24, 0.66] },
+};
+
+const BENDS = { fornix: [0.12, 0.5, -0.2], stria: [0.3, 0.36, -0.12], uncus: [0.78, -0.3, 0.46] };
+
+// Which surface points belong to which lobe or strip: u left-right, v down-up, w back-front.
+const AREAS = {
+  celni: (u, v, w) => w > 0.14 && v > -0.18,
+  temenski: (u, v, w) => w < -0.14 && w > -0.68 && v > 0.3,
+  sencni: (u, v, w) => v < -0.04 && Math.abs(u) > 0.42 && w > -0.42 && w < 0.5,
+  zatilni: (u, v, w) => w < -0.66 && v > -0.3,
+  prefrontalna: (u, v, w) => w > 0.62 && v > -0.25,
+  motoricna: (u, v, w) => w > 0.02 && w < 0.16 && v > 0.22,
+  telesnocutna: (u, v, w) => w > -0.18 && w < -0.04 && v > 0.22,
+  broca: (u, v, w) => u < -0.45 && Math.hypot(v + 0.06, w - 0.44) < 0.21,
+  wernicke: (u, v, w) => u < -0.45 && Math.hypot(v - 0, w + 0.37) < 0.21,
+  vidna: (u, v, w) => Math.abs(u) < 0.32 && w < -0.8 && Math.abs(v) < 0.3,
+};
+
+const onSphere = (rand) => {
+  const u = rand() * 2 - 1, a = rand() * Math.PI * 2, s = Math.sqrt(1 - u * u);
+  return [s * Math.cos(a), u, s * Math.sin(a)];
+};
+// Points on (mostly) the skin of an ellipsoid.
+const blob = (c, r) => (rand, side) => {
+  const d = onSphere(rand), k = rand() < 0.7 ? 1 : 0.4 + rand() * 0.6;
+  return [(c[0] + d[0] * r[0] * k) * side, c[1] + d[1] * r[1] * k, c[2] + d[2] * r[2] * k];
+};
+// Points in a tube along a curve t -> [x, y, z].
+const tube = (curve, radius) => (rand, side) => {
+  const t = rand(), p = curve(t), d = onSphere(rand), r = radius(t);
+  return [(p[0] + d[0] * r) * side, p[1] + d[1] * r, p[2] + d[2] * r];
+};
+const bezier = (a, b, c) => (t) => [0, 1, 2].map((k) => (1 - t) ** 2 * a[k] + 2 * t * (1 - t) * b[k] + t * t * c[k]);
+
+const caudate = tube((t) => {
+  const a = -0.6 + t * 4.2;
+  return [0.2, 0.12 + Math.sin(a) * 0.22, 0.14 + Math.cos(a) * 0.34];
+}, (t) => 0.06 - t * 0.035);
+const putamen = blob([0.37, 0.08, 0.22], [0.07, 0.13, 0.24]);
+
+// Deep structures have a shape of their own.
+const SHAPES = {
+  hipokampus: tube(bezier([0.42, -0.2, 0.26], [0.6, -0.28, -0.3], [0.24, 0.12, -0.42]), (t) => 0.085 - t * 0.04),
+  amigdala: blob([0.4, -0.18, 0.36], [0.11, 0.09, 0.12]),
+  talamus: blob([0.15, 0.14, -0.08], [0.13, 0.12, 0.23]),
+  hipotalamus: blob([0.07, -0.09, 0.2], [0.06, 0.065, 0.08]),
+  gangliji: (rand, side) => (rand() < 0.55 ? caudate : putamen)(rand, side),
+  deblo: tube(bezier([0, -0.04, -0.2], [0, -0.55, -0.22], [0, -1.22, -0.52]), (t) => 0.2 - t * 0.1 + Math.exp(-((t - 0.32) ** 2) * 50) * 0.08),
+  kalozum: (rand) => {
+    const t = rand(), a = t * Math.PI, x = (rand() - 0.5) * 0.34;
+    const thick = 0.035 + (rand() - 0.5) * 0.06;
+    // An arch from the front (with its hook) to the back.
+    return [x, 0.2 + Math.sin(a) * (0.27 + thick), Math.cos(a) * (0.66 + thick)];
+  },
+  slusna: blob([0.77, 0.04, -0.08], [0.09, 0.045, 0.15]),
+  inzula: blob([0.56, 0.08, 0.28], [0.035, 0.2, 0.28]),
+};
+
+const COUNT = { celni: 1500, temenski: 1100, sencni: 1200, zatilni: 800, prefrontalna: 800, motoricna: 700, telesnocutna: 650, broca: 420, wernicke: 420, vidna: 450,
+  slusna: 420, hipokampus: 900, amigdala: 500, talamus: 800, hipotalamus: 320, gangliji: 1100, mali: 1500, deblo: 1100, kalozum: 1300, inzula: 650 };
+
+/** The points that draw each structure: [{ points: Float32Array(n * 3) }] in the order of STRUCTURES. */
+export function buildStructures(scale = 1, rand = rng(41)) {
+  // One shared sample of the surface; every area takes what falls inside it.
+  const surface = [];
+  while (surface.length < 24000) {
+    const [x, y, z, , depth] = surfacePoint(rand);
+    if (depth === 1) surface.push([x, y, z]);
+  }
+  return STRUCTURES.map((s) => {
+    const n = Math.round(COUNT[s.id] * scale);
+    const points = new Float32Array(n * 3);
+    if (SHAPES[s.id]) {
+      for (let i = 0; i < n; i++) points.set(SHAPES[s.id](rand, s.pair && i % 2 ? 1 : -1), i * 3);
+    } else {
+      const inside = s.id === 'mali'
+        ? surface.filter(([x, y, z]) => y < -0.3 && z < -0.55 && Math.abs(x) < 0.8)
+        : surface.filter(([x, y, z]) => AREAS[s.id](x / 0.97, (y - 0.14) / 0.98, z / 1.5));
+      // A little proud of the surface, so it stands out from the cloud.
+      for (let i = 0; i < n; i++) {
+        const p = inside[Math.floor(rand() * inside.length)];
+        const j = () => (rand() - 0.5) * 0.035;
+        points.set([p[0] * 1.015 + j(), p[1] + (p[1] - 0.1) * 0.012 + j(), p[2] * 1.012 + j()], i * 3);
+      }
+    }
+    return { points };
+  });
+}
+
+/** Research coordinates (-1..1) to the coordinates of the 3D brain. */
+export const toModel = ([x, y, z]) => [x * 0.97, y * 0.98 + 0.14, z * 1.5];
+
+/** Where a structure's name hangs (the left one of a pair, which faces the default camera). */
+export const ANCHORS = STRUCTURES.map((s) => toModel(s.at));
+
+/** The points a cable runs through; "*" means the right hemisphere. */
+export function routePoints(route) {
+  return route.map((stop) => {
+    const right = stop.endsWith('*');
+    const name = right ? stop.slice(0, -1) : stop;
+    const p = name[0] === '@' ? OUTSIDE[name.slice(1)].at : name[0] === '~' ? BENDS[name.slice(1)] : ANCHORS[INDEX[name]];
+    // Bends are written for the right side; everything else for the left.
+    const x = name[0] === '~' ? -p[0] : p[0];
+    return [right ? Math.abs(x) : x, p[1], p[2]];
+  });
+}
+
+/** Position of a place named in a journey. */
+export const placeAt = (id) => (id[0] === '@' ? OUTSIDE[id.slice(1)].at : ANCHORS[INDEX[id]]);

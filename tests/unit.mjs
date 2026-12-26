@@ -3,8 +3,30 @@ import assert from 'node:assert/strict';
 import { buildGraph, buildCloud, waveTimes } from '../js/brain-data.js';
 import { createQuality } from '../js/quality.js';
 import { QUALITY, BRAIN } from '../js/config.js';
+import { STRUCTURES } from '../js/data/atlas.js';
+import { CONNECTIONS } from '../js/data/connections.js';
+import { JOURNEYS } from '../js/data/journeys.js';
+import { TRANSMITTERS } from '../js/data/chem.js';
+import { MYTHS } from '../js/data/myths.js';
+import { TIMELINE } from '../js/data/timeline.js';
+import { SOURCES } from '../js/data/sources.js';
+import { INDEX, OUTSIDE, buildStructures, placeAt, routePoints } from '../js/anatomy.js';
 
 export async function unit({ test }) {
+  await test('content: 20 structures, 15 connections, 5 journeys, 7 messengers, 7 myths, 90 sources', async () => {
+    assert.deepEqual([STRUCTURES.length, CONNECTIONS.length, JOURNEYS.length, TRANSMITTERS.length, MYTHS.length, SOURCES.length], [20, 15, 5, 7, 7, 90]);
+    SOURCES.forEach((s, i) => { assert.equal(s.n, i + 1); assert.match(s.url, /^https:\/\//); });
+    const cited = JSON.stringify([STRUCTURES, CONNECTIONS, JOURNEYS, TRANSMITTERS, MYTHS, TIMELINE]).matchAll(/"t?s":\[([\d,]+)\]/g);
+    for (const [, list] of cited) for (const n of list.split(',')) assert.ok(SOURCES[n - 1], `source ${n} is missing`);
+  });
+
+  await test('anatomy: every structure, route and journey place exists; amygdala moved inward', async () => {
+    for (const s of buildStructures()) assert.ok(s.points.length > 300 && s.points.every(Number.isFinite));
+    for (const c of CONNECTIONS) for (const route of c.routes) assert.ok(routePoints(route).every((p) => p.every(Number.isFinite)), c.name);
+    for (const j of JOURNEYS) for (const step of j.steps) for (const id of step.at) assert.ok(id[0] === '@' ? OUTSIDE[id.slice(1)] : id in INDEX, id), assert.ok(placeAt(id));
+    assert.equal(Math.abs(STRUCTURES[INDEX.amigdala].at[0]), 0.4);
+  });
+
   for (const count of [BRAIN.neuronsDesktop, BRAIN.neuronsPhone]) {
     const { nodes, edges } = buildGraph(count);
 

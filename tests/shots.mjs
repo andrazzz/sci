@@ -19,11 +19,22 @@ export const screenshots = (label) => async ({ open, test }) => {
     await scrollTo(page, 'regions');
     await settle(page);
     await shot('2-regions');
-    for (const name of ['Spomin', 'Jezik', 'Gibanje']) {
-      await page.getByRole('button', { name, exact: true }).click();
+    await page.fill('#depth', '100');
+    await settle(page);
+    await shot('2b-atlas-deep');
+    for (const [name, file] of [['Hipokampus', 'hipokampus'], ['Brocovo področje', 'broca']]) {
+      await page.evaluate((name) => [...document.querySelectorAll('.structure')].find((b) => b.textContent === name).click(), name);
       await settle(page);
-      await shot(`2-region-${name.toLowerCase()}`);
+      await shot(`2c-atlas-${file}`);
     }
+    await page.evaluate(() => { window.__mreza.atlas.select(-1); document.getElementById('tab-cables').click(); document.getElementById('cables-all').click(); });
+    await settle(page);
+    await shot('2d-atlas-cables');
+    await scrollTo(page, 'journeys');
+    await settle(page, 1500);
+    for (let k = 0; k < 3; k++) await page.evaluate(() => document.getElementById('journey-next').click());
+    await settle(page, 5000);
+    await shot('2e-journey');
     await scrollTo(page, 'synapse');
     await settle(page);
     await shot('3-synapse-far');
@@ -31,6 +42,12 @@ export const screenshots = (label) => async ({ open, test }) => {
     await page.fill('#strength', '90');
     await settle(page, 4500);
     await shot('3b-synapse-close');
+    await scrollTo(page, 'chem');
+    await settle(page);
+    await shot('3c-chem-glutamat');
+    await page.evaluate(() => document.querySelectorAll('.molecule')[1].click());
+    await settle(page);
+    await shot('3d-chem-gaba');
     await scrollTo(page, 'memory');
     await settle(page, 1500);
     await page.evaluate(() => [...document.querySelectorAll('#memory-list button')].find((b) => b.textContent === 'Svetilnik').click());
@@ -43,13 +60,35 @@ export const screenshots = (label) => async ({ open, test }) => {
     await shot('5-grow');
     await scrollTo(page, 'waves');
     await settle(page);
-    await shot('6-waves-mir');
-    for (const mode of ['Spanje', 'Zbranost']) {
-      await page.getByRole('radio', { name: mode }).check();
+    await shot('6-waves-alfa');
+    for (const mode of ['Delta', 'Gama']) {
+      await page.getByRole('radio', { name: new RegExp(`^${mode}`) }).check();
       await settle(page);
       await shot(`6-waves-${mode.toLowerCase()}`);
     }
-    await page.getByRole('radio', { name: 'Mir' }).check();
+    await page.getByRole('radio', { name: /^Alfa/ }).check();
+    await scrollTo(page, 'night');
+    await page.fill('#night-range', '70');
+    await settle(page);
+    await shot('6b-night');
+    await page.evaluate(() => window.__mreza.night.set(0));
+    await page.evaluate(() => window.__mreza.state.mode);
+    await scrollTo(page, 'myths');
+    await settle(page, 1500);
+    await shot('6c-myths');
+    await page.evaluate(() => document.querySelector('.myth').click());
+    await settle(page, 250);
+    await shot('6d-myth-burst');
+    await scrollTo(page, 'map');
+    await page.evaluate(() => window.__mreza.timeline.select(4));
+    await settle(page);
+    await shot('6e-map-1986');
+    await page.evaluate(() => window.__mreza.timeline.select(16));
+    await settle(page);
+    await shot('6f-map-2191');
+    await scrollTo(page, 'sources');
+    await settle(page, 800);
+    await shot('8-sources');
     await scrollTo(page, 'end');
     await settle(page);
     await shot('7-end');

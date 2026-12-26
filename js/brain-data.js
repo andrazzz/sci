@@ -9,7 +9,7 @@ export const REGION_IDS = ['spomin', 'sanje', 'strah', 'jezik', 'gibanje'];
 const CENTRES = {
   spomin: [[0.45, -0.22, -0.1], [-0.45, -0.22, -0.1], 0.46],
   sanje: [[0.4, 0.38, -1.05], [-0.4, 0.38, -1.05], 0.68],
-  strah: [[0.6, -0.45, 0.45], [-0.6, -0.45, 0.45], 0.4],
+  strah: [[0.39, -0.17, 0.3], [-0.39, -0.17, 0.3], 0.5],
   jezik: [[-1.0, -0.08, 0.35], [-1.0, -0.08, 0.35], 0.62],
   gibanje: [[0.55, 0.85, 0.05], [-0.55, 0.85, 0.05], 0.55],
 };
@@ -70,7 +70,7 @@ function stem(rand) {
   return [Math.cos(a) * r, -0.4 - t * 1.15, -0.28 - t * 0.28 + Math.sin(a) * r, 0.75];
 }
 
-function surfacePoint(rand) {
+export function surfacePoint(rand) {
   for (;;) {
     const pick = rand();
     const depth = rand() < 0.86 ? 1 : 0.45 + rand() * 0.5;

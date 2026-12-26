@@ -9,11 +9,12 @@ import { journey } from './journey.mjs';
 import { access } from './access.mjs';
 import { inputFixes, layoutFixes, graphicsFixes, visuals } from './regressions.mjs';
 import { screenshots } from './shots.mjs';
+import { atlas, scenes, reading } from './knowledge.mjs';
 
 const only = process.argv.find((a) => a.startsWith('--grep='))?.slice(7);
 const checks = process.argv.includes('--shots-only') ? [] : [
   ['journey', journey], ['access', access], ['input', inputFixes], ['layout', layoutFixes],
-  ['graphics', graphicsFixes], ['visuals', visuals], ['unit', unit],
+  ['graphics', graphicsFixes], ['visuals', visuals], ['atlas', atlas], ['scenes', scenes], ['reading', reading], ['unit', unit],
 ];
 const pictures = process.argv.includes('--no-shots') ? [] : [
   ['shots-desktop', screenshots('desktop')], ['shots-phone', screenshots('phone')],
