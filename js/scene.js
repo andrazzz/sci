@@ -22,7 +22,7 @@ const forceHigh = new URLSearchParams(location.search).get('q') === 'high';
 
 export const view = {
   yaw: CAMERA.home.yaw, pitch: CAMERA.home.pitch, dist: CAMERA.home.dist, target: [0, 0, 0],
-  region: -1, focus: -1, synapseProgress: 0, lastInput: -10,
+  region: -1, focus: -1, synapseProgress: 0, chem: false, lastInput: -10,
 };
 // What the camera is really doing right now.
 export const pose = { yaw: CAMERA.home.yaw - 1.4, pitch: 0.5, dist: 9, x: 0, y: 0, z: 0, shiftX: 0, shiftY: 0 };
@@ -206,8 +206,11 @@ export function createScene(canvas) {
     const sway = state.reduced ? 0 : Math.sin(state.time * 0.12) * 0.16;
     const journeyYaw = lockedYaw - 1.42 + sway;
     aim(weights.journey, journeyYaw, 0.08, portrait ? 11 : 6.6, 0, -0.14, 0.12, portrait ? 0 : 0.17, portrait ? -0.24 : 0.02);
-    aim(weights.synapse, lockedYaw, 0.04, lerp(10.5, 4.8, view.synapseProgress) * (portrait ? 1.35 : 1), 0, 0, 0,
-      portrait ? 0 : 0.18, portrait ? -0.14 : 0);
+    // On a tall screen the messengers have only the band above their text: the whole gap, with the
+    // receptors, has to fit into it.
+    const above = portrait && view.chem;
+    aim(weights.synapse, lockedYaw, 0.04, above ? 9.4 : lerp(10.5, 4.8, view.synapseProgress) * (portrait ? 1.35 : 1), 0, above ? 0.05 : 0, 0,
+      portrait ? 0 : 0.18, above ? -0.27 : portrait ? -0.14 : 0);
     aim(weights.memory, lockedYaw, 0, 8, 0, 0, 0, 0, 0);
     aim(weights.grow, lockedYaw, 0.22, 7, 0, -0.6, 0, 0, 0);
     aim(weights.waves, lockedYaw, 0.3, 7.2 * (portrait ? 1.2 : 1), 0, -0.9, 0, 0, 0);

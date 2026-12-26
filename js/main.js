@@ -261,6 +261,7 @@ function readScroll() {
   if (active !== hero && active !== atlasSection) setHover(-1);
   if (active !== hero && active !== atlasSection) threads.leave();
   const syn = $('#synapse').getBoundingClientRect();
+  if (three) three.view.chem = $('#chem').getBoundingClientRect().top < window.innerHeight * 0.5;
   if (three) three.view.synapseProgress = clamp(-syn.top / Math.max(1, syn.height - window.innerHeight), 0, 1);
 }
 window.addEventListener('scroll', readScroll, { passive: true });

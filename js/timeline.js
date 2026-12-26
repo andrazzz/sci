@@ -12,6 +12,30 @@ const MAX = 12000;
 // Where on the side view of the brain a story happened: [x, y, radius].
 const MARKS = { 0: [0.6, -0.15, 0.3], 1: [0.55, 0.16, 0.17], 3: [0.08, 0.3, 0.2] };
 
+// The body of the worm: its middle line and half its thickness along it, u from tail (-1) to head (1).
+const WORM = 1.08;
+const wormMiddle = (u) => Math.sin(u * 3.4) * 0.24;
+const wormWidth = (u) => 0.15 * (u > 0 ? Math.sqrt(Math.max(0, 1 - u ** 4)) : Math.max(0, 1 - u ** 2) ** 0.75);
+
+// Threads join near neighbours among the first NEAR points; each year of the list has more of them.
+const NEAR = 1600;
+const threadCount = (year) => Math.round(40 + 2400 * (year / (TIMELINE.length - 1)) ** 1.5);
+function weave(points, count, wanted, rand) {
+  const ends = new Uint16Array(wanted * 2);
+  const n = Math.min(count, NEAR);
+  for (let e = 0; e < wanted; e++) {
+    const a = Math.floor(rand() * n);
+    let best = a, near = Infinity;
+    for (let k = 0; k < 90; k++) {
+      const b = Math.floor(rand() * n);
+      const d = (points[a * 3] - points[b * 3]) ** 2 + (points[a * 3 + 1] - points[b * 3 + 1]) ** 2 + (points[a * 3 + 2] - points[b * 3 + 2]) ** 2;
+      if (d < near && d > 1e-6) { near = d; best = b; }
+    }
+    ends[e * 2] = a; ends[e * 2 + 1] = best;
+  }
+  return ends;
+}
+
 const inBall = (rand) => {
   for (;;) {
     const x = rand() * 2 - 1, y = rand() * 2 - 1, z = rand() * 2 - 1;
@@ -24,11 +48,19 @@ const SHAPES = {
     const [x, y, z] = surfacePoint(rand);
     return [z / 1.6, -(y + 0.06) / 1.5, -x / 1.6]; // the forehead to the right, as in the atlas
   },
+  // C. elegans, head to the right: a ring of nerves around the throat, a cord along the belly,
+  // a thinner one along the back and a small knot in the tail. i runs over its 302 neurons.
   worm(rand, i) {
-    const t = i / 302, head = t < 0.6 ? Math.floor(rand() * 2) : 1;
-    const s = head ? t : -0.95 + rand() * 0.16; // many cells crowd in the head
-    const u = head ? t * 2 - 1 : s;
-    return [u, Math.sin(u * 4.2) * 0.26 + (rand() - 0.5) * 0.09, (rand() - 0.5) * 0.09];
+    const j = () => (rand() - 0.5) * 0.022;
+    let u, v;
+    if (i < 90) { // the nerve ring
+      const a = i / 90 * Math.PI * 2;
+      u = 0.66 + Math.cos(a) * 0.035; v = Math.sin(a) * 0.72;
+    } else if (i < 180) { u = 0.5 + rand() * 0.34; v = (rand() - 0.5) * 1.3; } // ganglia of the head
+    else if (i < 260) { u = 0.46 - (i - 180) / 80 * 1.2; v = -0.6; }
+    else if (i < 285) { u = 0.44 - (i - 260) / 25 * 1.15; v = 0.6; }
+    else { u = -0.74 - rand() * 0.12; v = (rand() - 0.5) * 0.9; }
+    return [u * WORM + j(), wormMiddle(u) + v * wormWidth(u) + j(), j()];
   },
   fly(rand) {
     const [x, y, z] = inBall(rand);
@@ -55,7 +87,7 @@ export function initTimeline(section) {
   const $ = (s) => section.querySelector(s);
   const years = $('#years'), card = $('#era'), count = $('#era-count');
   const from = new Float32Array(MAX * 3), now = new Float32Array(MAX * 3), shade = new Uint8Array(MAX);
-  let current = -1, points = 0, shown = 0, turn = 0, moving = true, drawn = '';
+  let current = -1, points = 0, shown = 0, turn = 0, moving = true, drawn = '', threads = new Uint16Array(0), worm = 0;
 
   const buttons = TIMELINE.map((e, i) => {
     const b = el('button', e.fiction ? 'year fiction-year' : 'year', el('i', null), el('span', null, e.year));
@@ -87,7 +119,8 @@ export function initTimeline(section) {
       const mark = MARKS[i];
       shade[p] = mark && Math.hypot(q[0] - mark[0], q[1] - mark[1]) < mark[2] ? PALETTE.length : Math.floor(rand() * PALETTE.length);
     }
-    if (state.reduced) { now.set(from); shown = points; }
+    threads = weave(from, points, threadCount(i), rng(500 + i));
+    if (state.reduced) { now.set(from); shown = points; worm = e.shape === 'worm' ? 1 : 0; }
     moving = true;
     emit('era', i);
   }
@@ -118,6 +151,25 @@ export function initTimeline(section) {
       for (let i = 0; i < MAX * 3; i++) { const d = from[i] - now[i]; now[i] += d * k; if (Math.abs(d) > far) far = Math.abs(d); }
       moving = far > 0.002;
     }
+    const px = (i) => { const x = now[i * 3], z = now[i * 3 + 2]; return cx + (x * cos + z * sin) * scale * (1 + (z * cos - x * sin) * 0.22); };
+    const py = (i) => cy + now[i * 3 + 1] * scale * (1 + (now[i * 3 + 2] * cos - now[i * 3] * sin) * 0.22);
+    // The body of the worm fades in around its neurons.
+    worm += ((TIMELINE[current].shape === 'worm' ? 1 : 0) - worm) * k;
+    if (worm > 0.02) drawBody(ctx, cx, cy, scale, cos, worm);
+    // Threads between the points, more of them with every year.
+    ctx.lineWidth = 1;
+    ctx.globalAlpha = threads.length < 700 ? 0.6 : 0.3;
+    for (let half = 0; half < 2; half++) {
+      ctx.strokeStyle = PALETTE[half ? 3 : 1];
+      ctx.beginPath();
+      for (let e = half * 2; e < threads.length; e += 4) {
+        const a = threads[e], b = threads[e + 1];
+        if (a >= n || b >= n) continue;
+        ctx.moveTo(px(a), py(a));
+        ctx.lineTo(px(b), py(b));
+      }
+      ctx.stroke();
+    }
     const big = n < 600 ? 3.6 : n < 3000 ? 2.4 : 1.6;
     for (let c = 0; c <= PALETTE.length; c++) {
       ctx.fillStyle = c < PALETTE.length ? PALETTE[c] : '#ffffff';
@@ -134,5 +186,34 @@ export function initTimeline(section) {
     ctx.globalCompositeOperation = 'source-over';
   });
 
-  return { select, frame: view.frame, get current() { return current; }, get points() { return points; } };
+  // Its outline and the throat with the two bulbs, turning with the neurons.
+  function drawBody(ctx, cx, cy, scale, cos, alpha) {
+    const X = (u) => cx + u * WORM * cos * scale, Y = (u, v) => cy + (wormMiddle(u) + v * wormWidth(u)) * scale;
+    ctx.globalAlpha = 0.75 * alpha;
+    ctx.strokeStyle = PALETTE[1];
+    ctx.lineWidth = 1.5;
+    ctx.beginPath();
+    for (let s = 0; s <= 80; s++) ctx[s ? 'lineTo' : 'moveTo'](X(s / 40 - 1), Y(s / 40 - 1, -1.45));
+    for (let s = 80; s >= 0; s--) ctx.lineTo(X(s / 40 - 1), Y(s / 40 - 1, 1.45));
+    ctx.closePath();
+    ctx.stroke();
+    ctx.globalAlpha = 0.08 * alpha;
+    ctx.fillStyle = PALETTE[1];
+    ctx.fill();
+    ctx.globalAlpha = 0.5 * alpha;
+    for (const [u, r] of [[0.8, 0.5], [0.55, 0.75]]) {
+      ctx.beginPath();
+      ctx.ellipse(X(u), Y(u, 0), 0.075 * WORM * scale * Math.abs(cos), r * wormWidth(u) * scale, 0, 0, Math.PI * 2);
+      ctx.stroke();
+    }
+    // The two nerve cords.
+    for (const [v, from] of [[-0.6, -0.74], [0.6, -0.71]]) {
+      ctx.beginPath();
+      for (let s = 0; s <= 40; s++) { const u = from + (0.62 - from) * s / 40; ctx[s ? 'lineTo' : 'moveTo'](X(u), Y(u, v)); }
+      ctx.stroke();
+    }
+    ctx.globalAlpha = 1;
+  }
+
+  return { select, frame: view.frame, get current() { return current; }, get points() { return points; }, get threads() { return threads.length / 2; } };
 }

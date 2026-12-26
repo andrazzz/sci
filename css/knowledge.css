@@ -294,7 +294,7 @@ input:focus-visible + .wire { outline: 3px solid var(--yellow); outline-offset: 
   .step { min-height: 92px; margin-top: 2px; }
   .controls-row button { padding: 6px 12px; }
 
-  .chem { display: block; padding: 34svh var(--edge) 30px; }
+  .chem { display: block; padding: 40svh var(--edge) 30px; }
   .chem .column::before { inset: -30px -18px 0; background: linear-gradient(transparent, rgb(14 5 40 / 0.9) 80px); }
   .chem h2 { font-size: 1.2rem; }
   .molecule { font-size: 0.82rem; min-height: 36px; padding: 3px 10px; }
