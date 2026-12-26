@@ -69,6 +69,8 @@ export async function stormTests({ open, test }) {
   });
 
   await test('no new storm while one is running (never more than three flashes a second), the brain reassembles', async () => {
+    // Also when the storm lags behind the clock, as on a slow device.
+    await page.evaluate(() => { window.__mreza.stormState.since = 1; });
     await page.mouse.down(); await settle(page, 700);
     assert.equal(await read(page, () => window.__mreza.storm.charging), false);
     await page.mouse.up();

@@ -25,7 +25,9 @@ export function initStorm({ hero, actions, status, scene, three }) {
   let press = null;      // { id, x, y } while something is held
   let charging = false, held = 0, shown = -1, said = -1, emitted = -1, last = -PAUSE, timer = 0, stormy = false, took = -1;
 
-  const allowed = () => scene() && state.section === 'brain' && !state.play && performance.now() - last > PAUSE;
+  const allowed = () => scene() && state.section === 'brain' && !state.play
+    // On a slow device the storm runs behind the clock: both have to be past.
+    && performance.now() - last > PAUSE && (storm.since < 0 || storm.since > PAUSE / 1000);
 
   function begin() {
     if (!allowed()) return false;
