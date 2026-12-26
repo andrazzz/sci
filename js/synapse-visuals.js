@@ -50,9 +50,9 @@ export function createSynapseVisuals(uPx) {
       const [x, y, z] = r.pos;
       for (let k = 0; k < CUP; k++) {
         const a = Math.PI + k / (CUP - 1) * Math.PI; // open towards the gap
-        put(x + Math.cos(a) * 0.11, y + 0.06 + Math.sin(a) * 0.14, z, r.lit > 0.1 ? messenger : cyan, 0.036 + r.lit * 0.05, 1);
+        put(x + Math.cos(a) * 0.11, y + 0.06 + Math.sin(a) * 0.14, z, r.lit > 0.1 ? messenger : cyan, 0.034 + r.lit * 0.026, 1);
       }
-      put(x, y, z, r.lit > 0.1 ? (s.chem.sign < 0 ? cyan : coral) : violet, 0.2 + r.lit * 0.6, 0.25 + r.lit * 0.7);
+      put(x, y, z, r.lit > 0.1 ? (s.chem.sign < 0 ? cyan : coral) : violet, 0.17 + r.lit * 0.2, 0.2 + r.lit * 0.35);
     }
     // The spike leaving the receiving neuron after it fires.
     for (let k = 0; k < 60; k++) {

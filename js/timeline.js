@@ -57,8 +57,8 @@ const SHAPES = {
       const a = i / 90 * Math.PI * 2;
       u = 0.66 + Math.cos(a) * 0.035; v = Math.sin(a) * 0.72;
     } else if (i < 180) { u = 0.5 + rand() * 0.34; v = (rand() - 0.5) * 1.3; } // ganglia of the head
-    else if (i < 260) { u = 0.46 - (i - 180) / 80 * 1.2; v = -0.6; }
-    else if (i < 285) { u = 0.44 - (i - 260) / 25 * 1.15; v = 0.6; }
+    else if (i < 260) { u = 0.46 - (i - 180) / 80 * 1.2; v = 0.6; } // the belly is down
+    else if (i < 285) { u = 0.44 - (i - 260) / 25 * 1.15; v = -0.6; }
     else { u = -0.74 - rand() * 0.12; v = (rand() - 0.5) * 0.9; }
     return [u * WORM + j(), wormMiddle(u) + v * wormWidth(u) + j(), j()];
   },
@@ -207,7 +207,7 @@ export function initTimeline(section) {
       ctx.stroke();
     }
     // The two nerve cords.
-    for (const [v, from] of [[-0.6, -0.74], [0.6, -0.71]]) {
+    for (const [v, from] of [[0.6, -0.74], [-0.6, -0.71]]) {
       ctx.beginPath();
       for (let s = 0; s <= 40; s++) { const u = from + (0.62 - from) * s / 40; ctx[s ? 'lineTo' : 'moveTo'](X(u), Y(u, v)); }
       ctx.stroke();

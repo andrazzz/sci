@@ -110,6 +110,8 @@ dd { margin: 0; font-family: var(--display); font-weight: 300; font-size: 1.05re
 .chips button[aria-pressed="true"] { background: var(--c); color: #150733; font-weight: 600; box-shadow: 0 0 18px var(--c); }
 .memory .actions { margin: 14px 0; }
 .trail { max-height: 270px; overflow-y: auto; }
+.syn-chem { font-size: 0.85rem; line-height: 1.4; margin: 0 0 8px; }
+.syn-chem button { min-height: 32px; padding: 2px 12px; font-size: 0.82rem; }
 .trail p { margin: 0 0 10px; animation: arrive 0.6s both; }
 .trail .tag { display: flex; }
 .trail strong { display: block; font-family: var(--display); font-weight: 400; font-size: 0.98rem; }
@@ -166,6 +168,9 @@ body.exploring .hero { touch-action: none; }
   .synapse h2 { font-size: 1.05rem; margin-bottom: 4px; }
   .controls { font-size: 0.85rem; line-height: 1.35; }
   .controls .small { display: none; }
+  .syn-chem:not([hidden]) ~ dl { margin-top: 0; }
+  .controls .syn-chem:not([hidden]) { margin-bottom: 4px; }
+  .controls p.small:has(+ .syn-chem:not([hidden])) { display: none; }
   .controls input[type="range"] { height: 28px; }
   .controls dl { gap: 2px 14px; margin: 0 0 4px; }
   .controls dt { font-size: 0.75rem; }
