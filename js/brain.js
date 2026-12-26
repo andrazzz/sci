@@ -37,7 +37,7 @@ export function createBrain() {
   const color = (c) => new THREE.Color(c);
   const uniforms = {
     uTime: { value: 0 }, uIntro: { value: 0 }, uCalm: { value: 1 }, uActive: { value: -1 }, uActiveMix: { value: 0 },
-    uPx: { value: 800 }, uHover: { value: -1 }, uBrain: { value: 1 }, uFire: { value: 0 }, uSpike: { value: 9 },
+    uPx: { value: 800 }, uWake: { value: -1 }, uEnd: { value: 0 }, uHover: { value: -1 }, uBrain: { value: 1 }, uFire: { value: 0 }, uSpike: { value: 9 },
     uW: { value: new THREE.Vector4() }, uWaveHz: { value: WAVES.mir.hz },
     uWaveA: { value: color(WAVES.mir.colors[0]) }, uWaveB: { value: color(WAVES.mir.colors[1]) },
     tNodes: { value: nodeTex },

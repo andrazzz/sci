@@ -84,7 +84,7 @@ export function buildGraph(count, rand = rng(11)) {
   while (nodes.length < count) {
     const [x, y, z] = surfacePoint(rand);
     if (nodes.every((n) => Math.hypot(n.x - x, n.y - y, n.z - z) > 0.11)) {
-      nodes.push({ x, y, z, color: 0, region: regionAt(x, y, z), links: [] });
+      nodes.push({ x, y, z, color: 0, region: regionAt(x, y, z), links: [], out: [] });
     }
   }
   nodes.forEach((n) => { n.color = Math.floor(rand() * 5); });
@@ -110,7 +110,7 @@ export function buildGraph(count, rand = rng(11)) {
   }
   // Join any islands so a wave can reach the whole brain.
   for (;;) {
-    const seen = waveTimes(nodes, 0);
+    const seen = waveTimes(nodes, 0, Infinity, 'links');
     if (seen.every((t) => t >= 0)) break;
     let best = [Infinity];
     seen.forEach((t, i) => {
@@ -119,11 +119,48 @@ export function buildGraph(count, rand = rng(11)) {
     });
     link(best[1], best[2]);
   }
+  orient(nodes, edges, link, dist, rand);
   return { nodes, edges };
 }
 
-// Breadth-first wave: each hop is delayed by the length of the fibre it travels.
-export function waveTimes(nodes, start, maxHops = Infinity) {
+// Chemical synapses are one-way: give every connection a direction (from edge.a to edge.b),
+// spread evenly, then add the few connections needed so a signal from any neuron can reach all.
+function orient(nodes, edges, link, dist, rand) {
+  const give = (e) => {
+    const a = nodes[e.a], b = nodes[e.b];
+    const balance = (n) => n.out.length * 2 - n.links.length;
+    if (balance(a) > balance(b) || (balance(a) === balance(b) && rand() < 0.5)) [e.a, e.b] = [e.b, e.a];
+    nodes[e.a].out.push(e.b);
+  };
+  edges.forEach(give);
+  // Neurons that cannot be reached from neuron 0, or cannot reach it, get one new connection each round.
+  const reach = (next) => {
+    const seen = new Set([0]);
+    for (const i of seen) for (const j of next[i]) seen.add(j);
+    return seen;
+  };
+  for (const forward of [true, false]) {
+    for (;;) {
+      const next = nodes.map((n) => (forward ? n.out : []));
+      if (!forward) nodes.forEach((n, i) => n.out.forEach((j) => next[j].push(i)));
+      const seen = reach(next);
+      if (seen.size === nodes.length) break;
+      let best = [Infinity];
+      for (const i of seen) {
+        nodes.forEach((_, j) => {
+          if (!seen.has(j) && !nodes[i].links.includes(j) && dist(i, j) < best[0]) best = [dist(i, j), i, j];
+        });
+      }
+      const [, inside, outside] = best;
+      const from = forward ? inside : outside, to = forward ? outside : inside;
+      link(from, to);
+      nodes[from].out.push(to);
+    }
+  }
+}
+
+// Breadth-first wave, only in the direction of each connection: each hop is delayed by the length of the fibre it travels.
+export function waveTimes(nodes, start, maxHops = Infinity, along = 'out') {
   const times = new Array(nodes.length).fill(-1);
   const hops = new Array(nodes.length).fill(0);
   times[start] = 0;
@@ -131,7 +168,7 @@ export function waveTimes(nodes, start, maxHops = Infinity) {
   for (let head = 0; head < queue.length; head++) {
     const i = queue[head];
     if (hops[i] >= maxHops) continue;
-    for (const j of nodes[i].links) {
+    for (const j of nodes[i][along]) {
       if (times[j] >= 0) continue;
       const d = Math.hypot(nodes[i].x - nodes[j].x, nodes[i].y - nodes[j].y, nodes[i].z - nodes[j].z);
       times[j] = times[i] + Math.max(WAVE_SPEED.minHop, d * WAVE_SPEED.secondsPerUnit);
@@ -190,6 +227,13 @@ export function buildCloud(count, nodes, rand = rng(5)) {
     seed: new Float32Array(count), side: new Float32Array(count),
   };
   const cols = Math.ceil(Math.sqrt(count * 2.2)), rows = Math.ceil(count / cols);
+  // Grid places in random order: at low quality only the first half of the points is drawn.
+  const places = Array.from({ length: count }, (_, i) => i);
+  const shuffle = rng(17);
+  for (let i = count - 1; i > 0; i--) {
+    const j = Math.floor(shuffle() * (i + 1));
+    [places[i], places[j]] = [places[j], places[i]];
+  }
   for (let i = 0; i < count; i++) {
     const [x, y, z, light, depth] = surfacePoint(rand);
     let near = 0, best = Infinity;
@@ -204,7 +248,8 @@ export function buildCloud(count, nodes, rand = rng(5)) {
     out.side[i] = syn[3];
     out.neb.set(nebulaShape(rand), i * 3);
     out.field.set(fieldShape(rand), i * 3);
-    out.wave.set([((i % cols) / cols - 0.5) * 15, -1.5, (Math.floor(i / cols) / rows - 0.6) * 9], i * 3);
+    const place = places[i];
+    out.wave.set([((place % cols) / cols - 0.5) * 15, -1.5, (Math.floor(place / cols) / rows - 0.6) * 9], i * 3);
     out.node[i] = near;
     out.region[i] = regionAt(x, y, z);
     out.shade[i] = light * (depth < 1 ? 0.4 : 1);

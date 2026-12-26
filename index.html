@@ -37,7 +37,11 @@
     <a href="#waves"><span>Valovi</span></a>
   </nav>
 
-  <p id="no-webgl" class="notice" role="alert" hidden>Tvoj brskalnik ne more prikazati 3D možganov (WebGL ni na voljo). Besedila, spomini, gojenje mreže, sinapsa in valovi delujejo naprej.</p>
+  <div id="no-webgl" class="notice" role="alert" hidden>
+    <p id="no-webgl-text">Tvoj brskalnik ne more prikazati 3D možganov (WebGL ni na voljo). Besedila, spomini, gojenje mreže, sinapsa in valovi delujejo naprej.</p>
+    <button type="button" class="ghost" id="no-webgl-reload" hidden>Naloži znova</button>
+    <button type="button" class="close" id="no-webgl-close" aria-label="Zapri obvestilo">×</button>
+  </div>
   <div id="tip" class="tip" hidden></div>
 
   <main>
@@ -58,7 +62,7 @@
       <svg id="threads" aria-hidden="true"></svg>
       <div class="column">
         <h2 id="regions-title">Pet krajev v eni glavi</h2>
-        <p>Izberi območje. Kamera poleti tja, prižgejo se njegove prave povezave in slišiš, kaj tam hrani Vida.</p>
+        <p>Izberi območje. Kamera poleti tja, prižgejo se njegove prave povezave in prebereš, kaj tam hrani Vida.</p>
         <ul id="region-list" class="region-list"></ul>
         <article id="story" class="panel story" aria-live="polite" hidden>
           <button type="button" class="close" aria-label="Zapri zgodbo">×</button>
@@ -82,7 +86,7 @@
             <p class="small">Premakni drsnik ali povleci levo in desno po sliki.</p>
             <dl>
               <div><dt>Sproščeno</dt><dd id="released">0 mešičkov</dd></div>
-              <div><dt>Napetost prejemnika</dt><dd id="potential">-70 mV</dd></div>
+              <div><dt>Napetost prejemnika</dt><dd id="potential">−70 mV</dd></div>
               <div><dt>Proženj</dt><dd id="fires">0</dd></div>
             </dl>
             <canvas id="trace" role="img" aria-label="Potek napetosti prejemnega nevrona s pragom proženja"></canvas>
@@ -96,7 +100,7 @@
       <canvas id="web" role="img" aria-label="Mreža Vidinih spominov. Spomine lahko izbereš tudi na seznamu."></canvas>
       <div class="column">
         <h2 id="memory-title">Noben spomin ne leži sam</h2>
-        <p>Primi vozel in ga potegni stran. Klikni ga in opazuj, koga zbudi.</p>
+        <p>Primi vozel in ga potegni stran (na zaslonu na dotik ga prej za hip pridrži). Klikni ga in opazuj, koga zbudi.</p>
         <ul id="memory-list" class="chips" aria-label="Seznam spominov"></ul>
         <div class="actions">
           <button type="button" class="ghost" id="memory-scatter">Raztresi mrežo</button>
@@ -136,7 +140,7 @@
       </div>
     </section>
 
-    <section id="end" class="end" data-scene="brain" aria-labelledby="end-title">
+    <section id="end" class="end" data-scene="end" aria-labelledby="end-title">
       <h2 id="end-title">Vida se zbuja</h2>
       <p>Skener ugasne ob šestih, ko na okno potrka enonogi galeb. Zemljevid ostane. Nihče še ne ve, ali v njem kdo sanja naprej.</p>
       <a class="button primary" href="#brain">Vrni se na začetek</a>

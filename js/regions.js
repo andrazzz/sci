@@ -43,9 +43,12 @@ export function initRegions(section, { onSelect }) {
       const r = REGIONS[i];
       story.style.setProperty('--c', r.color);
       story.querySelector('h3').textContent = r.title;
-      story.querySelector('.story-place').textContent = `${r.name} živi ${r.place}.`;
+      story.querySelector('.story-place').textContent = `${r.name} ${r.lives} ${r.place}.`;
       story.querySelector('.story-text').textContent = r.story;
     }
+    section.classList.toggle('open', i >= 0);
+    // On a small screen the story would open below the fold.
+    if (i >= 0) story.scrollIntoView({ block: 'nearest' });
     onSelect(i);
     emit('region', i);
   }

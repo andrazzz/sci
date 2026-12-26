@@ -32,4 +32,12 @@ export const SYNAPSE = {
 
 export const GROW = { maxNeurons: 60, seedNeurons: 6, reach: 260, links: 3 };
 
-export const QUALITY = { maxPixelRatio: 1.75, slowFrameMs: 28, sampleFrames: 90 };
+export const QUALITY = {
+  maxPixelRatio: 1.75,
+  levels: 3,
+  slowFrameMs: 40,     // slower than this: one level down
+  fastFrameMs: 35,     // faster than this: one level back up (a 30 fps cap still counts)
+  longestFrameMs: 500, // longer frames count as this much
+  sampleFrames: 90,
+  sampleMs: 4000,
+};

@@ -9,11 +9,13 @@ import { REGIONS, WAVES } from './content.js';
 import { createBrain, graph } from './brain.js';
 import { skyVertex, skyFragment, spriteVertex, dotFragment, toneShader } from './shaders.js';
 import { regionCentre } from './brain-data.js';
+import { createQuality } from './quality.js';
 import { createSynapseVisuals } from './synapse-visuals.js';
 import { clamp, damp, lerp, rng } from './util.js';
 import { state } from './state.js';
 
-const SCENES = ['brain', 'synapse', 'memory', 'grow', 'waves'];
+const POSE = ['yaw', 'pitch', 'dist', 'x', 'y', 'z', 'shiftX', 'shiftY'];
+const SCENES = ['brain', 'synapse', 'memory', 'grow', 'waves', 'end'];
 const forceHigh = new URLSearchParams(location.search).get('q') === 'high';
 
 export const view = {
@@ -22,8 +24,7 @@ export const view = {
 };
 // What the camera is really doing right now.
 export const pose = { yaw: CAMERA.home.yaw - 1.4, pitch: 0.5, dist: 9, x: 0, y: 0, z: 0, shiftX: 0, shiftY: 0 };
-export const weights = { brain: 1, synapse: 0, memory: 0, grow: 0, waves: 0 };
-export const quality = { level: 0, frameMs: 16 };
+export const weights = { brain: 1, synapse: 0, memory: 0, grow: 0, waves: 0, end: 0 };
 
 export function focusRegion(i) {
   view.region = i;
@@ -98,8 +99,11 @@ export function createScene(canvas) {
   composer.addPass(new ShaderPass(toneShader));
 
   let width = 0, height = 0;
+  const controller = createQuality(applyQuality);
+  const { quality } = controller;
   const pixelRatio = () => Math.min(window.devicePixelRatio || 1, QUALITY.maxPixelRatio) * (quality.level > 0 ? 0.7 : 1);
   function resize() {
+    if (!canvas.clientWidth || !canvas.clientHeight) return; // hidden: keep the last size
     width = canvas.clientWidth; height = canvas.clientHeight;
     const pr = pixelRatio();
     renderer.setPixelRatio(pr);
@@ -114,24 +118,34 @@ export function createScene(canvas) {
   new ResizeObserver(resize).observe(canvas);
   resize();
 
-  // Lower quality if frames stay slow.
-  let samples = 0, total = 0;
-  function watchQuality(ms) {
-    if (forceHigh || ms > 500) return;
-    total += ms; samples++;
-    if (samples < QUALITY.sampleFrames) return;
-    quality.frameMs = total / samples;
-    total = 0; samples = 0;
-    if (quality.frameMs > QUALITY.slowFrameMs && quality.level < 3) {
-      quality.level++;
-      if (quality.level === 1) resize();
-      if (quality.level === 2) bloom.enabled = false;
-      if (quality.level === 3) brain.cloud.geometry.setDrawRange(0, Math.floor(brain.count * 0.5));
-    }
+  function applyQuality(level) {
+    resize();
+    bloom.enabled = level < 2;
+    brain.cloud.geometry.setDrawRange(0, level < 3 ? brain.count : Math.floor(brain.count * 0.5));
   }
+  const watchQuality = (ms) => { if (!forceHigh) controller.watch(ms); };
+  document.addEventListener('visibilitychange', () => controller.skipNext());
 
+  let wake = -1;
   const tmpA = color('#000'), tmpB = color('#000');
   const projected = new THREE.Vector3();
+  const goal = new Float64Array(POSE.length);
+  function aim(w, yaw, pitch, dist, x, y, z, shiftX, shiftY) {
+    goal[0] += yaw * w; goal[1] += pitch * w; goal[2] += dist * w; goal[3] += x * w;
+    goal[4] += y * w; goal[5] += z * w; goal[6] += shiftX * w; goal[7] += shiftY * w;
+  }
+  // Screen positions of all neurons, worked out at most once per frame.
+  const screen = graph.nodes.map(() => ({ x: 0, y: 0, z: 0, depth: 0 }));
+  let stale = true;
+  function neurons() {
+    if (!stale) return screen;
+    stale = false;
+    graph.nodes.forEach((node, i) => {
+      project(node.x, node.y, node.z, screen[i]);
+      screen[i].depth = camera.position.distanceTo(projected.set(node.x, node.y, node.z));
+    });
+    return screen;
+  }
 
   function update(dt, sim) {
     const u = brain.uniforms;
@@ -144,7 +158,11 @@ export function createScene(canvas) {
     u.uTime.value = state.time;
     u.uCalm.value = state.reduced ? 0.12 : 1;
     u.uW.value.set(weights.synapse, weights.memory, weights.grow, weights.waves);
-    u.uBrain.value = clamp((weights.brain - 0.35) / 0.65, 0, 1);
+    u.uBrain.value = clamp((weights.brain + weights.end - 0.35) / 0.65, 0, 1);
+    // The ending: a wave wakes the whole brain, then most of its light leaves for the stars.
+    u.uEnd.value = weights.end;
+    if (state.section !== 'end') { if (weights.end < 0.05) wake = -1; } else wake = wake < 0 ? 0 : wake + dt;
+    u.uWake.value = wake < 0 ? -1 : snap ? 30 : wake;
     u.uFire.value = sim.flash;
     u.uSpike.value = SYNAPSE.interval - sim.clock;
     brain.fibres.visible = brain.somata.visible = u.uBrain.value > 0.01;
@@ -168,23 +186,26 @@ export function createScene(canvas) {
     const portrait = camera.aspect < 0.85;
     const fit = clamp(0.9 / camera.aspect, 1, 1.85);
     const lockedYaw = Math.PI * 2 * Math.round(view.yaw / (Math.PI * 2));
-    const poses = {
-      brain: [view.yaw, view.pitch, view.dist * fit * (view.region < 0 ? 0.99 : 1), ...view.target, portrait ? 0 : 0.215, portrait ? (view.region >= 0 ? -0.27 : -0.14) : 0],
-      synapse: [lockedYaw, 0.04, lerp(10.5, 4.8, view.synapseProgress) * (portrait ? 1.35 : 1), 0, 0, 0, portrait ? 0 : 0.18, portrait ? -0.14 : 0],
-      memory: [lockedYaw, 0, 8, 0, 0, 0, 0, 0],
-      grow: [lockedYaw, 0.22, 7, 0, -0.6, 0, 0, 0],
-      waves: [lockedYaw, 0.3, 7.2 * (portrait ? 1.2 : 1), 0, -0.9, 0, 0, 0],
-    };
-    const goal = new Array(8).fill(0);
-    for (const s of SCENES) poses[s].forEach((x, i) => { goal[i] += x * weights[s]; });
-    ['yaw', 'pitch', 'dist', 'x', 'y', 'z', 'shiftX', 'shiftY'].forEach((k, i) => {
-      pose[k] = damp(pose[k], goal[i], rate(u.uIntro.value < 1 ? 1.3 : 3.2), dt);
-    });
+    const endYaw = lockedYaw - 0.55;
+    // Each scene adds its own pose, weighted by how much it is in view (no tables are built per frame).
+    goal.fill(0);
+    const [tx, ty, tz] = view.target;
+    aim(weights.brain, view.yaw, view.pitch, view.dist * fit * (view.region < 0 ? 0.99 : 1), tx, ty, tz,
+      portrait ? 0 : 0.215, portrait ? (view.region >= 0 ? -0.27 : -0.14) : 0);
+    aim(weights.synapse, lockedYaw, 0.04, lerp(10.5, 4.8, view.synapseProgress) * (portrait ? 1.35 : 1), 0, 0, 0,
+      portrait ? 0 : 0.18, portrait ? -0.14 : 0);
+    aim(weights.memory, lockedYaw, 0, 8, 0, 0, 0, 0, 0);
+    aim(weights.grow, lockedYaw, 0.22, 7, 0, -0.6, 0, 0, 0);
+    aim(weights.waves, lockedYaw, 0.3, 7.2 * (portrait ? 1.2 : 1), 0, -0.9, 0, 0, 0);
+    // The ending: centred, in the upper part of the screen, so the words stay below the stem.
+    aim(weights.end, lockedYaw - 0.55, 0.08, portrait ? 8 : 6.8, 0, -0.2, -0.1, 0, portrait ? -0.16 : -0.18);
+    for (let i = 0; i < POSE.length; i++) pose[POSE[i]] = damp(pose[POSE[i]], goal[i], rate(u.uIntro.value < 1 ? 1.3 : 3.2), dt);
     const cp = Math.cos(pose.pitch);
     camera.position.set(pose.x + Math.sin(pose.yaw) * cp * pose.dist, pose.y + Math.sin(pose.pitch) * pose.dist, pose.z + Math.cos(pose.yaw) * cp * pose.dist);
     camera.lookAt(pose.x, pose.y, pose.z);
     camera.setViewOffset(width, height, -pose.shiftX * width, -pose.shiftY * height, width, height);
     camera.updateMatrixWorld();
+    stale = true;
 
     // Keep the additive glow from burning out where points crowd together.
     bloom.strength = lerp(0.45, 0.35, weights.synapse);
@@ -194,42 +215,44 @@ export function createScene(canvas) {
   }
 
   /** Screen position of a point in brain space, in CSS pixels. */
-  function project(x, y, z) {
+  function project(x, y, z, out = {}) {
     projected.set(x, y, z).project(camera);
-    return { x: (projected.x + 1) / 2 * width, y: (1 - projected.y) / 2 * height, z: projected.z };
+    out.x = (projected.x + 1) / 2 * width;
+    out.y = (1 - projected.y) / 2 * height;
+    out.z = projected.z;
+    return out;
   }
 
   /** Nearest neuron under the pointer, preferring the front of the brain. */
   function pick(px, py, radius = 18) {
     let best = -1, bestScore = Infinity;
-    for (let i = 0; i < graph.nodes.length; i++) {
-      const node = graph.nodes[i];
-      const p = project(node.x, node.y, node.z);
-      const d = Math.hypot(p.x - px, p.y - py);
-      if (d < radius) {
-        const score = d + camera.position.distanceTo(projected.set(node.x, node.y, node.z)) * 6;
-        if (score < bestScore) { bestScore = score; best = i; }
-      }
+    const points = neurons();
+    for (let i = 0; i < points.length; i++) {
+      const d = Math.hypot(points[i].x - px, points[i].y - py);
+      if (d < radius && d + points[i].depth * 6 < bestScore) { bestScore = d + points[i].depth * 6; best = i; }
     }
     return best;
   }
 
   /** Screen positions of the neurons closest to a point, for the pointer threads. */
+  const found = [], best = [], score = [];
   const nearest = (px, py, count) => {
-    const best = new Array(count).fill(null);
-    const score = new Array(count).fill(Infinity);
-    for (const n of graph.nodes) {
-      const p = project(n.x, n.y, n.z);
+    for (let i = 0; i < count; i++) { best[i] = null; score[i] = Infinity; }
+    for (const p of neurons()) {
       const d = Math.hypot(p.x - px, p.y - py);
       if (d > 200) continue;
       const sector = Math.min(count - 1, Math.floor((Math.atan2(p.y - py, p.x - px) / (Math.PI * 2) + 0.5) * count));
       const off = Math.abs(d - 115); // one neuron per direction, at arm's length
       if (off < score[sector]) { score[sector] = off; best[sector] = p; }
     }
-    return best.filter(Boolean);
+    found.length = 0;
+    for (let i = 0; i < count; i++) if (best[i]) found.push(best[i]);
+    return found;
   };
 
-  const regionPoints = () => REGIONS.map((_, i) => project(...regionCentre(i)));
+  const points = REGIONS.map(() => ({}));
+  const centres = REGIONS.map((_, i) => regionCentre(i));
+  const regionPoints = () => centres.map((c, i) => project(c[0], c[1], c[2], points[i]));
 
-  return { brain, update, pick, project, nearest, regionPoints, watchQuality, camera };
+  return { brain, update, pick, project, nearest, regionPoints, watchQuality, quality, camera };
 }

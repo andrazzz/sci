@@ -1,31 +1,31 @@
 // All Slovenian content that JavaScript renders.
 export const REGIONS = [
   {
-    id: 'spomin', name: 'Spomin', color: '#ffd84d',
+    id: 'spomin', name: 'Spomin', of: 'spomina', lives: 'živi', color: '#ffd84d',
     place: 'globoko v senčnem režnju, v hipokampusu',
     title: 'Vonj po mokri vrvi',
     story: 'Ko Vida zavoha katran, se prižge isti venček nevronov kot leta 2124 na pomolu v Piranu. Raziskovalci so ga sprva imeli za napako zemljevida. Potem so ugotovili, da je to oče, ki veže čoln.',
   },
   {
-    id: 'sanje', name: 'Sanje', color: '#a86bff',
+    id: 'sanje', name: 'Sanje', of: 'sanj', lives: 'živijo', color: '#a86bff',
     place: 'zadaj zgoraj, kjer se slike sestavljajo brez oči',
     title: 'Mesto, ki ga ni nikjer',
-    story: 'Že štirideset let se Vida v sanjah vrača v mesto s stopnicami iz stekla. Na zemljevidu ima svoje ulice: vsako noč se proga signalov ovije po istem vrtincu in na koncu vedno zgreši isti vogal.',
+    story: 'Že štirideset let se Vida v sanjah vrača v mesto s stopnicami iz stekla. Na zemljevidu ima svoje ulice: vsako noč se pot signalov vije po istem vrtincu in na koncu vedno zgreši isti vogal.',
   },
   {
-    id: 'strah', name: 'Strah', color: '#ff6f61',
+    id: 'strah', name: 'Strah', of: 'strahu', lives: 'živi', color: '#ff6f61',
     place: 'v amigdali, majhnem mandlju pod vsem ostalim',
     title: 'Tri sekunde brez luči',
     story: 'Neke zime je svetilnik ugasnil za tri sekunde. Ta trenutek zaseda več povezav kot vse Vidino deseto leto. Ko se ga dotakneš, se amigdala strese, preden Vida sploh ve, zakaj.',
   },
   {
-    id: 'jezik', name: 'Jezik', color: '#3ee6ff',
+    id: 'jezik', name: 'Jezik', of: 'jezika', lives: 'živi', color: '#3ee6ff',
     place: 'na levi strani, ob stranski brazdi',
     title: 'Beseda za točno to meglo',
     story: 'Vida pozna besedo, ki je ni v nobenem slovarju: »sivkljanje«, megla, ki diši po soli. Signal za njo teče v zlogih, po tri naenkrat, kot bi nekdo trkal na leseno mizo.',
   },
   {
-    id: 'gibanje', name: 'Gibanje', color: '#ff4fd8',
+    id: 'gibanje', name: 'Gibanje', of: 'gibanja', lives: 'živi', color: '#ff4fd8',
     place: 'v pasu čez vrh glave, v motorični skorji',
     title: 'Sto štiriinsedemdeset stopnic',
     story: 'Noge poznajo stolp bolje od glave. Val gre od ušesa do temena in nazaj, stopnica za stopnico. Tudi zdaj, ko Vida mirno leži v skenerju, se ponoči še vedno vzpenja.',
@@ -84,7 +84,7 @@ export const LINKS = [
 
 export const WAVES = {
   spanje: {
-    name: 'Spanje', hz: 2, tempo: 0.42, colors: ['#7b5cff', '#4f7dff'], ground: '#0d0830',
+    name: 'Spanje', hz: 2, tempo: 0.42, colors: ['#8a6bff', '#4f7dff'], ground: '#0d0830',
     text: 'Počasni delta valovi, 0,5 do 4 na sekundo. Vida prestavlja današnji dan v dolgoročni spomin.',
   },
   mir: {

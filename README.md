@@ -12,7 +12,9 @@ python3 -m http.server 8000
 
 Nato odpri <http://localhost:8000>. Vse knjižnice in pisave so v mapi `vendor/`, stran ne kliče nobenega zunanjega naslova.
 
-Parameter `?q=high` izklopi samodejno nižanje kakovosti.
+Na počasnih napravah se kakovost sama zniža in po potrebi spet zviša; parameter `?q=high` to izklopi.
+
+Signali tečejo po povezavi samo v eno smer, tako kot pri kemičnih sinapsah.
 
 ## Upravljanje
 
@@ -27,7 +29,8 @@ Parameter `?q=high` izklopi samodejno nižanje kakovosti.
 | --- | --- |
 | `index.html`, `css/` | ogrodje strani in videz |
 | `js/main.js` | povezave med moduli in glavna zanka |
-| `js/scene.js` | 3D prizor, kamera, sij, kakovost |
+| `js/scene.js` | 3D prizor, kamera, sij, zaključek |
+| `js/quality.js` | samodejno nižanje in vračanje kakovosti |
 | `js/brain.js`, `js/brain-data.js`, `js/shaders.js` | možgani: oblika, graf nevronov, senčilniki |
 | `js/regions.js` | območja uma |
 | `js/cursor-web.js` | niti okrog kazalca in kolobarji ob kliku |
@@ -47,4 +50,6 @@ npx playwright install chromium
 npm test
 ```
 
-Preizkusi zaženejo Chromium s programskim WebGL, preverijo vse interakcije in shranijo posnetke zaslona v `screenshots/`. `npm test -- --no-shots` preskoči posnetke, `--shots-only` naredi samo te. Programsko risanje je počasno (celoten tek traja več kot 10 minut) in ne pove nič o hitrosti na pravi grafični kartici.
+Preizkusi zaženejo Chromium s programskim WebGL, preverijo interakcije in popravljene napake ter shranijo posnetke zaslona v `screenshots/`. Neodvisne skupine iz `tests/` tečejo vzporedno (privzeto največ tri, na osemjedrnem računalniku dve; `TEST_WORKERS=1` jih zažene zaporedno). `npm test -- --no-shots` preskoči posnetke, `--shots-only` naredi samo te, `--grep=input` zažene samo eno skupino ali test. Programsko risanje ne pove nič o hitrosti na pravi grafični kartici.
+
+Če Chromiumu manjkajo sistemske knjižnice (npr. `libatk-1.0.so.0`), mu jih pokaži z `LD_LIBRARY_PATH`.

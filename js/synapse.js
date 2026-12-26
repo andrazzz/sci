@@ -97,7 +97,7 @@ export function initSynapse(root) {
   // Drag left or right anywhere on the stage.
   const pad = root.querySelector('.syn-pad');
   let last = null;
-  pad.addEventListener('pointerdown', (e) => { last = e.clientX; pad.setPointerCapture(e.pointerId); });
+  pad.addEventListener('pointerdown', (e) => { if (e.button !== 0) return; last = e.clientX; pad.setPointerCapture(e.pointerId); });
   pad.addEventListener('pointermove', (e) => {
     if (last === null) return;
     setStrength(sim.strength + (e.clientX - last) / 320);
@@ -113,12 +113,15 @@ export function initSynapse(root) {
       textClock = 0;
       const vesicles = sim.released === 1 ? 'mešiček' : sim.released === 2 ? 'mešička' : sim.released === 3 || sim.released === 4 ? 'mešički' : 'mešičkov';
       out.released.textContent = `${sim.released} ${vesicles}`;
-      out.peak.textContent = `${Math.round(sim.potential)} mV`;
+      out.peak.textContent = `${Math.round(sim.potential)} mV`.replace('-', '−');
       out.fires.textContent = sim.fires;
       const firing = sim.peak >= SYNAPSE.threshold;
       const verdict = firing ? 'Prag presežen: prejemni nevron se proži.' : 'Pod pragom: prejemni nevron molči.';
-      if (out.verdict.textContent !== verdict && sim.clock > 0.9) out.verdict.textContent = verdict;
-      out.verdict.classList.toggle('firing', firing);
+      // Words and colour change together, once the molecules have arrived.
+      if (out.verdict.textContent !== verdict && sim.clock > 0.9) {
+        out.verdict.textContent = verdict;
+        out.verdict.classList.toggle('firing', firing);
+      }
     }
     const y = (mv) => h - 8 - (clamp(mv, -80, 30) + 80) / 110 * (h - 16);
     ctx.clearRect(0, 0, w, h);

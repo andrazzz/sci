@@ -1,6 +1,7 @@
 // Wires the page together and runs the single animation loop.
 import { state, on } from './state.js';
 import { CAMERA } from './config.js';
+import { REGIONS } from './content.js';
 import { sim, initSynapse } from './synapse.js';
 import { initRegions } from './regions.js';
 import { initMemory } from './memory-web.js';
@@ -16,7 +17,7 @@ const railLinks = [...document.querySelectorAll('.rail a')];
 const hero = $('#brain'), regionsSection = $('#regions');
 
 // The 3D part is optional: without it the text and 2D parts still work.
-let scene = null, three = null;
+let scene = null, three = null, lost = null;
 function noWebGL(error) {
   state.webgl = false;
   scene = null;
@@ -24,13 +25,34 @@ function noWebGL(error) {
   $('#no-webgl').hidden = false;
   if (error) console.warn('WebGL unavailable:', error.message);
 }
+$('#no-webgl-close').addEventListener('click', () => { $('#no-webgl').hidden = true; });
+$('#no-webgl-reload').addEventListener('click', () => location.reload());
 try {
   three = {
     ...await import('./scene.js'),
     ...await import('./brain.js'),
   };
   scene = three.createScene($('#scene'));
-  $('#scene').addEventListener('webglcontextlost', (e) => { e.preventDefault(); noWebGL(); });
+  // The browser may take the graphics context away (a phone does so to background tabs) and give it back.
+  $('#scene').addEventListener('webglcontextlost', (e) => {
+    e.preventDefault();
+    if (!scene) return;
+    lost = scene;
+    if (state.explore) setExplore(false);
+    setHover(-1);
+    threads.leave();
+    $('#no-webgl-text').textContent = '3D možgani so se ustavili, ker je brskalnik sprostil grafiko. Če se ne vrnejo, stran naloži znova.';
+    $('#no-webgl-reload').hidden = false;
+    noWebGL();
+  });
+  $('#scene').addEventListener('webglcontextrestored', () => {
+    if (!lost) return;
+    scene = lost;
+    lost = null;
+    state.webgl = true;
+    document.body.classList.remove('no-webgl');
+    $('#no-webgl').hidden = true;
+  });
 } catch (error) {
   noWebGL(error);
 }
@@ -55,7 +77,7 @@ const tip = $('#tip');
 on('wave', ({ reached }) => { status.textContent = `Signal teče. Dosegel bo ${reached} nevronov.`; });
 for (const button of document.querySelectorAll('[data-fire]')) {
   button.addEventListener('click', () => {
-    if (!three) return;
+    if (!scene) return;
     // With a region open, the signal starts inside it.
     let start = three.randomNeuron();
     for (let k = 0; k < 60 && regions.current >= 0 && three.graph.nodes[start].region !== regions.current; k++) start = three.randomNeuron();
@@ -66,18 +88,19 @@ for (const button of document.querySelectorAll('[data-fire]')) {
 // ---- Turning, zooming and picking the brain ----
 const threads = createCursorWeb($('#cursor-web'));
 const pointers = new Map();
-let moved = 0, pinch = 0, hovered = -1;
+let moved = 0, pinch = 0;
+let hoverAt = null; // picked once per frame, however many times the mouse moved
 
 function setHover(i, x, y) {
-  hovered = i;
+  if (i < 0) hoverAt = null;
   if (!scene) return;
   scene.brain.uniforms.uHover.value = i;
   document.body.classList.toggle('on-neuron', i >= 0);
   tip.hidden = i < 0;
   if (i >= 0) {
     const n = three.graph.nodes[i];
-    const names = ['spomin', 'sanje', 'strah', 'jezik', 'gibanje'];
-    tip.textContent = `${n.region >= 0 ? `Nevron v območju ${names[n.region]}` : 'Nevron'}, povezav: ${n.links.length}`;
+    const where = n.region >= 0 ? `Nevron v območju ${REGIONS[n.region].of}` : 'Nevron';
+    tip.textContent = `${where}, povezav: ${n.links.length}`;
     tip.style.transform = `translate(${Math.min(x + 16, window.innerWidth - tip.offsetWidth - 8)}px, ${y + 14}px)`;
   }
 }
@@ -86,19 +109,23 @@ const isControl = (target) => target.closest('button, a, input, label, .panel');
 
 for (const surface of [hero, regionsSection]) {
   surface.addEventListener('pointerdown', (e) => {
-    if (isControl(e.target)) return;
+    if (e.button !== 0 || isControl(e.target)) return;
     pointers.set(e.pointerId, { x: e.clientX, y: e.clientY, type: e.pointerType });
     moved = 0; pinch = 0;
   });
   surface.addEventListener('pointermove', (e) => {
     if (!scene) return;
+    // A release we never heard about (outside the window, over a dialog) ends the drag here.
+    if (e.pointerType === 'mouse' && e.buttons === 0) pointers.delete(e.pointerId);
     const p = pointers.get(e.pointerId);
     if (e.pointerType === 'mouse') {
       if (isControl(e.target)) threads.leave();
       else threads.move(e.clientX, e.clientY);
     }
     if (!p) {
-      if (e.pointerType === 'mouse') setHover(isControl(e.target) ? -1 : scene.pick(e.clientX, e.clientY), e.clientX, e.clientY);
+      if (e.pointerType !== 'mouse') return;
+      if (isControl(e.target)) setHover(-1);
+      else hoverAt = { x: e.clientX, y: e.clientY };
       return;
     }
     const dx = e.clientX - p.x, dy = e.clientY - p.y;
@@ -115,15 +142,17 @@ for (const surface of [hero, regionsSection]) {
       setHover(-1);
     }
   });
-  surface.addEventListener('pointerup', (e) => {
-    if (pointers.delete(e.pointerId) && moved <= 8 && scene) {
-      const i = scene.pick(e.clientX, e.clientY, e.pointerType === 'mouse' ? 18 : 28);
-      if (i >= 0) { three.fireWave(i); threads.ripple(e.clientX, e.clientY); }
-    }
-  });
-  surface.addEventListener('pointercancel', (e) => pointers.delete(e.pointerId));
   surface.addEventListener('pointerleave', () => { setHover(-1); threads.leave(); });
 }
+
+// The button can be released anywhere, so the end of a drag is heard on the window.
+window.addEventListener('pointerup', (e) => {
+  if (!pointers.delete(e.pointerId) || moved > 8 || !scene) return;
+  if (!(hero.contains(e.target) || regionsSection.contains(e.target)) || isControl(e.target)) return;
+  const i = scene.pick(e.clientX, e.clientY, e.pointerType === 'mouse' ? 18 : 28);
+  if (i >= 0) { three.fireWave(i); threads.ripple(e.clientX, e.clientY); }
+});
+window.addEventListener('pointercancel', (e) => pointers.delete(e.pointerId));
 
 for (const button of document.querySelectorAll('[data-orbit]')) {
   button.addEventListener('click', () => {
@@ -193,6 +222,15 @@ readScroll();
 let previous = performance.now();
 let intro = state.reduced ? 1 : 0;
 let ambient = 2;
+// A part that throws is reported once and must not stop the others.
+const failed = new Set();
+function run(name, fn) {
+  try { fn(); } catch (error) {
+    if (!failed.has(name)) console.error(`${name} failed:`, error);
+    failed.add(name);
+  }
+}
+
 function frame(now) {
   requestAnimationFrame(frame);
   const ms = now - previous;
@@ -202,24 +240,31 @@ function frame(now) {
   const dt = Math.min(real, 0.05);
   state.time += dt * state.tempo * (state.reduced ? 0.35 : 1);
 
-  synapse.frame(dt);
-  memory.frame(dt);
-  grow.frame(dt);
-  waves.frame(dt);
+  run('synapse', () => synapse.frame(dt));
+  run('memory', () => memory.frame(dt));
+  run('grow', () => grow.frame(dt));
+  run('waves', () => waves.frame(dt));
 
   if (!scene) return;
-  intro = state.reduced ? 1 : Math.min(1, intro + Math.max(0, ms) / 1000 / CAMERA.introSeconds);
-  scene.brain.uniforms.uIntro.value = intro;
-  // Every so often a small spontaneous thought.
-  ambient -= dt * state.tempo;
-  if (ambient < 0 && intro >= 1 && !state.reduced) {
-    ambient = 1.2 + Math.random() * 1.4;
-    if (state.time > quietUntil) three.fireWave(three.randomNeuron(), { maxHops: 6, silent: true });
-  }
-  scene.update(real, sim);
-  if (window.innerWidth > 860) regions.frame(scene.regionPoints());
-  threads.frame(real, scene.nearest);
-  scene.watchQuality(ms);
+  run('brain', () => {
+    intro = state.reduced ? 1 : Math.min(1, intro + Math.max(0, ms) / 1000 / CAMERA.introSeconds);
+    scene.brain.uniforms.uIntro.value = intro;
+    // Every so often a small spontaneous thought.
+    ambient -= dt * state.tempo;
+    if (ambient < 0 && intro >= 1 && !state.reduced) {
+      ambient = 1.2 + Math.random() * 1.4;
+      if (state.time > quietUntil) three.fireWave(three.randomNeuron(), { maxHops: 6, silent: true });
+    }
+  });
+  run('scene', () => scene.update(real, sim));
+  run('hover', () => {
+    if (!hoverAt) return;
+    setHover(scene.pick(hoverAt.x, hoverAt.y), hoverAt.x, hoverAt.y);
+    hoverAt = null;
+  });
+  run('region threads', () => { if (window.innerWidth > 860) regions.frame(scene.regionPoints()); });
+  run('pointer threads', () => threads.frame(real, scene.nearest));
+  run('quality', () => scene.watchQuality(ms));
 }
 // A visitor's own wave stays on screen without spontaneous ones competing.
 let quietUntil = 0;
@@ -229,11 +274,15 @@ requestAnimationFrame(frame);
 document.documentElement.classList.add('ready');
 // Small hook for the automated tests.
 window.__mreza = {
-  state, sim, audio, memory, grow, regions,
+  state, sim, audio, memory, grow, regions, waves,
   get three() {
     return three && scene ? {
-      pose: three.pose, view: three.view, stats: three.stats, weights: three.weights, quality: three.quality,
+      pose: three.pose, view: three.view, stats: three.stats, weights: three.weights, quality: scene.quality,
       uniforms: scene.brain.uniforms,
+      cloudDrawn: () => scene.brain.cloud.geometry.drawRange.count,
+      // Feed the quality control with made-up frame times (tests only).
+      tune: (ms, times) => { for (let i = 0; i < times; i++) scene.watchQuality(ms); },
+      project: scene.project,
       neuronOnScreen: () => {
         for (let i = 0; i < three.graph.nodes.length; i++) {
           const n = three.graph.nodes[i];

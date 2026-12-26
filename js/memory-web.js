@@ -1,7 +1,7 @@
 // Force-directed web of named memories. Drag to pull it apart, pick one to see what it wakes.
 import { MEMORIES, LINKS } from './content.js';
 import { PALETTE } from './config.js';
-import { canvas2d, clamp, drawGlow, rng } from './util.js';
+import { canvas2d, clamp, damp, drawGlow, rng } from './util.js';
 import { state, emit } from './state.js';
 
 export function initMemory(section) {
@@ -108,14 +108,17 @@ export function initMemory(section) {
   };
   for (let i = 0; i < 400; i++) step(1 / 30);
 
-  let box = { cx: 0, cy: 0, sx: 1, sy: 1 };
-  const fit = (w, h) => {
+  let box = { cx: 0, cy: 0, sx: 1, sy: 1, mx: 1, my: 1 };
+  let drawn = false; // until the first draw there is no layout to drag in
+  const fit = (w, h, dt) => {
     const wide = w > 860;
     const left = wide ? Math.min(460, w * 0.36) : 16;
     const right = wide ? 60 : 16;
     const top = wide ? 80 : 20;
     const xs = nodes.map((n) => Math.abs(n.x)), ys = nodes.map((n) => Math.abs(n.y));
-    const mx = drag ? box.mx : Math.max(1, ...xs), my = drag ? box.my : Math.max(1, ...ys);
+    // Held still during a drag; afterwards the frame eases to its new size, so nothing jumps.
+    const ease = (from, to) => (!drawn ? to : drag ? from : damp(from, to, 2, dt));
+    const mx = ease(box.mx, Math.max(1, ...xs)), my = ease(box.my, Math.max(1, ...ys));
     box = { cx: (left + w - right) / 2, cy: (top + h - 20) / 2, sx: (w - left - right) / 2 / mx, sy: (h - top - 20) / 2 / my, mx, my };
   };
   const sx = (n) => box.cx + n.x * box.sx;
@@ -132,7 +135,8 @@ export function initMemory(section) {
   const view = canvas2d(canvas, ({ ctx, w, h }, dt) => {
     t += dt * state.tempo;
     step(Math.min(dt, 1 / 30));
-    fit(w, h);
+    fit(w, h, dt);
+    drawn = true;
     ctx.clearRect(0, 0, w, h);
     ctx.globalCompositeOperation = 'lighter';
     const near = new Set();
@@ -178,6 +182,7 @@ export function initMemory(section) {
           shown = k + 1;
           nodes[hop.to].pulse = 1;
           trail.append(paragraph(nodes[hop.to].title, nodes[hop.to].text, l.why));
+          trail.scrollTo({ top: trail.scrollHeight, behavior: state.reduced ? 'instant' : 'smooth' });
         }
       });
     }
@@ -226,28 +231,38 @@ export function initMemory(section) {
     });
     return { best, x, y };
   };
+  // A mouse grabs at once. A finger has to rest on a memory first, so that swipes still scroll the page.
+  const HOLD_MS = 220;
+  const release = () => { clearTimeout(drag?.timer); drag = null; };
   canvas.addEventListener('pointerdown', (e) => {
+    if (e.button !== 0) return;
     const { best, x, y } = hit(e);
     if (best < 0) return;
-    drag = { node: best, x, y, moved: false };
-    canvas.setPointerCapture(e.pointerId);
+    release();
+    const touch = e.pointerType === 'touch';
+    drag = { node: best, x, y, moved: false, armed: !touch, touch };
+    if (touch) drag.timer = setTimeout(() => { drag.armed = true; nodes[best].pulse = 1; }, HOLD_MS);
+    else canvas.setPointerCapture(e.pointerId);
   });
   canvas.addEventListener('pointermove', (e) => {
     const { best, x, y } = hit(e);
+    if (drag && !drag.touch && e.buttons === 0) release();
     if (!drag) { hover = best; canvas.style.cursor = best < 0 ? '' : 'grab'; return; }
-    if (Math.hypot(x - drag.x, y - drag.y) > 6) drag.moved = true;
-    if (!drag.moved) return;
+    if (Math.hypot(x - drag.x, y - drag.y) > (drag.touch ? 10 : 6)) {
+      if (!drag.armed) return release(); // a swipe
+      drag.moved = true;
+    }
+    if (!drag.moved || !drawn) return;
     const n = nodes[drag.node];
-    n.x = (x - box.cx) / box.sx; n.y = (y - box.cy) / box.sy; n.vx = n.vy = 0;
+    // Keep the memory inside the frame, or the others would have to make room for it.
+    n.x = clamp((x - box.cx) / box.sx, -box.mx, box.mx);
+    n.y = clamp((y - box.cy) / box.sy, -box.my, box.my);
+    n.vx = n.vy = 0;
   });
-  canvas.addEventListener('pointerup', () => { if (drag && !drag.moved) choose(drag.node); drag = null; });
-  canvas.addEventListener('pointercancel', () => { drag = null; });
+  canvas.addEventListener('pointerup', () => { if (drag && !drag.moved) choose(drag.node); release(); });
+  canvas.addEventListener('pointercancel', release);
   canvas.addEventListener('pointerleave', () => { hover = -1; });
-  // Touch: hold the page still only when a finger starts on a memory.
-  canvas.addEventListener('touchstart', (e) => {
-    const touch = e.touches[0];
-    if (hit({ clientX: touch.clientX, clientY: touch.clientY, pointerType: 'touch' }).best >= 0) e.preventDefault();
-  }, { passive: false });
+  canvas.addEventListener('touchmove', (e) => { if (drag?.armed && e.cancelable) e.preventDefault(); }, { passive: false });
 
   return {
     frame: view.frame,

@@ -65,16 +65,22 @@ function chime() {
   osc.stop(now + 1.7);
 }
 
+let sleeping = 0;
+
 export const audio = {
   on: false,
   async toggle() {
     if (!ctx) build();
     audio.on = !audio.on;
+    clearTimeout(sleeping);
     if (audio.on) await ctx.resume();
-    master.gain.setTargetAtTime(audio.on ? 0.22 : 0, ctx.currentTime, 0.4);
+    master.gain.setTargetAtTime(audio.on ? 0.22 : 0, ctx.currentTime, 0.2);
+    // Once faded out, stop the audio engine altogether.
+    if (!audio.on) sleeping = setTimeout(() => ctx.suspend(), 900);
     return audio.on;
   },
   get started() { return ctx !== null; },
+  get running() { return ctx?.state === 'running'; },
 };
 
 for (const event of ['wave', 'fire', 'plant', 'memory', 'region']) on(event, chime);
