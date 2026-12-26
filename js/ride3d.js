@@ -189,10 +189,11 @@ export function buildRide(road) {
   });
   // The end of the road: a well of light, soft, never a flash.
   const end = points[SAMPLES], last = new THREE.Color(road.colour);
-  for (let k = 0; k < 900; k++) {
-    const a = rand() * Math.PI * 2, r = Math.sqrt(rand()) * 1.5, ahead = 0.8 + rand() * 0.8;
+  for (let k = 0; k < 1400; k++) {
+    // A spiral of small lights far enough ahead to be seen as one shape.
+    const arm = k % 5, far = rand(), a = arm * 1.2566 + far * 4.2 + (rand() - 0.5) * 0.35, r = 0.08 + far * 2.1, ahead = 3.2 + far * 0.9 + rand() * 0.2;
     p.copy(end).addScaledVector(frames.tangents[SAMPLES], ahead).addScaledVector(frames.normals[SAMPLES], Math.cos(a) * r).addScaledVector(frames.binormals[SAMPLES], Math.sin(a) * r);
-    dots.add(p, k % 3 ? last : colours[1 + (k % 5)], 4, { seed: rand(), size: 0.09 });
+    dots.add(p, k % 3 ? last : colours[1 + arm], 4, { seed: rand(), size: 0.035 + (1 - far) * 0.04 });
   }
 
   const uniforms = { uTime: { value: 0 }, uPx: { value: 800 }, uCalm: { value: 1 } };
