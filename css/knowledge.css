@@ -59,6 +59,8 @@ input[type="search"] { width: 100%; min-height: 40px; flex: none; padding: 6px 1
 .structure .node { width: 8px; height: 8px; }
 .structure:hover { border-color: var(--c); }
 .structure[aria-pressed="true"] { border-color: var(--c); background: color-mix(in srgb, var(--c) 30%, #14062f); box-shadow: 0 0 20px color-mix(in srgb, var(--c) 60%, transparent); font-weight: 600; }
+.tab-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+#numbers { display: none; min-height: 36px; padding: 4px 16px; font-size: 0.85rem; }
 .cable-actions { display: flex; gap: 8px; }
 .cable-actions button { min-height: 36px; padding: 4px 14px; font-size: 0.9rem; }
 #cables > .real { font-size: 0.82rem; line-height: 1.4; }
@@ -95,6 +97,7 @@ input:focus-visible + .wire { outline: 3px solid var(--yellow); outline-offset: 
 .card-actions { display: flex; flex-wrap: wrap; gap: 6px; position: sticky; bottom: -8px; margin: 0 -20px; padding: 10px 20px 14px; background: linear-gradient(transparent, rgb(16 6 44 / 0.98) 30%); }
 .card-actions button { min-height: 40px; padding: 6px 13px; font-size: 0.85rem; }
 .atlas-card.overview { padding-bottom: 14px; }
+.overview-close { display: none; }
 
 .labels { position: absolute; inset: 0; overflow: hidden; pointer-events: none; }
 .pin, .cable-pin { position: absolute; left: 0; top: 0; }
@@ -174,7 +177,9 @@ input:focus-visible + .wire { outline: 3px solid var(--yellow); outline-offset: 
 .night-inner::before { content: ''; position: absolute; inset: -60px -120px; z-index: -1; background: radial-gradient(closest-side, rgb(12 5 36 / 0.88), transparent); }
 .night h2 { text-align: center; }
 #night-wave { display: block; width: 100%; height: clamp(100px, 18svh, 180px); }
-.schematic { text-align: center; margin: 0 0 6px; }
+.schematic { text-align: center; margin: 0 auto 6px; }
+/* The knob (24 px) runs over the same stretch as the hypnogram's time: 50 px from the left, 8 from the right. */
+#night-range { display: block; margin-left: 38px; width: calc(100% - 34px); }
 #hypnogram { display: block; width: 100%; height: clamp(170px, 26svh, 250px); cursor: ew-resize; touch-action: pan-y; overflow: visible; }
 #hypnogram .lane { stroke: rgb(196 170 255 / 0.16); stroke-width: 1; vector-effect: non-scaling-stroke; }
 #hypnogram .step { stroke-width: 9; stroke-linecap: round; vector-effect: non-scaling-stroke; filter: drop-shadow(0 0 6px rgb(160 120 255 / 0.9)); }
@@ -270,9 +275,14 @@ input:focus-visible + .wire { outline: 3px solid var(--yellow); outline-offset: 
   .structure-list .group { flex: none; }
   .structure-list ul { grid-template-columns: none; grid-template-rows: repeat(3, auto); grid-auto-flow: column; grid-auto-columns: max-content; gap: 5px; margin: 0; }
   .structure { min-height: 36px; padding: 4px 12px; white-space: nowrap; }
-  #cables > .real { display: none; }
+  #cables { overflow-y: auto; }
+  #cables > .real { flex: none; margin: 0; }
+  .connection-list { flex: none; overflow: visible; }
   .atlas-card { left: 10px; right: 10px; width: auto; top: auto; bottom: 10px; max-height: 54%; padding: 14px 16px 8px; }
   .atlas-card.overview { display: none; }
+  .atlas-card.overview.shown { display: block; max-height: 62%; }
+  #numbers { display: inline-flex; }
+  .atlas-card .overview-close { display: inline-flex; }
   .card-actions { margin: 0 -16px; padding-inline: 16px; }
 
   .journeys { display: block; padding: 40svh var(--edge) 30px; }
@@ -311,5 +321,5 @@ input:focus-visible + .wire { outline: 3px solid var(--yellow); outline-offset: 
   .era-year { font-size: 2.2rem; }
   .era-count { font-size: 0.78rem; margin: 8px 0; }
   .map .controls-row { margin-bottom: 4px; }
-  #mapped { display: none; }
+  #mapped { margin: 4px 0 0; font-size: 0.74rem; }
 }

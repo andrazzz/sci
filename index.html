@@ -59,7 +59,7 @@
     <section id="brain" class="hero" data-scene="brain" aria-labelledby="title">
       <div class="intro">
         <h1 id="title">Mreža 7</h1>
-        <p class="lead">Leta 2191 raziskovalci prvič odprejo celoten zemljevid živega uma. Pripada Vidi Koren, čuvajki svetilnika, ki mirno leži v skenerju in sanja. Ti greš noter.</p>
+        <p class="lead fiction"><span class="tag tag-fiction">Zgodba 2191</span> Leta 2191 raziskovalci prvič odprejo celoten zemljevid živega uma. Pripada Vidi Koren, čuvajki svetilnika, ki mirno leži v skenerju in sanja. Ti greš noter.</p>
         <div class="actions">
           <button type="button" class="primary" data-fire>Sproži signal</button>
           <button type="button" class="ghost" id="explore">Raziskuj od blizu</button>
@@ -84,9 +84,12 @@
           <input type="range" id="depth" min="0" max="100" value="0">
           <span aria-hidden="true">površje</span><span aria-hidden="true">globina</span>
         </div>
-        <div class="tabs" role="tablist" aria-label="Kaj kaže atlas">
-          <button type="button" role="tab" id="tab-places" aria-controls="places" aria-selected="true">Kraji</button>
-          <button type="button" role="tab" id="tab-cables" aria-controls="cables" aria-selected="false" tabindex="-1">Povezave</button>
+        <div class="tab-row">
+          <div class="tabs" role="tablist" aria-label="Kaj kaže atlas">
+            <button type="button" role="tab" id="tab-places" aria-controls="places" aria-selected="true">Kraji</button>
+            <button type="button" role="tab" id="tab-cables" aria-controls="cables" aria-selected="false" tabindex="-1">Povezave</button>
+          </div>
+          <button type="button" class="ghost" id="numbers" aria-expanded="false" aria-controls="card">Številke</button>
         </div>
         <div id="places" role="tabpanel" aria-labelledby="tab-places">
           <input type="search" id="atlas-search" placeholder="Išči, npr. hipokampus" aria-label="Išči strukturo">
@@ -137,6 +140,7 @@
             <label for="strength">Moč signala <output id="strength-value" for="strength">60 %</output></label>
             <input type="range" id="strength" min="0" max="100" value="60">
             <p class="small">Premakni drsnik ali povleci levo in desno po sliki.</p>
+            <p id="syn-chem" class="syn-chem" hidden><span></span> <button type="button" class="ghost" id="syn-reset">Vrni glutamat</button></p>
             <dl>
               <div><dt>Sproščeno</dt><dd id="released">0 mešičkov</dd></div>
               <div><dt>Napetost prejemnika</dt><dd id="potential">−70 mV</dd></div>
@@ -250,7 +254,7 @@
 
     <section id="end" class="end" data-scene="end" aria-labelledby="end-title">
       <h2 id="end-title">Vida se zbuja</h2>
-      <p>Skener ugasne ob šestih, ko na okno potrka enonogi galeb. Zemljevid ostane. Nihče še ne ve, ali v njem kdo sanja naprej.</p>
+      <p class="fiction end-story"><span class="tag tag-fiction">Zgodba 2191</span> Skener ugasne ob šestih, ko na okno potrka enonogi galeb. Zemljevid ostane. Nihče še ne ve, ali v njem kdo sanja naprej.</p>
       <a class="button primary" href="#brain">Vrni se na začetek</a>
     </section>
 

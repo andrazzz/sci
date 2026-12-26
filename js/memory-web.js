@@ -3,6 +3,7 @@ import { MEMORIES, LINKS } from './content.js';
 import { PALETTE } from './config.js';
 import { canvas2d, clamp, damp, drawGlow, rng } from './util.js';
 import { state, emit } from './state.js';
+import { tag } from './cite.js';
 
 export function initMemory(section) {
   const canvas = section.querySelector('#web');
@@ -34,6 +35,8 @@ export function initMemory(section) {
 
   const paragraph = (title, text, why) => {
     const p = document.createElement('p');
+    p.className = 'fiction';
+    p.append(tag('fiction'));
     if (why) {
       const em = document.createElement('em');
       em.textContent = `${why}…`;

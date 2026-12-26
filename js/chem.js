@@ -4,7 +4,7 @@ import { SYNAPSE_FACTS } from './data/facts.js';
 import { el, cites, tag, real } from './cite.js';
 import { sim, setChemistry, drawTrace } from './synapse.js';
 import { canvas2d } from './util.js';
-import { state, emit } from './state.js';
+import { state, emit, on } from './state.js';
 
 export function initChem(section) {
   const $ = (s) => section.querySelector(s);
@@ -39,6 +39,7 @@ export function initChem(section) {
         : 'Ta poenostavljeni model napetost riše le za glutamat, GABA in acetilholin.';
     emit('chem', c.id);
   }
+  on('chem-reset', () => choose(0));
   choose(0);
 
   const trace = canvas2d($('#chem-trace'), (view) => drawTrace(view, -40)); // a closer look around the resting voltage

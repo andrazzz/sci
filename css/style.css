@@ -110,7 +110,8 @@ dd { margin: 0; font-family: var(--display); font-weight: 300; font-size: 1.05re
 .chips button[aria-pressed="true"] { background: var(--c); color: #150733; font-weight: 600; box-shadow: 0 0 18px var(--c); }
 .memory .actions { margin: 14px 0; }
 .trail { max-height: 270px; overflow-y: auto; }
-.trail p { margin: 0 0 10px; padding-left: 16px; border-left: 2px solid var(--violet); animation: arrive 0.6s both; }
+.trail p { margin: 0 0 10px; animation: arrive 0.6s both; }
+.trail .tag { display: flex; }
 .trail strong { display: block; font-family: var(--display); font-weight: 400; font-size: 0.98rem; }
 .trail em { display: block; color: var(--cyan); font-size: 0.9rem; }
 @keyframes arrive { from { opacity: 0; filter: blur(6px); } }

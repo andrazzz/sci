@@ -179,7 +179,12 @@ export function initAtlas(section, { onSelect }) {
   function fill() {
     card.replaceChildren();
     card.classList.toggle('overview', selected < 0);
-    if (selected < 0) { card.style.removeProperty('--c'); card.append(...overview()); return; }
+    if (selected < 0) {
+      card.style.removeProperty('--c');
+      const shut = button('close overview-close', '×', () => { showNumbers(false); numbers.focus({ preventScroll: true }); }, 'Zapri številke');
+      card.append(shut, ...overview());
+      return;
+    }
     const s = STRUCTURES[selected];
     card.style.setProperty('--c', COLORS[selected]);
     const fire = button('ghost', 'Pošlji signal od tu', () => emit('fire-from', selected));
@@ -208,6 +213,7 @@ export function initAtlas(section, { onSelect }) {
     if (i === selected) return;
     selected = i;
     atlasState.selected = i;
+    showNumbers(false);
     story = -1;
     buttons.forEach((b, k) => b.setAttribute('aria-pressed', String(k === i)));
     if (i >= 0) {
@@ -232,6 +238,19 @@ export function initAtlas(section, { onSelect }) {
   }
   fill();
 
+  // On a small screen the numbers about the whole brain open on request.
+  const numbers = $('#numbers');
+  const showNumbers = (on) => {
+    card.classList.toggle('shown', on);
+    numbers.setAttribute('aria-expanded', String(on));
+  };
+  numbers.addEventListener('click', () => {
+    const on = !card.classList.contains('shown');
+    select(-1);
+    showNumbers(on);
+    if (on) card.querySelector('.close').focus({ preventScroll: true });
+  });
+
   // ---- Names on the brain ----
   const pins = STRUCTURES.map((s, i) => {
     const b = el('button', 'pin', el('i', null), el('span', null, s.name));
@@ -242,14 +261,14 @@ export function initAtlas(section, { onSelect }) {
     b.addEventListener('pointerenter', () => { atlasState.hover = i; });
     b.addEventListener('pointerleave', () => { atlasState.hover = -1; });
     labels.append(b);
-    return { b, x: 0, y: 0, w: 0, show: false, was: '' };
+    return { b, x: 0, y: 0, w: 0, left: -9, show: false, was: '' };
   });
   const names = CONNECTIONS.map((c, k) => {
     const span = el('span', 'cable-pin', c.name);
     span.style.setProperty('--c', CABLE[k]);
     span.hidden = true;
     labels.append(span);
-    return { span, x: 0, y: 0, w: 0, show: false, was: '' };
+    return { span, x: 0, y: 0, w: 0, left: -40, show: false, was: '' };
   });
   const order = [...pins, ...names];
   const byHeight = (a, b) => a.y - b.y;
@@ -294,9 +313,14 @@ export function initAtlas(section, { onSelect }) {
       if (node.hidden === p.show) node.hidden = !p.show;
       if (!p.show) continue;
       if (!p.w) p.w = node.offsetWidth;
-      for (let j = 0; j < i; j++) {
-        const q = order[j];
-        if (q.show && Math.abs(q.x - p.x) < (p.w + q.w) / 2 && p.y - q.y < 30) p.y = q.y + 30;
+      // A name hangs from its left edge. Moving down can run into another one, so look again.
+      for (let again = true; again;) {
+        again = false;
+        for (let j = 0; j < i; j++) {
+          const q = order[j];
+          const a = p.x + p.left, b = q.x + q.left;
+          if (q.show && b < a + p.w && a < b + q.w && Math.abs(p.y - q.y) < 30) { p.y = q.y + 30; again = true; }
+        }
       }
       const x = Math.round(p.x), y = Math.round(p.y);
       const at = `translate(${x}px, ${y}px)`;

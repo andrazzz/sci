@@ -1,7 +1,7 @@
 // Synapse simulation and its controls. Pure numbers: it also works without WebGL.
 import { SYNAPSE } from './config.js';
 import { SYN_GAP } from './brain-data.js';
-import { state, emit } from './state.js';
+import { state, emit, on } from './state.js';
 import { canvas2d, clamp, drawGlow } from './util.js';
 import { TRANSMITTERS } from './data/chem.js';
 
@@ -144,6 +144,16 @@ export function initSynapse(root) {
   for (const type of ['pointerup', 'pointercancel']) pad.addEventListener(type, () => { last = null; });
   setStrength(sim.strength);
 
+  // Another messenger, chosen further down, stays in the gap: say so here.
+  const note = root.querySelector('#syn-chem');
+  root.querySelector('#syn-reset').addEventListener('click', () => { emit('chem-reset'); slider.focus({ preventScroll: true }); });
+  on('chem', () => {
+    const c = sim.chem;
+    note.hidden = c === TRANSMITTERS[0];
+    note.firstChild.textContent = `V reži je ${c.name.toLowerCase()}: ${c.sign > 0 ? 'spodbuja, kot glutamat.'
+      : c.sign < 0 ? 'zavira, zato se prejemni nevron ne sproži.' : 'ta model zanj ne riše napetosti, zato se prejemni nevron ne sproži.'}`;
+  });
+
   let textClock = 0;
   const trace = canvas2d(root.querySelector('#trace'), ({ ctx, w, h }, dt) => {
     textClock += dt;
@@ -155,6 +165,7 @@ export function initSynapse(root) {
       out.fires.textContent = sim.fires;
       const firing = sim.peak >= SYNAPSE.threshold;
       const verdict = sim.chem.sign < 0 ? `${sim.chem.name} zavira: prejemni nevron molči.`
+        : sim.chem.sign === 0 ? `${sim.chem.name}: napetosti tu ne rišemo.`
         : firing ? 'Prag presežen: prejemni nevron se proži.' : 'Pod pragom: prejemni nevron molči.';
       // Words and colour change together, once the molecules have arrived.
       if (out.verdict.textContent !== verdict && sim.clock > 0.9) {

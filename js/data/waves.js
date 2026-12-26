@@ -24,9 +24,9 @@ export const STAGES = {
 // A schematic night of eight hours: [stage, minutes]. The order is not verified, the page says so.
 export const NIGHT = [
   ['W', 12], ['N1', 8], ['N2', 25], ['N3', 45], ['N2', 10], ['REM', 8],
-  ['N2', 35], ['N3', 35], ['N2', 14], ['REM', 18],
-  ['N2', 50], ['N3', 12], ['N2', 18], ['REM', 24],
-  ['N2', 54], ['REM', 32], ['N2', 30], ['REM', 40], ['W', 10],
+  ['N1', 6], ['N2', 35], ['N3', 35], ['N2', 14], ['REM', 16],
+  ['N1', 6], ['N2', 50], ['N3', 12], ['N2', 18], ['REM', 20],
+  ['N1', 6], ['N2', 47], ['REM', 27], ['N1', 6], ['N2', 30], ['REM', 34], ['W', 10],
 ];
 
 export const NIGHT_FACTS = [

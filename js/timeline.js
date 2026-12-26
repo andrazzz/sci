@@ -10,7 +10,7 @@ import { state, emit } from './state.js';
 
 const MAX = 12000;
 // Where on the side view of the brain a story happened: [x, y, radius].
-const MARKS = { 0: [-0.6, -0.15, 0.3], 1: [-0.55, 0.16, 0.17], 3: [-0.08, 0.3, 0.2] };
+const MARKS = { 0: [0.6, -0.15, 0.3], 1: [0.55, 0.16, 0.17], 3: [0.08, 0.3, 0.2] };
 
 const inBall = (rand) => {
   for (;;) {
@@ -22,7 +22,7 @@ const inBall = (rand) => {
 const SHAPES = {
   human(rand) {
     const [x, y, z] = surfacePoint(rand);
-    return [-z / 1.6, -(y + 0.06) / 1.5, x / 1.6];
+    return [z / 1.6, -(y + 0.06) / 1.5, -x / 1.6]; // the forehead to the right, as in the atlas
   },
   worm(rand, i) {
     const t = i / 302, head = t < 0.6 ? Math.floor(rand() * 2) : 1;
@@ -45,9 +45,9 @@ const SHAPES = {
   mouse(rand) {
     const [x, y, z] = inBall(rand);
     const part = rand();
-    if (part < 0.08) return [-0.85 + x * 0.16, y * 0.13 + 0.05, z * 0.13 + (rand() < 0.5 ? -0.16 : 0.16)];
-    if (part < 0.72) return [x * 0.6 - 0.18, y * 0.36, z * 0.52];
-    return [x * 0.25 + 0.62, y * 0.3 + 0.08, z * 0.55];
+    if (part < 0.08) return [0.85 + x * 0.16, y * 0.13 + 0.05, z * 0.13 + (rand() < 0.5 ? -0.16 : 0.16)];
+    if (part < 0.72) return [x * 0.6 + 0.18, y * 0.36, z * 0.52];
+    return [x * 0.25 - 0.62, y * 0.3 + 0.08, z * 0.55];
   },
 };
 
@@ -55,7 +55,7 @@ export function initTimeline(section) {
   const $ = (s) => section.querySelector(s);
   const years = $('#years'), card = $('#era'), count = $('#era-count');
   const from = new Float32Array(MAX * 3), now = new Float32Array(MAX * 3), shade = new Uint8Array(MAX);
-  let current = -1, points = 0, shown = 0, turn = 0, moving = true;
+  let current = -1, points = 0, shown = 0, turn = 0, moving = true, drawn = '';
 
   const buttons = TIMELINE.map((e, i) => {
     const b = el('button', e.fiction ? 'year fiction-year' : 'year', el('i', null), el('span', null, e.year));
@@ -107,6 +107,10 @@ export function initTimeline(section) {
     if (!state.reduced) turn += dt * 0.35;
     const a = Math.sin(turn) * 0.5, cos = Math.cos(a), sin = Math.sin(a);
     const n = Math.min(MAX, Math.round(shown));
+    // Without motion nothing changes until another year or another size: leave the picture be.
+    const still = `${current} ${ctx.canvas.width} ${ctx.canvas.height}`;
+    if (state.reduced && !moving && drawn === still) return;
+    drawn = still;
     ctx.clearRect(0, 0, w, h);
     ctx.globalCompositeOperation = 'lighter';
     if (moving) {

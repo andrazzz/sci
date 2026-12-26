@@ -1,6 +1,6 @@
 # Mreža 7 – potovanje po živem umu
 
-Znanstvenofantastična interaktivna stran z resničnim znanjem o možganih. Leta 2191 raziskovalci odprejo prvi celotni zemljevid živega uma, ti pa potuješ po njem: živi 3D možgani, pet območij uma, pogled v sinapso, mreža spominov, gojenje lastne nevronske mreže in možganski valovi z zvokom.
+Znanstvenofantastična interaktivna stran z resničnim znanjem o možganih. Leta 2191 raziskovalci odprejo prvi celotni zemljevid živega uma, ti pa potuješ po njem: živi 3D možgani, atlas 20 struktur in povezav, miselna potovanja, pogled v sinapso, mreža spominov, gojenje lastne nevronske mreže in možganski valovi z zvokom.
 
 ## Zagon
 
