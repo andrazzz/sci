@@ -72,7 +72,39 @@ export function initWaves(section) {
   describe();
 
   const brain = sideBrain();
-  let t = 0, hz = WAVES.alfa.hz, layout = null;
+  let t = 0, hz = WAVES.alfa.hz;
+  // Everything that depends only on the size of the picture is worked out once: the path of each
+  // line, its normals and how far the wave may swing there. The gradients change with the band too.
+  const lines = brain.outline.map(() => ({ x: new Float32Array(STEPS + 1), y: new Float32Array(STEPS + 1), nx: new Float32Array(STEPS + 1), ny: new Float32Array(STEPS + 1), swell: new Float32Array(STEPS + 1), fade: null }));
+  const u1 = Float32Array.from({ length: STEPS + 1 }, (_, s) => s / STEPS);
+  const wx = new Float32Array(STEPS + 1), wy = new Float32Array(STEPS + 1);
+  const layout = { centre: [0, 0], radius: 0, starts: brain.outline.map(() => [0, 0]), ends: brain.outline.map(() => [0, 0]) };
+  let sized = '', painted = '', drawn = false;
+
+  function shape(w, h, cx, cy, r) {
+    brain.outline.forEach((n, l) => {
+      const line = lines[l];
+      const f = l / (LINES - 1);
+      const x0 = cx + n.x * r, y0 = cy + n.y * r;
+      const x1 = x0 + Math.cos(n.angle) * r * 0.9, y1 = y0 + Math.sin(n.angle) * r * 0.7 + r * 0.25;
+      const x3 = w * 0.5 + (f - 0.5) * w * 1.7, y3 = h * (0.9 + 0.1 * Math.sin(f * Math.PI));
+      const x2 = x0 + (x3 - x0) * 0.45, y2 = cy + (y3 - cy) * 0.55;
+      const bx = (u) => { const v = 1 - u; return v * v * v * x0 + 3 * v * v * u * x1 + 3 * v * u * u * x2 + u * u * u * x3; };
+      const by = (u) => { const v = 1 - u; return v * v * v * y0 + 3 * v * v * u * y1 + 3 * v * u * u * y2 + u * u * u * y3; };
+      for (let s = 0; s <= STEPS; s++) {
+        const u = u1[s];
+        const dx = bx(Math.min(1, u + 0.02)) - bx(Math.max(0, u - 0.02)), dy = by(Math.min(1, u + 0.02)) - by(Math.max(0, u - 0.02));
+        const length = Math.hypot(dx, dy) || 1;
+        line.x[s] = bx(u); line.y[s] = by(u);
+        line.nx[s] = -dy / length; line.ny[s] = dx / length;
+        line.swell[s] = Math.pow(u, 1.5) * Math.min(h * 0.035, w * 0.035);
+      }
+      line.from = [x0, y0, x3, y3];
+      layout.starts[l][0] = x0; layout.starts[l][1] = y0;
+    });
+    layout.centre[0] = cx; layout.centre[1] = cy; layout.radius = r;
+  }
+
   const view = canvas2d(section.querySelector('#eeg'), ({ ctx, w, h }, dt) => {
     const mode = WAVES[state.mode];
     hz += (mode.hz - hz) * Math.min(1, dt * 3);
@@ -88,47 +120,44 @@ export function initWaves(section) {
     ctx.lineJoin = 'round';
     ctx.lineCap = 'round';
 
+    const size = `${w} ${h}`;
+    if (size !== sized) { sized = size; painted = ''; shape(w, h, cx, cy, r); }
+    if (painted !== state.mode) {
+      painted = state.mode;
+      lines.forEach((line, l) => {
+        const color = mode.colors[l % 2];
+        line.fade = ctx.createLinearGradient(...line.from);
+        line.fade.addColorStop(0, color);
+        line.fade.addColorStop(0.6, color + 'aa');
+        line.fade.addColorStop(1, color + '00');
+      });
+    }
+
     // Each line leaves the outline, swells as it comes nearer and fades into the landscape.
-    const end = [];
-    brain.outline.forEach((n, l) => {
-      const f = l / (LINES - 1);
-      const x0 = cx + n.x * r, y0 = cy + n.y * r;
-      const x1 = x0 + Math.cos(n.angle) * r * 0.9, y1 = y0 + Math.sin(n.angle) * r * 0.7 + r * 0.25;
-      const x3 = w * 0.5 + (f - 0.5) * w * 1.7, y3 = h * (0.9 + 0.1 * Math.sin(f * Math.PI));
-      const x2 = x0 + (x3 - x0) * 0.45, y2 = cy + (y3 - cy) * 0.55;
-      const curve = (u) => {
-        const v = 1 - u;
-        const x = v * v * v * x0 + 3 * v * v * u * x1 + 3 * v * u * u * x2 + u * u * u * x3;
-        const y = v * v * v * y0 + 3 * v * v * u * y1 + 3 * v * u * u * y2 + u * u * u * y3;
-        return [x, y];
-      };
-      // The wave runs outwards, across its line, and grows with the distance from the brain.
-      const point = (u) => {
-        const [x, y] = curve(u);
-        const [ax, ay] = curve(Math.min(1, u + 0.02)), [bx, by] = curve(Math.max(0, u - 0.02));
-        const length = Math.hypot(ax - bx, ay - by) || 1;
-        const swell = Math.pow(u, 1.5) * Math.min(h * 0.035, w * 0.035) * amp;
-        const wave = Math.sin(u * cycles * 6.283 - t * 5 + l * 0.42)
+    // The wave runs outwards, across its line, and grows with the distance from the brain.
+    for (let l = 0; l < LINES; l++) {
+      const line = lines[l];
+      for (let s = 0; s <= STEPS; s++) {
+        const u = u1[s];
+        const swing = (Math.sin(u * cycles * 6.283 - t * 5 + l * 0.42)
           + 0.4 * Math.sin(u * cycles * 13.1 - t * 8 + l * 1.3)
-          + (fast ? 0.45 * Math.sin(u * cycles * 29 - t * 13 + l * 3) : 0);
-        return [x - (ay - by) / length * wave * swell, y + (ax - bx) / length * wave * swell];
-      };
-      const color = mode.colors[l % 2];
-      const fade = ctx.createLinearGradient(x0, y0, x3, y3);
-      fade.addColorStop(0, color);
-      fade.addColorStop(0.6, color + 'aa');
-      fade.addColorStop(1, color + '00');
-      ctx.strokeStyle = fade;
+          + (fast ? 0.45 * Math.sin(u * cycles * 29 - t * 13 + l * 3) : 0)) * line.swell[s] * amp;
+        wx[s] = line.x[s] + line.nx[s] * swing;
+        wy[s] = line.y[s] + line.ny[s] * swing;
+      }
+      ctx.strokeStyle = line.fade;
       ctx.beginPath();
-      for (let s = 0; s <= STEPS; s++) ctx[s ? 'lineTo' : 'moveTo'](...point(s / STEPS));
+      ctx.moveTo(wx[0], wy[0]);
+      for (let s = 1; s <= STEPS; s++) ctx.lineTo(wx[s], wy[s]);
       ctx.globalAlpha = 0.13; ctx.lineWidth = 7; ctx.stroke();
       ctx.globalAlpha = 0.85; ctx.lineWidth = 1.3; ctx.stroke();
       const u = (t * 0.16 + l * 0.137) % 1;
+      const at = Math.round(u * STEPS);
       ctx.globalAlpha = 1 - u * 0.7;
-      drawGlow(ctx, color, ...point(u), 7 + u * 14);
-      end.push(point(0.999));
-    });
-    layout = { centre: [cx, cy], radius: r, starts: brain.outline.map((n) => [cx + n.x * r, cy + n.y * r]), ends: end };
+      drawGlow(ctx, mode.colors[l % 2], wx[at], wy[at], 7 + u * 14);
+      layout.ends[l][0] = wx[STEPS]; layout.ends[l][1] = wy[STEPS];
+    }
+    drawn = true;
 
     // The brain the lines come from, breathing with the same rhythm.
     ctx.strokeStyle = mode.colors[0];
@@ -149,5 +178,5 @@ export function initWaves(section) {
     ctx.globalAlpha = 1;
     ctx.globalCompositeOperation = 'source-over';
   });
-  return { frame: view.frame, get layout() { return layout; } };
+  return { frame: view.frame, get layout() { return drawn ? layout : null; } };
 }
