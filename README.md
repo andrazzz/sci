@@ -1,0 +1,73 @@
+# Mreža 7 – potovanje po živem umu
+
+Znanstvenofantastična interaktivna stran z resničnim znanjem o možganih. Leta 2191 raziskovalci odprejo prvi celotni zemljevid živega uma, ti pa potuješ po njem: živi 3D možgani, atlas 20 struktur in povezav, miselna potovanja, pogled v sinapso, mreža spominov, gojenje lastne nevronske mreže in možganski valovi z zvokom.
+
+## Zagon
+
+Gradnje ni. Stran potrebuje le statični strežnik:
+
+```sh
+python3 -m http.server 8000
+```
+
+Nato odpri <http://localhost:8000>. Vse knjižnice in pisave so v mapi `vendor/`, stran ne kliče nobenega zunanjega naslova.
+
+Na počasnih napravah se kakovost sama zniža in po potrebi spet zviša; parameter `?q=high` to izklopi.
+
+Anatomski podatki imajo x od leve (−) proti desni (+), y navzgor in z naprej. V 3D prizor jih na enem mestu (`toScene` v `js/anatomy.js`) pretvori z obratom osi x, da je leva stran modela res leva.
+
+Signali tečejo po povezavi samo v eno smer, tako kot pri kemičnih sinapsah.
+
+Poti vida, dotika, giba in malih možganov se križajo tam kot v telesu. Ko takšno povezavo vklopiš, se pogled obrne tako, da je križišče vidno, in ga poimenuje.
+
+## Vsebina in viri
+
+Stran ima atlas, potovanja misli, prenašalce, možganske valove in noč, mite, zgodovino zemljevida in seznam 90 virov. Besedila z oznako »Resnično« (ravna črta) imajo vir, besedila z oznako »Zgodba 2191« (črtkan okvir) so izmišljena. Ocene so posebej označene. Stran je izobraževalna in ni zdravniški nasvet.
+
+Brez WebGL se atlas in potovanja berejo kot besedilo.
+
+## Upravljanje
+
+- Povleci po možganih, da jih zavrtiš. Klik na nevron sproži signal.
+- Ko se z miško sprehodiš čez možgane, se od kazalca do nevronov spletejo žive niti.
+- Kolesce približa samo v načinu »Raziskuj od blizu«. Puščice vrtijo, `+` in `−` približata, `Esc` zapre.
+- Vse deluje tudi s tipkovnico. Zvok je privzeto izklopljen.
+
+## Zgradba
+
+| Pot | Vsebina |
+| --- | --- |
+| `index.html`, `css/` | ogrodje strani in videz |
+| `js/main.js` | povezave med moduli in glavna zanka |
+| `js/scene.js` | 3D prizor, kamera, sij, zaključek |
+| `js/quality.js` | samodejno nižanje in vračanje kakovosti |
+| `js/brain.js`, `js/brain-data.js`, `js/shaders.js` | možgani: oblika, graf nevronov, senčilniki |
+| `js/atlas.js`, `js/atlas3d.js`, `js/anatomy.js` | atlas 20 struktur in 15 povezav |
+| `js/journeys.js` | pet miselnih potovanj z uro v milisekundah |
+| `js/chem.js` | sedem živčnih prenašalcev v sinapsi |
+| `js/night.js` | noč in hipnogram |
+| `js/myths.js`, `js/myth-web.js` | miti, delci in nevronske niti za njimi |
+| `js/timeline.js` | časovnica zemljevidov |
+| `js/cite.js`, `js/data/` | oznake virov in vsebina (ločena od kode) |
+| `js/cursor-web.js` | niti okrog kazalca in kolobarji ob kliku |
+| `js/synapse.js`, `js/synapse-visuals.js` | simulacija in prikaz sinapse |
+| `js/memory-web.js` | mreža spominov |
+| `js/grow.js` | gojenje mreže |
+| `js/waves.js`, `js/audio.js` | možganski valovi in zvok |
+| `js/config.js`, `js/content.js` | nastavitve in slovenska vsebina |
+| `js/state.js`, `js/util.js` | skupno stanje in pomožne funkcije |
+| `vendor/` | Three.js 0.180.0 (MIT) ter pisavi Unbounded in Figtree (OFL) |
+
+## Preizkusi
+
+```sh
+npm install
+npx playwright install chromium
+npm test
+```
+
+Preizkusi zaženejo Chromium s programskim WebGL, preverijo interakcije in popravljene napake ter shranijo posnetke zaslona v `screenshots/`. Neodvisne skupine iz `tests/` tečejo vzporedno (privzeto največ tri, na osemjedrnem računalniku dve; `TEST_WORKERS=1` jih zažene zaporedno). `npm test -- --no-shots` preskoči posnetke, `--shots-only` naredi samo te, `--grep=input` zažene samo eno skupino ali test. Programsko risanje ne pove nič o hitrosti na pravi grafični kartici.
+
+Na strežniku brez sistemskih pisav se Chromium občasno sesuje že ob zagonu ali odpiranju strani. Samo takrat preizkus stran odpre še enkrat (največ dvakrat) in to izpiše z `RETRY`; že začetega preizkusa ne ponovi nikoli.
+
+Če Chromiumu manjkajo sistemske knjižnice (npr. `libatk-1.0.so.0`), mu jih pokaži z `LD_LIBRARY_PATH`.
