@@ -4,7 +4,7 @@ import { STRUCTURES } from './data/atlas.js';
 import { CONNECTIONS } from './data/connections.js';
 import { BRAIN_NUMBERS, CARD_NUMBERS, SPEED } from './data/facts.js';
 import { REGIONS, STORY_PLACES, STORY_SOURCES } from './content.js';
-import { COLORS, INDEX } from './anatomy.js';
+import { COLORS, CROSSINGS, INDEX, routePoints } from './anatomy.js';
 import { el, cites, tag, real, fiction, figure } from './cite.js';
 import { atlasState, state, emit } from './state.js';
 
@@ -90,11 +90,21 @@ export function initAtlas(section, { onSelect }) {
     input.type = 'checkbox';
     input.setAttribute('role', 'switch');
     input.id = `cable-${c.n}`;
-    input.addEventListener('change', () => setCable(k, input.checked));
+    // Switching one on by hand picks it; pointing at its row or moving the keyboard there shows it alone.
+    input.addEventListener('change', () => { setCable(k, input.checked); atlasState.cablePick = input.checked ? k : -1;
+      // A path that changes sides is turned so that the crossing shows.
+      if (input.checked && CROSSINGS[CONNECTIONS[k].n]) emit('look', CROSSINGS[CONNECTIONS[k].n].look);
+    });
     const label = el('label', null, input, el('span', 'wire'), el('span', 'cable-name', c.name));
     label.htmlFor = input.id;
     const li = el('li', null, label, el('p', null, `${c.path}: ${c.what}. `, cites(c.s)));
     li.style.setProperty('--c', CABLE[k]);
+    const point = (on) => { atlasState.cableFocus = on && atlasState.cables[k] ? k : -1; };
+    li.addEventListener('pointerenter', () => point(true));
+    li.addEventListener('pointerleave', () => point(false));
+    li.addEventListener('focusin', () => point(true));
+    li.addEventListener('focusout', () => point(false));
+    input.addEventListener('change', () => point(input.checked));
     connections.append(li);
     return input;
   });
@@ -105,8 +115,8 @@ export function initAtlas(section, { onSelect }) {
     // Cables run through the depths.
     if (on && atlasState.peel < 0.55) setDepth(70);
   };
-  $('#cables-all').addEventListener('click', () => CONNECTIONS.forEach((_, k) => setCable(k, true)));
-  $('#cables-none').addEventListener('click', () => CONNECTIONS.forEach((_, k) => setCable(k, false)));
+  $('#cables-all').addEventListener('click', () => { atlasState.cablePick = atlasState.cableFocus = -1; CONNECTIONS.forEach((_, k) => setCable(k, true)); });
+  $('#cables-none').addEventListener('click', () => { atlasState.cablePick = atlasState.cableFocus = -1; CONNECTIONS.forEach((_, k) => setCable(k, false)); });
 
   // ---- The card ----
   const overview = () => [
@@ -270,7 +280,14 @@ export function initAtlas(section, { onSelect }) {
     labels.append(span);
     return { span, x: 0, y: 0, w: 0, left: -40, show: false, was: '' };
   });
-  const order = [...pins, ...names];
+  // Over a chosen path that changes sides: where it crosses, and which half of the head is which.
+  const signs = ['', 'leva stran', 'desna stran'].map((text) => {
+    const span = el('span', 'cross-pin', text);
+    span.hidden = true;
+    labels.append(span);
+    return { span, x: 0, y: 0, w: 0, left: -40, show: false, was: '' };
+  });
+  const order = [...pins, ...names, ...signs];
   const byHeight = (a, b) => a.y - b.y;
   const point = {};
   let widthOf = 0;
@@ -281,9 +298,13 @@ export function initAtlas(section, { onSelect }) {
     if (box.bottom < 0 || box.top > window.innerHeight) return;
     const narrow = window.innerWidth <= 860;
     if (widthOf !== window.innerWidth) { widthOf = window.innerWidth; for (const p of order) p.w = 0; }
+    const picked = selected < 0 && atlasState.cables[atlasState.cablePick] ? CONNECTIONS[atlasState.cablePick] : null;
+    const crossing = picked && CROSSINGS[picked.n];
     for (let i = 0; i < pins.length; i++) {
       const s = STRUCTURES[i], pin = pins[i];
       let show = s.deep ? atlasState.peel > 0.3 : atlasState.peel < 0.45;
+      // With one path picked, only its places are named.
+      if (picked) show = picked.ids.includes(s.id);
       if (narrow) show = false;
       if (selected >= 0) show = i === selected || atlas.levels[i] > 0.55;
       pin.show = show;
@@ -299,11 +320,20 @@ export function initAtlas(section, { onSelect }) {
     for (let k = 0; k < names.length; k++) {
       const name = names[k];
       // With many cables on, their names would bury the picture: the list has them.
-      name.show = !narrow && switched <= 5 && atlasState.cables[k] === 1 && atlas.cableLevel(k) > 0.5;
+      name.show = !narrow && (switched <= 5 || atlas.cableDim(k) > 0.6) && atlasState.cables[k] === 1 && atlas.cableLevel(k) > 0.5;
       if (!name.show) continue;
       const m = atlas.middles[k];
       project(m.x, m.y, m.z, point);
       name.x = point.x - box.left; name.y = point.y - box.top;
+    }
+    for (let k = 0; k < signs.length; k++) {
+      const sign = signs[k];
+      sign.show = !!crossing;
+      if (!crossing) continue;
+      if (!k && sign.span.textContent !== crossing.text) { sign.span.textContent = crossing.text; sign.w = 0; }
+      const [x, y, z] = k ? [k === 1 ? -1.05 : 1.05, crossing.look[1] > 1 ? 0.2 : 0.95, 0] : routePoints([crossing.at])[0];
+      project(x, y, z, point);
+      sign.x = point.x - box.left; sign.y = point.y - box.top;
     }
     // Names never sit on top of one another: each moves down past those above it.
     order.sort(byHeight);
@@ -319,7 +349,7 @@ export function initAtlas(section, { onSelect }) {
         for (let j = 0; j < i; j++) {
           const q = order[j];
           const a = p.x + p.left, b = q.x + q.left;
-          if (q.show && b < a + p.w && a < b + q.w && Math.abs(p.y - q.y) < 30) { p.y = q.y + 30; again = true; }
+          if (q.show && b < a + p.w && a < b + q.w && Math.abs(p.y - q.y) < 29.5) { p.y = q.y + 30; again = true; }
         }
       }
       const x = Math.round(p.x), y = Math.round(p.y);

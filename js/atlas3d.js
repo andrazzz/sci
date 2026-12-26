@@ -3,7 +3,7 @@
 import * as THREE from 'three';
 import { STRUCTURES } from './data/atlas.js';
 import { CONNECTIONS } from './data/connections.js';
-import { ANCHORS, COLORS, INDEX, buildStructures, routePoints } from './anatomy.js';
+import { ANCHORS, COLORS, INDEX, buildStructures, cablePath } from './anatomy.js';
 import { dotFragment } from './shaders.js';
 import { atlasState, state } from './state.js';
 import { clamp, damp, rng } from './util.js';
@@ -43,7 +43,8 @@ varying vec2 vUv;
 void main() { vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }
 `;
 const cableFragment = /* glsl */`
-uniform float uOn, uTime, uLen, uBoth, uCore, uCalm;
+uniform float uOn, uTime, uLen, uBoth, uCore, uCalm, uDim;
+uniform vec2 uFree;          // the stretch of the screen (device pixels) not covered by the panels
 uniform vec3 uColor;
 varying vec2 vUv;
 float pulse(float x) { float f = fract(x); return smoothstep(0.0, 0.62, f) * step(f, 0.7) * (f * f * 2.0); }
@@ -55,7 +56,8 @@ void main() {
   float grow = smoothstep(vUv.x - 0.08, vUv.x, uOn * 1.1);
   vec3 col = uColor + p * 0.55;
   float a = uCore > 0.5 ? 0.42 + p * 0.75 : 0.055 + p * 0.16;
-  gl_FragColor = vec4(col, a * grow * min(1.0, uOn * 1.5));
+  float clear = smoothstep(uFree.x - 30.0, uFree.x + 20.0, gl_FragCoord.x) * (1.0 - smoothstep(uFree.y - 20.0, uFree.y + 10.0, gl_FragCoord.x));
+  gl_FragColor = vec4(col, a * grow * min(1.0, uOn * 1.5) * uDim * clear);
 }
 `;
 
@@ -87,29 +89,24 @@ export function createAtlas(uPx) {
   group.add(points);
 
   // Cables
+  const uFree = { value: new THREE.Vector2(-1e5, 1e5) };
   const cables = CONNECTIONS.map((connection, k) => {
     const own = {
       uOn: { value: 0 }, uTime: uniforms.uTime, uCalm: uniforms.uCalm, uBoth: { value: connection.both ? 1 : 0 },
-      uColor: { value: new THREE.Color(CABLE_COLORS[k]) }, uLen: { value: 1 },
+      uColor: { value: new THREE.Color(CABLE_COLORS[k]) }, uLen: { value: 1 }, uDim: { value: 1 }, uFree,
     };
     const meshes = [];
     let middle = null;
     connection.routes.forEach((route, r) => {
-      const stops = routePoints(route).map((p) => new THREE.Vector3(...p));
-      // Lift each straight stretch a little, so cables arc like tracts and do not run through one another.
-      const bent = [stops[0]];
-      for (let i = 1; i < stops.length; i++) {
-        const a = stops[i - 1], b = stops[i];
-        const mid = a.clone().lerp(b, 0.5);
-        mid.y += a.distanceTo(b) * (0.14 + (k % 3) * 0.05) * (r % 2 ? 1.5 : 1);
-        mid.x *= 1.08;
-        bent.push(mid, b);
-      }
-      const curve = new THREE.CatmullRomCurve3(bent, false, 'catmullrom', 0.5);
+      // Cables arc like tracts, each to its own height. The visual path stays low: it has to cross in its place.
+      const bow = connection.n === 4 ? 0 : 0.03 + (k % 4) * 0.022;
+      // Routes of one cable run side by side, so that where they share a stretch both are seen.
+      const aside = (r - (connection.routes.length - 1) / 2) * 0.03;
+      const curve = new THREE.CatmullRomCurve3(cablePath(route, bow, connection.n === 4 ? 70 : 220).map(([x, y, z]) => new THREE.Vector3(x, y + aside, z)));
       const length = curve.getLength();
       if (!middle) middle = curve.getPointAt(0.5);
       for (const [radius, core] of [[0.008, 1], [0.034, 0]]) {
-        const mesh = new THREE.Mesh(new THREE.TubeGeometry(curve, 64, radius, 6, false), new THREE.ShaderMaterial({
+        const mesh = new THREE.Mesh(new THREE.TubeGeometry(curve, 96, radius, 6, false), new THREE.ShaderMaterial({
           uniforms: { ...own, uLen: { value: length }, uCore: { value: core } }, vertexShader: cableVertex, fragmentShader: cableFragment, ...glowing,
         }));
         mesh.frustumCulled = false;
@@ -118,7 +115,7 @@ export function createAtlas(uPx) {
         group.add(mesh);
       }
     });
-    return { meshes, on: own.uOn, middle };
+    return { meshes, on: own.uOn, dim: own.uDim, middle };
   });
 
   // Comets of a thought journey: a bright head and its trail.
@@ -191,7 +188,7 @@ export function createAtlas(uPx) {
   const wanted = new Float32Array(N);
 
   /** atlas and journey: how much each of the two scenes is in view (0..1). */
-  function update(dt, atlas, journey) {
+  function update(dt, atlas, journey, free) {
     const all = Math.min(1, atlas + journey);
     group.visible = all > 0.01;
     if (!group.visible) return;
@@ -218,10 +215,18 @@ export function createAtlas(uPx) {
       }
     }
     for (let s = 0; s < N; s++) levels[s] = damp(levels[s], wanted[s], rate, dt);
+    uFree.value.set(free ? free[0] : -1e5, free ? free[1] : 1e5);
+    // With several cables switched on, the one pointed at (or chosen) stands out and the rest step back.
+    let switched = 0;
+    for (let k = 0; k < cables.length; k++) switched += atlasState.cables[k];
+    const focus = atlasState.cableFocus >= 0 ? atlasState.cableFocus : atlasState.cablePick;
     for (let k = 0; k < cables.length; k++) {
       const on = !inJourney && (atlasState.cables[k] || (selected >= 0 && linked[k].includes(selected))) ? 1 : 0;
       const cable = cables[k];
       cable.on.value = damp(cable.on.value, on, state.reduced ? 1000 : 3.5, dt);
+      const chosen = focus >= 0 && atlasState.cables[focus] ? k === focus : selected >= 0 && linked[k].includes(selected);
+      const lit = chosen || (switched < 3 && atlasState.cableFocus < 0) ? 1 : atlasState.cableFocus >= 0 || focus >= 0 && atlasState.cables[focus] ? 0.08 : 0.4;
+      cable.dim.value = damp(cable.dim.value, lit, state.reduced ? 1000 : 8, dt);
       const show = cable.on.value > 0.01;
       for (let m = 0; m < cable.meshes.length; m++) cable.meshes[m].visible = show;
     }
@@ -237,5 +242,5 @@ export function createAtlas(uPx) {
     return Array.from({ length: 40 }, (_, i) => Array.from(c.points.subarray((Math.floor(i * n / 40) + (i % 2)) * 3 % c.points.length, (Math.floor(i * n / 40) + (i % 2)) * 3 % c.points.length + 3)));
   });
 
-  return { group, update, samples, anchors: ANCHORS, middles: cables.map((c) => c.middle), levels, cableLevel: (k) => cables[k].on.value };
+  return { group, update, samples, anchors: ANCHORS, middles: cables.map((c) => c.middle), levels, cableLevel: (k) => cables[k].on.value, cableDim: (k) => cables[k].dim.value };
 }

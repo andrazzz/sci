@@ -22,7 +22,7 @@ const forceHigh = new URLSearchParams(location.search).get('q') === 'high';
 
 export const view = {
   yaw: CAMERA.home.yaw, pitch: CAMERA.home.pitch, dist: CAMERA.home.dist, target: [0, 0, 0],
-  region: -1, focus: -1, synapseProgress: 0, chem: false, lastInput: -10,
+  region: -1, focus: -1, synapseProgress: 0, chem: false, free: null, lastInput: -10,
 };
 // What the camera is really doing right now.
 export const pose = { yaw: CAMERA.home.yaw - 1.4, pitch: 0.5, dist: 9, x: 0, y: 0, z: 0, shiftX: 0, shiftY: 0 };
@@ -42,6 +42,13 @@ export function focusStructure(i) {
   view.pitch = clamp(Math.atan2(c[1] - 0.1, 1.2) * 0.9, -0.5, 0.9);
   view.dist = STRUCTURES[i].deep ? 4.5 : 4.9;
   view.target = [c[0] * 0.35, c[1] * 0.4, c[2] * 0.35];
+  view.lastInput = performance.now() / 1000;
+}
+
+/** Turn to a given side, the short way round. The visitor can turn on from there. */
+export function lookFrom([yaw, pitch]) {
+  view.yaw = yaw + Math.PI * 2 * Math.round((view.yaw - yaw) / (Math.PI * 2));
+  view.pitch = pitch;
   view.lastInput = performance.now() / 1000;
 }
 
@@ -168,7 +175,10 @@ export function createScene(canvas) {
     u.uBrain.value = clamp((weights.brain + inAtlas + weights.end - 0.35) / 0.65, 0, 1);
     u.uAtlas.value = inAtlas;
     u.uPeel.value = damp(u.uPeel.value, weights.atlas > weights.journey ? atlasState.peel : 0.3, rate(4), dt);
-    atlas.update(dt, weights.atlas, weights.journey);
+    const pr = renderer.getPixelRatio();
+    atlas.update(dt, weights.atlas, weights.journey, view.free && [view.free[0] * pr, view.free[1] * pr]);
+    let wired = 0;
+    for (let k = 0; k < atlasState.cables.length; k++) wired += atlasState.cables[k];
     // The ending: a wave wakes the whole brain, then most of its light leaves for the stars.
     u.uEnd.value = weights.end;
     if (state.section !== 'end') { if (weights.end < 0.05) wake = -1; } else wake = wake < 0 ? 0 : wake + dt;
@@ -202,7 +212,7 @@ export function createScene(canvas) {
     const [tx, ty, tz] = view.target;
     aim(weights.brain, view.yaw, view.pitch, view.dist * fit * 0.99, 0, 0, 0, portrait ? 0 : 0.215, portrait ? -0.14 : 0);
     // The atlas sits between its two panels; on a phone above the lower one.
-    aim(weights.atlas, view.yaw, view.pitch, view.dist * fit * (portrait ? 0.97 : 1.08) * (1 - 0.24 * u.uPeel.value), tx, ty, tz, 0, portrait ? (view.focus >= 0 ? -0.22 : -0.13) : 0);
+    aim(weights.atlas, view.yaw, view.pitch, view.dist * fit * (portrait ? 0.97 : 1.08) * (1 - 0.24 * u.uPeel.value) * (wired > 2 ? (portrait ? 1.15 : 1.34) : portrait && wired ? 1.25 : 1), tx, ty, tz, 0, portrait ? (view.focus >= 0 ? -0.22 : -0.13) : 0);
     const sway = state.reduced ? 0 : Math.sin(state.time * 0.12) * 0.16;
     const journeyYaw = lockedYaw - 1.42 + sway;
     aim(weights.journey, journeyYaw, 0.08, portrait ? 11 : 6.6, 0, -0.14, 0.12, portrait ? 0 : 0.17, portrait ? -0.24 : 0.02);

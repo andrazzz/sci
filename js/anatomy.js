@@ -16,12 +16,12 @@ export const COLORS = [
 export const OUTSIDE = {
   mreznica: { name: 'mrežnica', at: [-0.34, -0.02, 1.86] },
   // The two halves of the left retina: the one by the nose and the one by the temple.
-  nosna: { name: 'mrežnica ob nosu', at: [-0.27, -0.02, 1.88] },
-  sencna: { name: 'mrežnica ob sencu', at: [-0.46, -0.02, 1.83] },
+  nosna: { name: 'mrežnica ob nosu', at: [-0.36, -0.02, 1.86] },
+  sencna: { name: 'mrežnica ob sencu', at: [-0.7, -0.02, 1.76] },
   uho: { name: 'uho', at: [-1.48, -0.24, -0.05] },
   nos: { name: 'nos', at: [-0.05, -0.55, 1.78] },
   koza: { name: 'koža', at: [-1.5, 0.62, 0.3] },
-  hrbtenjaca: { name: 'hrbtenjača', at: [-0.22, -1.78, -0.62] },
+  hrbtenjaca: { name: 'hrbtenjača', at: [-0.34, -1.78, -0.62] },
   roka: { name: 'roka', at: [-1.05, -1.62, -0.05] },
   veke: { name: 'veke', at: [-0.5, -0.62, 1.82] },
   vrat: { name: 'vrat', at: [0.55, -1.62, 0.15] },
@@ -31,9 +31,12 @@ export const OUTSIDE = {
 // Written for the right side (x > 0); routePoints mirrors them to the left unless they end with "*".
 // hiazma: the optic chiasm, on the midline in front of the hypothalamus and before the thalamus.
 // trakt: its outer edge, where the fibres that stay on their side pass.
+// koleno: the lateral geniculate body, the part of the thalamus for sight.
+// kriz: in the midbrain, where the way out of the cerebellum changes sides.
 // kraka, medula: the front of the brain stem, and low in the medulla where the motor path crosses.
 const BENDS = { fornix: [0.12, 0.5, -0.2], stria: [0.3, 0.36, -0.12], uncus: [0.78, -0.3, 0.46],
-  hiazma: [0, -0.15, 0.56], trakt: [0.17, -0.15, 0.56], kraka: [0.15, -0.4, -0.2], medula: [0, -1.12, -0.5] };
+  hiazma: [0, -0.15, 0.62], trakt: [0.26, -0.15, 0.62], koleno: [0.42, 0.04, -0.08], kriz: [0, -0.22, -0.34],
+  kraka: [0.24, -0.4, -0.2], medula: [0, -1.12, -0.5] };
 
 // Which surface points belong to which lobe or strip: u left-right, v down-up, w back-front.
 const AREAS = {
@@ -137,6 +140,34 @@ export function routePoints(route) {
     return [right ? Math.abs(x) : x, p[1], p[2]];
   });
 }
+
+/** A cable as SAMPLES points of a smooth line through its stops, lifted into a gentle bow. */
+const SAMPLES = 97;
+export function cablePath(route, bow = 0, rounding = 220) {
+  const stops = routePoints(route);
+  const lengths = stops.slice(1).map((p, i) => Math.hypot(p[0] - stops[i][0], p[1] - stops[i][1], p[2] - stops[i][2]));
+  const total = lengths.reduce((a, b) => a + b, 0);
+  // Even steps along the straight stretches, then the corners are rounded off; the ends stay.
+  let points = Array.from({ length: SAMPLES }, (_, s) => {
+    let along = s / (SAMPLES - 1) * total, i = 0;
+    while (i < lengths.length - 1 && along > lengths[i]) along -= lengths[i++];
+    const u = lengths[i] ? Math.min(1, along / lengths[i]) : 0;
+    return [0, 1, 2].map((k) => stops[i][k] + (stops[i + 1][k] - stops[i][k]) * u);
+  });
+  for (let pass = 0; pass < rounding; pass++) {
+    points = points.map((p, i) => (i === 0 || i === SAMPLES - 1 ? p : p.map((v, k) => v / 2 + (points[i - 1][k] + points[i + 1][k]) / 4)));
+  }
+  return points.map((p, i) => [p[0], p[1] + Math.sin(i / (SAMPLES - 1) * Math.PI) * bow * total, p[2]]);
+}
+
+/** The paths that change sides: where to say so, and from where it shows (yaw, pitch of the view). */
+const ABOVE = [-Math.PI / 2, 1.2], FRONT = [0, 0.08];
+export const CROSSINGS = {
+  4: { at: '~hiazma', text: 'križišče vidnih živcev', look: ABOVE },
+  5: { at: '~medula', text: 'križanje v podaljšani hrbtenjači', look: FRONT },
+  6: { at: 'deblo', text: 'križanje v deblu', look: FRONT },
+  8: { at: '~kriz', text: 'križanje v srednjih možganih', look: ABOVE },
+};
 
 /** Position of a place named in a journey. */
 // "*" again means the right side.

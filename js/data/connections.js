@@ -89,25 +89,25 @@ export const CONNECTIONS = [
    [
     "@nosna",
     "~hiazma",
-    "talamus*",
+    "~koleno*",
     "vidna*"
    ],
    [
     "@sencna",
     "~trakt",
-    "talamus",
+    "~koleno",
     "vidna"
    ],
    [
     "@nosna*",
     "~hiazma",
-    "talamus",
+    "~koleno",
     "vidna"
    ],
    [
     "@sencna*",
     "~trakt*",
-    "talamus*",
+    "~koleno*",
     "vidna*"
    ]
   ],
@@ -197,11 +197,13 @@ export const CONNECTIONS = [
   "routes": [
    [
     "mali*",
+    "~kriz",
     "talamus",
     "motoricna"
    ],
    [
     "mali",
+    "~kriz",
     "talamus*",
     "motoricna*"
    ]

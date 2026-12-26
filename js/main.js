@@ -80,6 +80,7 @@ const timeline = initTimeline($('#map'));
 // One of the five stories lights its old region of the living network, with its own motion.
 on('story', (i) => { if (three) three.view.region = i; });
 on('fire-from', (i) => fireFrom(i));
+on('look', (side) => three?.lookFrom(side));
 const memory = initMemory($('#memory'));
 const grow = initGrow($('#grow'));
 const waves = initWaves($('#waves'));
@@ -261,6 +262,8 @@ function readScroll() {
   if (active !== hero && active !== atlasSection) setHover(-1);
   if (active !== hero && active !== atlasSection) threads.leave();
   const syn = $('#synapse').getBoundingClientRect();
+  // Cables are not drawn under the atlas panels (on a wide screen they stand left and right).
+  if (three) three.view.free = state.section === 'atlas' && window.innerWidth > 860 ? [$('.atlas-panel').getBoundingClientRect().right, $('#card').hidden ? window.innerWidth : $('#card').getBoundingClientRect().left] : null;
   if (three) three.view.chem = $('#chem').getBoundingClientRect().top < window.innerHeight * 0.5;
   if (three) three.view.synapseProgress = clamp(-syn.top / Math.max(1, syn.height - window.innerHeight), 0, 1);
 }

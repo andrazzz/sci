@@ -10,7 +10,7 @@ import { TRANSMITTERS } from '../js/data/chem.js';
 import { MYTHS } from '../js/data/myths.js';
 import { TIMELINE } from '../js/data/timeline.js';
 import { SOURCES } from '../js/data/sources.js';
-import { INDEX, OUTSIDE, buildStructures, placeAt, routePoints } from '../js/anatomy.js';
+import { INDEX, OUTSIDE, buildStructures, placeAt, routePoints, structureOf } from '../js/anatomy.js';
 
 export async function unit({ test }) {
   await test('content: 20 structures, 15 connections, 5 journeys, 7 messengers, 7 myths, 90 sources', async () => {
@@ -23,7 +23,7 @@ export async function unit({ test }) {
   await test('anatomy: every structure, route and journey place exists; amygdala moved inward', async () => {
     for (const s of buildStructures()) assert.ok(s.points.length > 300 && s.points.every(Number.isFinite));
     for (const c of CONNECTIONS) for (const route of c.routes) assert.ok(routePoints(route).every((p) => p.every(Number.isFinite)), c.name);
-    for (const j of JOURNEYS) for (const step of j.steps) for (const id of step.at) assert.ok(id[0] === '@' ? OUTSIDE[id.slice(1)] : id in INDEX, id), assert.ok(placeAt(id));
+    for (const j of JOURNEYS) for (const step of j.steps) for (const id of step.at) assert.ok(id[0] === '@' ? OUTSIDE[id.slice(1).replace('*', '')] : structureOf(id) >= 0, id), assert.ok(placeAt(id));
     assert.equal(Math.abs(STRUCTURES[INDEX.amigdala].at[0]), 0.4);
   });
 

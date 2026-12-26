@@ -22,6 +22,6 @@ export const emit = (name, data) => (listeners[name] || []).forEach((fn) => fn(d
 // so everything also works (as text) when there is no 3D scene.
 export const atlasState = {
   selected: -1, hover: -1, peel: 0,
-  cables: new Uint8Array(15),                               // connections switched on by hand
+  cableFocus: -1, cablePick: -1, cables: new Uint8Array(15),                               // connections switched on by hand
   journey: { colour: '#ffd84d', from: [], to: [], legs: [], k: 1, visited: new Uint8Array(20), now: [] },
 };

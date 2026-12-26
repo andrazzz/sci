@@ -105,6 +105,7 @@ input:focus-visible + .wire { outline: 3px solid var(--yellow); outline-offset: 
 .pin i { width: 9px; height: 9px; border-radius: 50%; background: var(--c); box-shadow: 0 0 10px 3px var(--c); }
 .pin:hover, .pin[data-on="true"] { background: var(--c); color: #14062f; box-shadow: 0 0 24px var(--c); }
 .pin:hover i, .pin[data-on="true"] i { background: #14062f; box-shadow: none; }
+.cross-pin { position: absolute; left: 0; top: 0; margin: -12px 0 0 -40px; padding: 1px 10px; border-radius: 20px; border: 1px solid #fff; background: rgb(14 5 40 / 0.82); font-size: 0.78rem; font-weight: 600; white-space: nowrap; }
 .cable-pin { margin: -10px 0 0 -40px; font-size: 0.72rem; color: var(--c); white-space: nowrap; text-shadow: 0 0 6px #0e0528, 0 0 3px #0e0528, 0 0 3px #0e0528; }
 
 /* ---------- Journeys ---------- */
