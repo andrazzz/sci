@@ -49,8 +49,18 @@ export async function atlas({ open, test }) {
     const talamus = STRUCTURES.findIndex((s) => s.id === 'talamus');
     await until(page, `window.__mreza.three.levels[${talamus}] > 0.8 && window.__mreza.three.levels[0] < 0.2`);
     await settle(page, 3000);
-    const pin = page.locator('.pin:visible', { hasText: 'Korpus kalozum' });
-    await pin.click();
+    // A real mouse click where the name is. locator.click() would scroll the page while the name is
+    // still moving, and leaving the atlas closes the card.
+    await until(page, () => {
+      const pin = [...document.querySelectorAll('.pin')].find((p) => p.textContent === 'Korpus kalozum' && !p.hidden);
+      if (!pin) return false;
+      const r = pin.getBoundingClientRect(), x = r.x + r.width / 2, y = r.y + r.height / 2;
+      if (document.elementFromPoint(x, y)?.closest('.pin') !== pin) return false;
+      window.__pin = { x, y };
+      return true;
+    });
+    const at = await read(page, () => window.__pin);
+    await page.mouse.click(at.x, at.y);
     assert.equal(STRUCTURES[await read(page, () => window.__mreza.atlas.current)].id, 'kalozum');
     await page.locator('#card .close').click();
     await page.fill('#depth', '100');
