@@ -71,3 +71,14 @@ Preizkusi zaženejo Chromium s programskim WebGL, preverijo interakcije in popra
 Na strežniku brez sistemskih pisav se Chromium občasno sesuje že ob zagonu ali odpiranju strani. Samo takrat preizkus stran odpre še enkrat (največ dvakrat) in to izpiše z `RETRY`; že začetega preizkusa ne ponovi nikoli.
 
 Če Chromiumu manjkajo sistemske knjižnice (npr. `libatk-1.0.so.0`), mu jih pokaži z `LD_LIBRARY_PATH`.
+
+## Objava v lokalnem omrežju
+
+Stran teče v Dockerju (nginx) na vratih 3300 in se po ponovnem zagonu strežnika sama vklopi:
+
+```
+docker compose up -d --build   # objavi trenutno različico
+docker compose down            # ustavi stran
+```
+
+Nato odpri `http://<IP strežnika>:3300`.

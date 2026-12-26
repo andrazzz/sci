@@ -250,6 +250,8 @@ input:focus-visible + .wire { outline: 3px solid var(--yellow); outline-offset: 
 
 /* ---------- Small screens ---------- */
 @media (max-width: 860px) {
+  /* The card lies over the list here, so nothing may shine through. */
+  .atlas-card { background: linear-gradient(160deg, #200c50, #0e0528); }
   .top { gap: 8px; }
   #stations { display: inline-flex; }
   .top button { padding: 8px 14px; min-height: 40px; font-size: 0.88rem; }
