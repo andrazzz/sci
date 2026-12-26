@@ -1,6 +1,6 @@
 # Mreža 7 – potovanje po živem umu
 
-Znanstvenofantastična interaktivna stran. Leta 2191 raziskovalci odprejo prvi celotni zemljevid živega uma, ti pa potuješ po njem: živi 3D možgani, pet območij uma, pogled v sinapso, mreža spominov, gojenje lastne nevronske mreže in možganski valovi z zvokom.
+Znanstvenofantastična interaktivna stran z resničnim znanjem o možganih. Leta 2191 raziskovalci odprejo prvi celotni zemljevid živega uma, ti pa potuješ po njem: živi 3D možgani, pet območij uma, pogled v sinapso, mreža spominov, gojenje lastne nevronske mreže in možganski valovi z zvokom.
 
 ## Zagon
 
@@ -15,6 +15,12 @@ Nato odpri <http://localhost:8000>. Vse knjižnice in pisave so v mapi `vendor/`
 Na počasnih napravah se kakovost sama zniža in po potrebi spet zviša; parameter `?q=high` to izklopi.
 
 Signali tečejo po povezavi samo v eno smer, tako kot pri kemičnih sinapsah.
+
+## Vsebina in viri
+
+Stran ima atlas, potovanja misli, prenašalce, možganske valove in noč, mite, zgodovino zemljevida in seznam 90 virov. Besedila z oznako »Resnično« (ravna črta) imajo vir, besedila z oznako »Zgodba 2191« (črtkan okvir) so izmišljena. Ocene so posebej označene. Stran je izobraževalna in ni zdravniški nasvet.
+
+Brez WebGL se atlas in potovanja berejo kot besedilo.
 
 ## Upravljanje
 
@@ -32,7 +38,13 @@ Signali tečejo po povezavi samo v eno smer, tako kot pri kemičnih sinapsah.
 | `js/scene.js` | 3D prizor, kamera, sij, zaključek |
 | `js/quality.js` | samodejno nižanje in vračanje kakovosti |
 | `js/brain.js`, `js/brain-data.js`, `js/shaders.js` | možgani: oblika, graf nevronov, senčilniki |
-| `js/regions.js` | območja uma |
+| `js/atlas.js`, `js/atlas3d.js`, `js/anatomy.js` | atlas 20 struktur in 15 povezav |
+| `js/journeys.js` | pet miselnih potovanj z uro v milisekundah |
+| `js/chem.js` | sedem živčnih prenašalcev v sinapsi |
+| `js/night.js` | noč in hipnogram |
+| `js/myths.js`, `js/myth-web.js` | miti, delci in nevronske niti za njimi |
+| `js/timeline.js` | časovnica zemljevidov |
+| `js/cite.js`, `js/data/` | oznake virov in vsebina (ločena od kode) |
 | `js/cursor-web.js` | niti okrog kazalca in kolobarji ob kliku |
 | `js/synapse.js`, `js/synapse-visuals.js` | simulacija in prikaz sinapse |
 | `js/memory-web.js` | mreža spominov |

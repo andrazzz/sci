@@ -4,12 +4,14 @@ import { PALETTE } from './config.js';
 import { el, cites, tag } from './cite.js';
 import { canvas2d } from './util.js';
 import { state, emit } from './state.js';
+import { initMythWeb } from './myth-web.js';
 
 const MAX = 1600;
 const LIFE = 1.7;
 
 export function initMyths(section) {
   const list = section.querySelector('#myth-list');
+  const web = initMythWeb(section.querySelector('#myth-web'));
   // One pool for every burst.
   const px = new Float32Array(MAX), py = new Float32Array(MAX), vx = new Float32Array(MAX), vy = new Float32Array(MAX), age = new Float32Array(MAX).fill(LIFE);
   const colour = new Uint8Array(MAX);
@@ -107,5 +109,5 @@ export function initMyths(section) {
     list.append(li);
   });
 
-  return { frame: overlay.frame, get particles() { return alive; } };
+  return { frame(dt) { web.frame(dt); overlay.frame(dt); }, get particles() { return alive; } };
 }

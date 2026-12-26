@@ -192,7 +192,8 @@ input:focus-visible + .wire { outline: 3px solid var(--yellow); outline-offset: 
 /* ---------- Myths ---------- */
 .myths { padding: 90px var(--edge) 60px; }
 .myths > canvas { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 2; }
-.myths-inner { max-width: 1120px; margin: 0 auto; }
+.myths > #myth-web { z-index: 0; }
+.myths-inner { max-width: 1120px; margin: 0 auto; position: relative; z-index: 1; }
 .myth-list { list-style: none; margin: 30px 0 0; padding: 0; display: flex; flex-direction: column; gap: 14px; }
 .myth-list li { width: min(780px, 100%); min-height: 76px; position: relative; }
 .myth-list li:nth-child(even) { align-self: flex-end; }

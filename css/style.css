@@ -133,7 +133,7 @@ body.exploring .hero { touch-action: none; }
   :root { --edge: 18px; }
   body { font-size: 16px; }
   h1 { font-size: clamp(2.7rem, 14vw, 5rem); }
-  .top { padding-top: 10px; }
+  .top { padding-top: 10px; padding-bottom: 22px; background: linear-gradient(rgb(14 5 40 / 0.96) 62%, transparent); }
   .rail { right: 2px; gap: 2px; }
   .rail::before { right: 9px; }
   .rail a { min-width: 24px; height: 24px; }

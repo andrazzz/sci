@@ -30,7 +30,7 @@ export const REGIONS = [
 // What is real about where each story lives (with the corrections from the research).
 export const STORY_PLACES = {
   spomin: 'Vrata spominov so v hipokampusu.',
-  sanje: 'Sanje niso v enem kraju. Najbolj se slišijo zadaj, kjer se slike sestavljajo brez oči.',
+  sanje: 'Sanje niso v enem kraju. Na zemljevidu so najglasnejše zadaj, kjer se slike sestavljajo brez oči.',
   strah: 'Amigdala je majhen mandelj globoko v senčnem režnju. A strah ima več poti kot eno.',
   jezik: 'Jezik je pri večini na levi strani, ob stranski brazdi.',
   gibanje: 'Gibanje vodi pas čez vrh glave, motorična skorja.',
