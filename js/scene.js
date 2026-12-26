@@ -6,6 +6,7 @@ import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
 import { BRAIN, CAMERA, QUALITY, PALETTE, SYNAPSE } from './config.js';
 import { WAVES } from './data/waves.js';
+import { CONNECTIONS } from './data/connections.js';
 import { createAtlas } from './atlas3d.js';
 import { ANCHORS } from './anatomy.js';
 import { STRUCTURES } from './data/atlas.js';
@@ -18,6 +19,7 @@ import { state, atlasState } from './state.js';
 
 const POSE = ['yaw', 'pitch', 'dist', 'x', 'y', 'z', 'shiftX', 'shiftY'];
 const SCENES = ['brain', 'atlas', 'journey', 'synapse', 'memory', 'grow', 'waves', 'end', 'off'];
+const SIGHT = CONNECTIONS.findIndex((c) => c.n === 4);
 const forceHigh = new URLSearchParams(location.search).get('q') === 'high';
 
 export const view = {
@@ -25,7 +27,7 @@ export const view = {
   region: -1, focus: -1, synapseProgress: 0, chem: false, free: null, lastInput: -10,
 };
 // What the camera is really doing right now.
-export const pose = { yaw: CAMERA.home.yaw - 1.4, pitch: 0.5, dist: 9, x: 0, y: 0, z: 0, shiftX: 0, shiftY: 0 };
+export const pose = { yaw: CAMERA.home.yaw + 1.4, pitch: 0.5, dist: 9, x: 0, y: 0, z: 0, shiftX: 0, shiftY: 0 };
 export const weights = { brain: 1, atlas: 0, journey: 0, synapse: 0, memory: 0, grow: 0, waves: 0, end: 0, off: 0 };
 
 /** Fly to a structure of the atlas, or back to the whole brain with -1. */
@@ -37,7 +39,7 @@ export function focusStructure(i) {
   }
   const c = ANCHORS[i];
   // Look at the structure from its own side of the head; midline ones from the left.
-  const yaw = Math.abs(c[0]) < 0.2 ? -1.45 : Math.atan2(c[0] * 1.8, c[2] * 0.7);
+  const yaw = Math.abs(c[0]) < 0.2 ? 1.45 : Math.atan2(c[0] * 1.8, c[2] * 0.7);
   view.yaw = yaw + Math.PI * 2 * Math.round((view.yaw - yaw) / (Math.PI * 2));
   view.pitch = clamp(Math.atan2(c[1] - 0.1, 1.2) * 0.9, -0.5, 0.9);
   view.dist = STRUCTURES[i].deep ? 4.5 : 4.9;
@@ -212,10 +214,15 @@ export function createScene(canvas) {
     const [tx, ty, tz] = view.target;
     aim(weights.brain, view.yaw, view.pitch, view.dist * fit * 0.99, 0, 0, 0, portrait ? 0 : 0.215, portrait ? -0.14 : 0);
     // The atlas sits between its two panels; on a phone above the lower one.
-    aim(weights.atlas, view.yaw, view.pitch, view.dist * fit * (portrait ? 0.97 : 1.08) * (1 - 0.24 * u.uPeel.value) * (wired > 2 ? (portrait ? 1.15 : 1.34) : portrait && wired ? 1.25 : 1), tx, ty, tz, 0, portrait ? (view.focus >= 0 ? -0.22 : -0.13) : 0);
+    // The path of sight reaches out to the eyes: between the two panels it needs more room.
+    const eyes = !portrait && view.focus < 0 && atlasState.cablePick === SIGHT && atlasState.cables[SIGHT] === 1;
+    const back = wired > 2 ? (portrait ? 1.15 : 1.34) : portrait && wired ? 1.25 : 1;
+    aim(weights.atlas, view.yaw, view.pitch, view.dist * fit * (portrait ? 0.97 : 1.08) * (1 - 0.24 * u.uPeel.value) * (eyes ? Math.max(back, 1.4) : back),
+      tx, ty, tz + (eyes ? 0.25 : 0), 0, portrait ? (view.focus >= 0 ? -0.22 : -0.13) : 0);
     const sway = state.reduced ? 0 : Math.sin(state.time * 0.12) * 0.16;
-    const journeyYaw = lockedYaw - 1.42 + sway;
-    aim(weights.journey, journeyYaw, 0.08, portrait ? 11 : 6.6, 0, -0.14, 0.12, portrait ? 0 : 0.17, portrait ? -0.24 : 0.02);
+    const journeyYaw = lockedYaw + 1.42 + sway; // from the left
+    // On a tall screen everything down to the hand has to fit above the heading.
+    aim(weights.journey, journeyYaw, 0.08, portrait ? 12.5 : 6.6, 0, portrait ? -0.35 : -0.14, 0.12, portrait ? 0 : 0.17, portrait ? -0.275 : 0.02);
     // On a tall screen the messengers have only the band above their text: the whole gap, with the
     // receptors, has to fit into it.
     const above = portrait && view.chem;

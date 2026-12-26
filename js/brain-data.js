@@ -5,7 +5,7 @@ import { WAVE_SPEED } from './config.js';
 
 export const REGION_IDS = ['spomin', 'sanje', 'strah', 'jezik', 'gibanje'];
 
-// Unit axes: x left/right, y up, z front.
+// Unit axes: x left(-) to right(+), y up, z front. anatomy.js turns them into scene coordinates.
 const CENTRES = {
   spomin: [[0.45, -0.22, -0.1], [-0.45, -0.22, -0.1], 0.46],
   sanje: [[0.4, 0.38, -1.05], [-0.4, 0.38, -1.05], 0.68],
@@ -24,11 +24,6 @@ export function regionAt(x, y, z) {
     }
   });
   return best;
-}
-
-export function regionCentre(i) {
-  const [a, b] = CENTRES[REGION_IDS[i]];
-  return a[0] <= b[0] ? a : b; // the left one faces the default camera
 }
 
 // One point on a cerebral hemisphere; returns null inside a fold (sulcus).

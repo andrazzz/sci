@@ -3,7 +3,7 @@
 import * as THREE from 'three';
 import { STRUCTURES } from './data/atlas.js';
 import { CONNECTIONS } from './data/connections.js';
-import { ANCHORS, COLORS, INDEX, buildStructures, cablePath } from './anatomy.js';
+import { ANCHORS, COLORS, INDEX, buildStructures, drawnRoute } from './anatomy.js';
 import { dotFragment } from './shaders.js';
 import { atlasState, state } from './state.js';
 import { clamp, damp, rng } from './util.js';
@@ -97,12 +97,8 @@ export function createAtlas(uPx) {
     };
     const meshes = [];
     let middle = null;
-    connection.routes.forEach((route, r) => {
-      // Cables arc like tracts, each to its own height. The visual path stays low: it has to cross in its place.
-      const bow = connection.n === 4 ? 0 : 0.03 + (k % 4) * 0.022;
-      // Routes of one cable run side by side, so that where they share a stretch both are seen.
-      const aside = (r - (connection.routes.length - 1) / 2) * 0.03;
-      const curve = new THREE.CatmullRomCurve3(cablePath(route, bow, connection.n === 4 ? 70 : 220).map(([x, y, z]) => new THREE.Vector3(x, y + aside, z)));
+    connection.routes.forEach((_, r) => {
+      const curve = new THREE.CatmullRomCurve3(drawnRoute(k, r).map((p) => new THREE.Vector3(...p)));
       const length = curve.getLength();
       if (!middle) middle = curve.getPointAt(0.5);
       for (const [radius, core] of [[0.008, 1], [0.034, 0]]) {
@@ -219,13 +215,15 @@ export function createAtlas(uPx) {
     // With several cables switched on, the one pointed at (or chosen) stands out and the rest step back.
     let switched = 0;
     for (let k = 0; k < cables.length; k++) switched += atlasState.cables[k];
-    const focus = atlasState.cableFocus >= 0 ? atlasState.cableFocus : atlasState.cablePick;
+    // Pointing at a row comes first, then a chosen structure, then the last cable switched on.
+    const focus = atlasState.cableFocus >= 0 ? atlasState.cableFocus : selected >= 0 ? -1 : atlasState.cablePick;
+    const own = selected >= 0 && linked.some((ids) => ids.includes(selected));
     for (let k = 0; k < cables.length; k++) {
       const on = !inJourney && (atlasState.cables[k] || (selected >= 0 && linked[k].includes(selected))) ? 1 : 0;
       const cable = cables[k];
       cable.on.value = damp(cable.on.value, on, state.reduced ? 1000 : 3.5, dt);
       const chosen = focus >= 0 && atlasState.cables[focus] ? k === focus : selected >= 0 && linked[k].includes(selected);
-      const lit = chosen || (switched < 3 && atlasState.cableFocus < 0) ? 1 : atlasState.cableFocus >= 0 || focus >= 0 && atlasState.cables[focus] ? 0.08 : 0.4;
+      const lit = chosen || (switched < 3 && atlasState.cableFocus < 0) ? 1 : atlasState.cableFocus >= 0 || focus >= 0 && atlasState.cables[focus] ? 0.08 : own ? 0.15 : 0.4;
       cable.dim.value = damp(cable.dim.value, lit, state.reduced ? 1000 : 8, dt);
       const show = cable.on.value > 0.01;
       for (let m = 0; m < cable.meshes.length; m++) cable.meshes[m].visible = show;

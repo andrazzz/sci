@@ -12,7 +12,7 @@ export const BRAIN = {
 
 export const CAMERA = {
   fov: 42,
-  home: { yaw: -1.2, pitch: 0.12, dist: 5.4 },
+  home: { yaw: 1.2, pitch: 0.12, dist: 5.4 },
   minDist: 2.8,
   maxDist: 8.5,
   introSeconds: 4.2,

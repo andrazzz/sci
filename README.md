@@ -14,6 +14,8 @@ Nato odpri <http://localhost:8000>. Vse knjižnice in pisave so v mapi `vendor/`
 
 Na počasnih napravah se kakovost sama zniža in po potrebi spet zviša; parameter `?q=high` to izklopi.
 
+Anatomski podatki imajo x od leve (−) proti desni (+), y navzgor in z naprej. V 3D prizor jih na enem mestu (`toScene` v `js/anatomy.js`) pretvori z obratom osi x, da je leva stran modela res leva.
+
 Signali tečejo po povezavi samo v eno smer, tako kot pri kemičnih sinapsah.
 
 Poti vida, dotika, giba in malih možganov se križajo tam kot v telesu. Ko takšno povezavo vklopiš, se pogled obrne tako, da je križišče vidno, in ga poimenuje.

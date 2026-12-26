@@ -32,11 +32,13 @@ export function noise3(x, y, z) {
 // Canvas helper: size a 2D canvas to its box and only animate while it is on screen.
 export function canvas2d(canvas, draw) {
   const ctx = canvas.getContext('2d');
-  const view = { ctx, w: 0, h: 0, visible: false };
+  // sizes counts the resizes: each one wipes the picture.
+  const view = { ctx, w: 0, h: 0, sizes: 0, visible: false };
   const resize = () => {
     const dpr = Math.min(window.devicePixelRatio || 1, 1.75);
     view.w = canvas.clientWidth;
     view.h = canvas.clientHeight;
+    view.sizes++;
     canvas.width = Math.max(1, Math.round(view.w * dpr));
     canvas.height = Math.max(1, Math.round(view.h * dpr));
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);

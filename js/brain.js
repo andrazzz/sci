@@ -3,12 +3,14 @@ import * as THREE from 'three';
 import { BRAIN, PALETTE } from './config.js';
 import { REGIONS } from './content.js';
 import { WAVES } from './data/waves.js';
-import { buildGraph, buildCloud, waveTimes } from './brain-data.js';
+import { waveTimes } from './brain-data.js';
+import { sceneBrain } from './anatomy.js';
 import { cloudVertex, dotFragment, fibreVertex, fibreFragment, somaVertex, somaFragment } from './shaders.js';
 import { rng } from './util.js';
 import { state, emit } from './state.js';
 
-export const graph = buildGraph(state.phone ? BRAIN.neuronsPhone : BRAIN.neuronsDesktop);
+const count = state.phone ? BRAIN.pointsPhone : BRAIN.pointsDesktop;
+export const { graph, cloud: shape } = sceneBrain(state.phone ? BRAIN.neuronsPhone : BRAIN.neuronsDesktop, count);
 const nodeCount = graph.nodes.length;
 const nodeData = new Float32Array(nodeCount * 4).fill(-100);
 let channel = 0;
@@ -57,8 +59,7 @@ export function createBrain() {
   const group = new THREE.Group();
 
   // Cloud
-  const count = state.phone ? BRAIN.pointsPhone : BRAIN.pointsDesktop;
-  const c = buildCloud(count, graph.nodes);
+  const c = shape;
   const colorIndex = new Float32Array(count);
   for (let i = 0; i < count; i++) colorIndex[i] = c.seed[i] < 0.88 ? graph.nodes[c.node[i]].color : Math.floor(c.seed[i] * 997) % 5;
   const cloudGeo = geometry({

@@ -1,11 +1,28 @@
 // Where the 20 structures, the points outside the brain and the bends of the cables are.
 // Pure data (no DOM, no Three.js), so it can be checked in Node.
 import { STRUCTURES } from './data/atlas.js';
-import { surfacePoint } from './brain-data.js';
+import { CONNECTIONS } from './data/connections.js';
+import { surfacePoint, buildGraph, buildCloud } from './brain-data.js';
 import { rng } from './util.js';
 
 export const INDEX = Object.fromEntries(STRUCTURES.map((s, i) => [s.id, i]));
 
+// All anatomical data (this file, brain-data.js, data/) is written with x = left(-) to right(+),
+// y up, z front. Three.js is right-handed, so a face looking along +z has its right side at -x.
+// This is the one place where anatomical coordinates become scene coordinates.
+export const toScene = ([x, y, z]) => [-x, y, z];
+
+/** A scene position as seen from the left side of the head: [to the right, down, towards the viewer]. */
+export const fromLeft = (p) => { const [x, y, z] = toScene(p); return [-z, -y, x]; };
+
+/** The living network and its point cloud (brain-data.js), placed in the scene. */
+export function sceneBrain(neurons, points) {
+  const graph = buildGraph(neurons);
+  const cloud = buildCloud(points, graph.nodes); // found by nearness, so before anything moves
+  for (const n of graph.nodes) [n.x, n.y, n.z] = toScene([n.x, n.y, n.z]);
+  for (let i = 0; i < points; i++) cloud.brain.set(toScene(cloud.brain.subarray(i * 3, i * 3 + 3)), i * 3);
+  return { graph, cloud };
+}
 
 export const COLORS = [
   '#ff6f61', '#3ee6ff', '#ffd84d', '#a86bff', '#ff4fd8', '#7dffb0', '#ff9d42', '#59a8ff', '#ff5a9e', '#c8ff5a',
@@ -28,7 +45,7 @@ export const OUTSIDE = {
   vohalna: { name: 'vohalna skorja', at: [-0.2, -0.24, 0.66] },
 };
 
-// Written for the right side (x > 0); routePoints mirrors them to the left unless they end with "*".
+// Written for the right side (x > 0); in a route they stand on the left unless they end with "*".
 // hiazma: the optic chiasm, on the midline in front of the hypothalamus and before the thalamus.
 // trakt: its outer edge, where the fibres that stay on their side pass.
 // koleno: the lateral geniculate body, the part of the thalamus for sight.
@@ -107,7 +124,7 @@ export function buildStructures(scale = 1, rand = rng(41)) {
     const n = Math.round(COUNT[s.id] * scale);
     const points = new Float32Array(n * 3);
     if (SHAPES[s.id]) {
-      for (let i = 0; i < n; i++) points.set(SHAPES[s.id](rand, s.pair && i % 2 ? 1 : -1), i * 3);
+      for (let i = 0; i < n; i++) points.set(toScene(SHAPES[s.id](rand, s.pair && i % 2 ? 1 : -1)), i * 3);
     } else {
       const inside = s.id === 'mali'
         ? surface.filter(([x, y, z]) => y < -0.3 && z < -0.55 && Math.abs(x) < 0.8)
@@ -116,7 +133,7 @@ export function buildStructures(scale = 1, rand = rng(41)) {
       for (let i = 0; i < n; i++) {
         const p = inside[Math.floor(rand() * inside.length)];
         const j = () => (rand() - 0.5) * 0.035;
-        points.set([p[0] * 1.015 + j(), p[1] + (p[1] - 0.1) * 0.012 + j(), p[2] * 1.012 + j()], i * 3);
+        points.set(toScene([p[0] * 1.015 + j(), p[1] + (p[1] - 0.1) * 0.012 + j(), p[2] * 1.012 + j()]), i * 3);
       }
     }
     return { points };
@@ -126,18 +143,19 @@ export function buildStructures(scale = 1, rand = rng(41)) {
 /** Research coordinates (-1..1) to the coordinates of the 3D brain. */
 export const toModel = ([x, y, z]) => [x * 0.97, y * 0.98 + 0.14, z * 1.5];
 
-/** Where a structure's name hangs (the left one of a pair, which faces the default camera). */
-export const ANCHORS = STRUCTURES.map((s) => toModel(s.at));
+// Where a structure's name hangs (the left one of a pair, which faces the default camera).
+const PLACES = STRUCTURES.map((s) => toModel(s.at));
+export const ANCHORS = PLACES.map(toScene);
 
 /** The points a cable runs through; "*" means the right hemisphere. */
 export function routePoints(route) {
   return route.map((stop) => {
     const right = stop.endsWith('*');
     const name = right ? stop.slice(0, -1) : stop;
-    const p = name[0] === '@' ? OUTSIDE[name.slice(1)].at : name[0] === '~' ? BENDS[name.slice(1)] : ANCHORS[INDEX[name]];
+    const p = name[0] === '@' ? OUTSIDE[name.slice(1)].at : name[0] === '~' ? BENDS[name.slice(1)] : PLACES[INDEX[name]];
     // Bends are written for the right side; everything else for the left.
     const x = name[0] === '~' ? -p[0] : p[0];
-    return [right ? Math.abs(x) : x, p[1], p[2]];
+    return toScene([right ? Math.abs(x) : x, p[1], p[2]]);
   });
 }
 
@@ -160,21 +178,44 @@ export function cablePath(route, bow = 0, rounding = 220) {
   return points.map((p, i) => [p[0], p[1] + Math.sin(i / (SAMPLES - 1) * Math.PI) * bow * total, p[2]]);
 }
 
-/** The paths that change sides: where to say so, and from where it shows (yaw, pitch of the view). */
+/** The line of route r of connection k, exactly as it is drawn. */
+export function drawnRoute(k, r) {
+  const { n, routes } = CONNECTIONS[k];
+  // Cables arc like tracts, each to its own height. The visual path stays low: it has to cross in its place.
+  const bow = n === 4 ? 0 : 0.03 + (k % 4) * 0.022;
+  // Routes of one cable run side by side, so that where they share a stretch both are seen.
+  const aside = (r - (routes.length - 1) / 2) * 0.03;
+  return cablePath(routes[r], bow, n === 4 ? 70 : 220).map(([x, y, z]) => [x, y + aside, z]);
+}
+
+/** Where the drawn lines of connection number n change sides (the average, if two of them do). */
+export function crossingPoint(n) {
+  const k = CONNECTIONS.findIndex((c) => c.n === n);
+  const found = CONNECTIONS[k].routes.flatMap((_, r) => {
+    const p = drawnRoute(k, r);
+    const i = p.findIndex((q, j) => j && q[0] * p[0][0] <= 0);
+    if (i < 0 || !p[0][0]) return [];
+    const a = p[i - 1], b = p[i], t = a[0] / (a[0] - b[0]);
+    return [a.map((v, c) => v + (b[c] - v) * t)];
+  });
+  return [0, 1, 2].map((c) => found.reduce((sum, p) => sum + p[c], 0) / found.length);
+}
+
+/** The paths that change sides: what to say there, and from where it shows (yaw, pitch of the view). */
 const ABOVE = [-Math.PI / 2, 1.2], FRONT = [0, 0.08];
 export const CROSSINGS = {
-  4: { at: '~hiazma', text: 'križišče vidnih živcev', look: ABOVE },
-  5: { at: '~medula', text: 'križanje v podaljšani hrbtenjači', look: FRONT },
-  6: { at: 'deblo', text: 'križanje v deblu', look: FRONT },
-  8: { at: '~kriz', text: 'križanje v srednjih možganih', look: ABOVE },
+  4: { text: 'križišče vidnih živcev', look: ABOVE },
+  5: { text: 'križanje v podaljšani hrbtenjači', look: FRONT },
+  6: { text: 'križanje v deblu', look: FRONT },
+  8: { text: 'križanje v srednjih možganih', look: ABOVE },
 };
 
 /** Position of a place named in a journey. */
 // "*" again means the right side.
 export const placeAt = (id) => {
   const right = id.endsWith('*'), name = right ? id.slice(0, -1) : id;
-  const p = name[0] === '@' ? OUTSIDE[name.slice(1)].at : ANCHORS[INDEX[name]];
-  return right ? [Math.abs(p[0]), p[1], p[2]] : p;
+  const p = name[0] === '@' ? OUTSIDE[name.slice(1)].at : PLACES[INDEX[name]];
+  return toScene(right ? [Math.abs(p[0]), p[1], p[2]] : p);
 };
 /** The structure a journey place lights up, or undefined for a point outside the brain. */
 export const structureOf = (id) => INDEX[id.replace('*', '')];

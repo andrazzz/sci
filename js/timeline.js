@@ -4,13 +4,14 @@ import { TIMELINE } from './data/timeline.js';
 import { MAPPED } from './data/facts.js';
 import { PALETTE } from './config.js';
 import { surfacePoint } from './brain-data.js';
+import { fromLeft } from './anatomy.js';
 import { el, cites, tag } from './cite.js';
 import { canvas2d, rng } from './util.js';
 import { state, emit } from './state.js';
 
 const MAX = 12000;
 // Where on the side view of the brain a story happened: [x, y, radius].
-const MARKS = { 0: [0.6, -0.15, 0.3], 1: [0.55, 0.16, 0.17], 3: [0.08, 0.3, 0.2] };
+const MARKS = { 0: [-0.6, -0.15, 0.3], 1: [-0.55, 0.16, 0.17], 3: [-0.08, 0.3, 0.2] };
 
 // The body of the worm: its middle line and half its thickness along it, u from tail (-1) to head (1).
 const WORM = 1.08;
@@ -46,7 +47,8 @@ const inBall = (rand) => {
 const SHAPES = {
   human(rand) {
     const [x, y, z] = surfacePoint(rand);
-    return [z / 1.6, -(y + 0.06) / 1.5, -x / 1.6]; // the forehead to the right, as in the atlas
+    const [right, down, near] = fromLeft([x, y + 0.06, z]); // the forehead to the left, as in the atlas
+    return [right / 1.6, down / 1.5, near / 1.6];
   },
   // C. elegans, head to the right: a ring of nerves around the throat, a cord along the belly,
   // a thinner one along the back and a small knot in the tail. i runs over its 302 neurons.
@@ -131,7 +133,7 @@ export function initTimeline(section) {
   const scatter = rng(3);
   for (let i = 0; i < MAX * 3; i++) now[i] = (scatter() - 0.5) * 4;
 
-  const view = canvas2d($('#map-cloud'), ({ ctx, w, h }, dt) => {
+  const view = canvas2d($('#map-cloud'), ({ ctx, w, h, sizes }, dt) => {
     const wide = w > 860;
     const cx = w * (wide ? 0.64 : 0.5), cy = h * (wide ? 0.42 : 0.25);
     const scale = wide ? Math.min(w * 0.27, h * 0.36) : Math.min(w * 0.43, h * 0.2);
@@ -141,7 +143,7 @@ export function initTimeline(section) {
     const a = Math.sin(turn) * 0.5, cos = Math.cos(a), sin = Math.sin(a);
     const n = Math.min(MAX, Math.round(shown));
     // Without motion nothing changes until another year or another size: leave the picture be.
-    const still = `${current} ${ctx.canvas.width} ${ctx.canvas.height}`;
+    const still = `${current} ${sizes}`;
     if (state.reduced && !moving && drawn === still) return;
     drawn = still;
     ctx.clearRect(0, 0, w, h);

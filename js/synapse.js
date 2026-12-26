@@ -150,8 +150,10 @@ export function initSynapse(root) {
   on('chem', () => {
     const c = sim.chem;
     note.hidden = c === TRANSMITTERS[0];
-    note.firstChild.textContent = `V reži je ${c.name.toLowerCase()}: ${c.sign > 0 ? 'spodbuja, kot glutamat.'
-      : c.sign < 0 ? 'zavira, zato se prejemni nevron ne sproži.' : 'ta model zanj ne riše napetosti, zato se prejemni nevron ne sproži.'}`;
+    const many = c.id === 'endorfini'; // the only plural name
+    const name = c.id === 'gaba' ? c.name : c.name.toLowerCase(); // GABA is an abbreviation
+    note.firstChild.textContent = `V reži ${many ? 'so' : 'je'} ${name}: ${c.sign > 0 ? 'spodbuja, kot glutamat.'
+      : c.sign < 0 ? 'zavira, zato se prejemni nevron ne sproži.' : `ta model ${many ? 'zanje' : 'zanj'} ne riše napetosti, zato se prejemni nevron ne sproži.`}`;
   });
 
   let textClock = 0;

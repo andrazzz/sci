@@ -4,7 +4,7 @@ import { STRUCTURES } from './data/atlas.js';
 import { CONNECTIONS } from './data/connections.js';
 import { BRAIN_NUMBERS, CARD_NUMBERS, SPEED } from './data/facts.js';
 import { REGIONS, STORY_PLACES, STORY_SOURCES } from './content.js';
-import { COLORS, CROSSINGS, INDEX, routePoints } from './anatomy.js';
+import { COLORS, CROSSINGS, INDEX, crossingPoint, toScene } from './anatomy.js';
 import { el, cites, tag, real, fiction, figure } from './cite.js';
 import { atlasState, state, emit } from './state.js';
 
@@ -288,7 +288,9 @@ export function initAtlas(section, { onSelect }) {
     return { span, x: 0, y: 0, w: 0, left: -40, show: false, was: '' };
   });
   const order = [...pins, ...names, ...signs];
-  const byHeight = (a, b) => a.y - b.y;
+  // The name of a crossing stays at its place: it goes first and the others make room.
+  signs[0].fixed = true;
+  const byHeight = (a, b) => !!b.fixed - !!a.fixed || a.y - b.y;
   const point = {};
   let widthOf = 0;
 
@@ -331,9 +333,10 @@ export function initAtlas(section, { onSelect }) {
       sign.show = !!crossing;
       if (!crossing) continue;
       if (!k && sign.span.textContent !== crossing.text) { sign.span.textContent = crossing.text; sign.w = 0; }
-      const [x, y, z] = k ? [k === 1 ? -1.05 : 1.05, crossing.look[1] > 1 ? 0.2 : 0.95, 0] : routePoints([crossing.at])[0];
+      const [x, y, z] = k ? toScene([k === 1 ? -1.05 : 1.05, crossing.look[1] > 1 ? 0.2 : 0.95, 0]) : crossingPoint(picked.n);
       project(x, y, z, point);
-      sign.x = point.x - box.left; sign.y = point.y - box.top;
+      // The name of the crossing stands just above it, so the lines stay in sight.
+      sign.x = point.x - box.left; sign.y = point.y - box.top - (k ? 0 : 20);
     }
     // Names never sit on top of one another: each moves down past those above it.
     order.sort(byHeight);

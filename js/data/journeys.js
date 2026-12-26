@@ -13,7 +13,7 @@ export const JOURNEYS = [
       { ms: 70, label: '70–120 ms', est: true, at: ['temenski'], place: 'Temenski reženj', t: 'Kje je žoga in kam leti.' },
       { ms: 150, label: '~150 ms', est: false, at: ['prefrontalna', 'celni'], place: 'Čelni reženj', t: 'Možgani že ločijo, kaj vidijo (izmerjeno pri prepoznavanju slik).', s: [46] },
       { ms: 150, label: '150–200 ms', est: true, at: ['gangliji', 'motoricna'], place: 'Bazalni gangliji in motorična skorja', t: 'Ukaz za gib.' },
-      { ms: 180, label: 'ves čas', est: true, at: ['mali*'], place: 'Mali možgani', t: 'Napoved in popravki.' },
+      { ms: 180, label: 'ves čas', est: true, at: ['mali*'], from: 'motoricna', place: 'Mali možgani', t: 'Napoved in popravki.' },
       { ms: 200, label: '200–300 ms', est: true, at: ['@hrbtenjaca*', '@roka*'], from: 'motoricna', place: 'Hrbtenjača in roka', t: 'Desna roka se premakne: ukaz je šel iz leve motorične skorje.' },
     ],
   },
@@ -47,7 +47,7 @@ export const JOURNEYS = [
       { ms: 0, label: '0 ms', est: true, at: ['@uho*'], place: 'Uho', t: 'Pok z desne.' },
       { ms: 5, label: '5–15 ms', est: true, at: ['deblo'], place: 'Možgansko deblo', t: 'Jedro v mostu sproži refleks.', s: [50] },
       { ms: 20, label: '20–50 ms', est: true, at: ['@veke', '@vrat'], place: 'Veke in vrat', t: 'Mežik in trzaj. Vratna mišica je med prvimi.', s: [51] },
-      { ms: 100, label: '100+ ms', est: true, at: ['slusna', 'prefrontalna'], place: 'Skorja', t: 'Šele zdaj veš, kaj je bilo.' },
+      { ms: 100, label: '100+ ms', est: true, at: ['slusna', 'prefrontalna'], from: 'deblo', place: 'Skorja', t: 'Šele zdaj veš, kaj je bilo.' },
     ],
   },
   {

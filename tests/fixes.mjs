@@ -8,7 +8,7 @@ import { STRUCTURES } from '../js/data/atlas.js';
 import { INDEX, cablePath, placeAt, routePoints } from '../js/anatomy.js';
 
 const at = (stop) => routePoints([stop])[0];
-const side = (stop) => Math.sign(at(stop)[0]); // -1 left, 1 right, 0 midline
+const side = (stop) => -Math.sign(at(stop)[0]); // -1 left, 1 right, 0 midline (scene x runs the other way)
 const routesOf = (n) => CONNECTIONS.find((c) => c.n === n).routes;
 // How often the drawn line changes sides.
 const crossings = (route) => {
@@ -73,10 +73,10 @@ export async function pathways({ test }) {
     const [ball, name, , bang] = JOURNEYS;
     const last = ball.steps.at(-1);
     assert.equal(last.from, 'motoricna');
-    assert.ok(placeAt(last.from)[0] < 0);
-    for (const place of last.at) assert.ok(placeAt(place)[0] > 0, place);
-    assert.ok(placeAt(ball.steps.find((s) => s.place === 'Mali možgani').at[0])[0] > 0, 'right cerebellum for the right hand');
-    for (const j of [name, bang]) assert.ok(placeAt(j.steps[0].at[0])[0] > 0);
+    assert.ok(placeAt(last.from)[0] > 0);
+    for (const place of last.at) assert.ok(placeAt(place)[0] < 0, place);
+    assert.ok(placeAt(ball.steps.find((s) => s.place === 'Mali možgani').at[0])[0] < 0, 'right cerebellum for the right hand');
+    for (const j of [name, bang]) assert.ok(placeAt(j.steps[0].at[0])[0] < 0);
     for (const j of JOURNEYS) {
       for (const s of j.steps) {
         const lower = /^~?(\d+)/.exec(s.label);
