@@ -346,7 +346,7 @@ export const STRUCTURES = [
   "pair": true,
   "deep": false,
   "where": {
-   "t": "zadaj, ob brazdi *calcarina*.",
+   "t": "zadaj, ob brazdi calcarina.",
    "s": [
     5
    ]

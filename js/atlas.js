@@ -150,7 +150,10 @@ export function initAtlas(section, { onSelect }) {
       open.setAttribute('aria-expanded', String(show));
       story = show ? k : -1;
       emit('story', story);
-      if (show) panel.scrollIntoView({ block: 'nearest' });
+      if (!show) return;
+      // Not under the row of buttons that sticks to the bottom of the card.
+      card.style.scrollPaddingBottom = `${card.querySelector('.card-actions').offsetHeight}px`;
+      panel.scrollIntoView({ block: 'nearest' });
     });
     return wrap;
   }
@@ -160,6 +163,16 @@ export function initAtlas(section, { onSelect }) {
     b.type = 'button';
     if (label) b.setAttribute('aria-label', label);
     b.addEventListener('click', onClick);
+    return b;
+  }
+
+  // The card is built anew for the next structure: the keyboard stays on the same button.
+  function stepButton(which, text, by) {
+    const b = button('ghost', text, () => {
+      select((selected + by) % STRUCTURES.length);
+      card.querySelector(`[data-step="${which}"]`).focus({ preventScroll: true });
+    });
+    b.dataset.step = which;
     return b;
   }
 
@@ -184,8 +197,8 @@ export function initAtlas(section, { onSelect }) {
       el('div', 'fiction vida', tag('fiction'), el('p', null, `Vida: »${s.vida}«`)),
       ...storiesAt(s.id).map(storyBlock),
       el('div', 'card-actions',
-        button('ghost', 'Prejšnji', () => select((selected + n - 1) % n)),
-        button('ghost', 'Naslednji', () => select((selected + 1) % n)),
+        stepButton('prev', 'Prejšnji', n - 1),
+        stepButton('next', 'Naslednji', 1),
         fire),
     );
     card.scrollTop = 0;

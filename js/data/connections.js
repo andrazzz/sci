@@ -87,14 +87,28 @@ export const CONNECTIONS = [
   ],
   "routes": [
    [
-    "@mreznica",
-    "talamus",
+    "@nosna",
+    "~hiazma",
+    "talamus*",
     "vidna*"
    ],
    [
-    "@mreznica*",
-    "talamus*",
+    "@sencna",
+    "~trakt",
+    "talamus",
     "vidna"
+   ],
+   [
+    "@nosna*",
+    "~hiazma",
+    "talamus",
+    "vidna"
+   ],
+   [
+    "@sencna*",
+    "~trakt*",
+    "talamus*",
+    "vidna*"
    ]
   ],
   "both": false
@@ -114,8 +128,9 @@ export const CONNECTIONS = [
   "routes": [
    [
     "motoricna",
-    "deblo",
-    "@hrbtenjaca"
+    "~kraka",
+    "~medula",
+    "@hrbtenjaca*"
    ]
   ],
   "both": false
@@ -135,7 +150,7 @@ export const CONNECTIONS = [
   ],
   "routes": [
    [
-    "@koza",
+    "@koza*",
     "deblo",
     "talamus",
     "telesnocutna"
@@ -158,7 +173,7 @@ export const CONNECTIONS = [
   ],
   "routes": [
    [
-    "@uho",
+    "@uho*",
     "deblo",
     "talamus",
     "slusna"
@@ -181,9 +196,14 @@ export const CONNECTIONS = [
   ],
   "routes": [
    [
-    "mali",
+    "mali*",
     "talamus",
     "motoricna"
+   ],
+   [
+    "mali",
+    "talamus*",
+    "motoricna*"
    ]
   ],
   "both": false
@@ -199,6 +219,7 @@ export const CONNECTIONS = [
   "ids": [
    "celni",
    "temenski",
+   "prefrontalna",
    "gangliji"
   ],
   "routes": [

@@ -1,5 +1,6 @@
 // The five everyday journeys. ms: where the slow-motion clock stands (lower bound), label: the time as
-// written, est: an estimate, at: structure ids or "@" points outside the brain, z: a line of the 2191 story.
+// written, est: an estimate, at: structure ids or "@" points outside the brain ("*": on the right side),
+// from: where the signal of this step starts, if not at the previous step, z: a line of the 2191 story.
 export const JOURNEY_NOTE = 'Časi so približni in se med ljudmi razlikujejo. Vrstni red je poenostavljen: v resnici teče veliko poti hkrati.';
 
 export const JOURNEYS = [
@@ -11,16 +12,16 @@ export const JOURNEYS = [
       { ms: 40, label: '40–70 ms', est: true, at: ['vidna'], place: 'Vidna skorja', t: 'Robovi in gibanje. V1 se odzove pred drugimi področji.', s: [45] },
       { ms: 70, label: '70–120 ms', est: true, at: ['temenski'], place: 'Temenski reženj', t: 'Kje je žoga in kam leti.' },
       { ms: 150, label: '~150 ms', est: false, at: ['prefrontalna', 'celni'], place: 'Čelni reženj', t: 'Možgani že ločijo, kaj vidijo (izmerjeno pri prepoznavanju slik).', s: [46] },
-      { ms: 160, label: '150–200 ms', est: true, at: ['gangliji', 'motoricna'], place: 'Bazalni gangliji in motorična skorja', t: 'Ukaz za gib.' },
-      { ms: 180, label: 'ves čas', est: true, at: ['mali'], place: 'Mali možgani', t: 'Napoved in popravki.' },
-      { ms: 200, label: '200–300 ms', est: true, at: ['@hrbtenjaca', '@roka'], place: 'Hrbtenjača in roka', t: 'Roka se premakne.' },
+      { ms: 150, label: '150–200 ms', est: true, at: ['gangliji', 'motoricna'], place: 'Bazalni gangliji in motorična skorja', t: 'Ukaz za gib.' },
+      { ms: 180, label: 'ves čas', est: true, at: ['mali*'], place: 'Mali možgani', t: 'Napoved in popravki.' },
+      { ms: 200, label: '200–300 ms', est: true, at: ['@hrbtenjaca*', '@roka*'], from: 'motoricna', place: 'Hrbtenjača in roka', t: 'Desna roka se premakne: ukaz je šel iz leve motorične skorje.' },
     ],
   },
   {
     id: 'ime', name: 'Slišiš svoje ime', color: '#3ee6ff',
     fact: { t: 'Močnejši odziv na lastno ime ostane tudi v spanju.', s: [47] },
     steps: [
-      { ms: 0, label: '0 ms', est: true, at: ['@uho'], place: 'Uho', t: 'Zvok.' },
+      { ms: 0, label: '0 ms', est: true, at: ['@uho*'], place: 'Uho', t: 'Zvok v desnem ušesu.' },
       { ms: 2, label: '2–10 ms', est: true, at: ['deblo'], place: 'Možgansko deblo', t: 'Prve postaje sluha.' },
       { ms: 10, label: '10–30 ms', est: true, at: ['talamus'], place: 'Talamus', t: 'Prenos.' },
       { ms: 20, label: '20–50 ms', est: true, at: ['slusna'], place: 'Slušna skorja', t: 'Zvok v skorji.' },
@@ -43,7 +44,7 @@ export const JOURNEYS = [
     id: 'pok', name: 'Prestrašiš se poka', color: '#ff6f61',
     fact: { t: 'Na prestrašen obraz se amigdala odzove že po 74 ms (meritve v možganih bolnikov). O »hitri bližnjici« se znanstveniki še prerekajo.', s: [52] },
     steps: [
-      { ms: 0, label: '0 ms', est: true, at: ['@uho'], place: 'Uho', t: 'Pok.' },
+      { ms: 0, label: '0 ms', est: true, at: ['@uho*'], place: 'Uho', t: 'Pok z desne.' },
       { ms: 5, label: '5–15 ms', est: true, at: ['deblo'], place: 'Možgansko deblo', t: 'Jedro v mostu sproži refleks.', s: [50] },
       { ms: 20, label: '20–50 ms', est: true, at: ['@veke', '@vrat'], place: 'Veke in vrat', t: 'Mežik in trzaj. Vratna mišica je med prvimi.', s: [51] },
       { ms: 100, label: '100+ ms', est: true, at: ['slusna', 'prefrontalna'], place: 'Skorja', t: 'Šele zdaj veš, kaj je bilo.' },

@@ -1,7 +1,7 @@
 // Thought journeys in slow motion: a signal flies through the structures while a millisecond
 // clock runs. The same text works without 3D.
 import { JOURNEYS, JOURNEY_NOTE } from './data/journeys.js';
-import { INDEX, placeAt } from './anatomy.js';
+import { placeAt, structureOf } from './anatomy.js';
 import { el, cites, tag, real } from './cite.js';
 import { atlasState, state, emit } from './state.js';
 
@@ -53,20 +53,21 @@ export function initJourneys(section) {
       b.firstChild.setAttribute('aria-current', k === i ? 'step' : 'false');
       b.firstChild.classList.toggle('done', k < i);
     });
-    trip.from = i ? j.steps[i - 1].at.map(placeAt) : [placeAt(j.steps[0].at[0])];
+    const origin = (k) => j.steps[k].from || j.steps[k - 1].at[0];
+    trip.from = [placeAt(i ? origin(i) : j.steps[0].at[0])];
     trip.to = s.at.map(placeAt);
     trip.legs.length = 0;
-    for (let k = 1; k < i; k++) for (const id of j.steps[k].at) trip.legs.push([placeAt(j.steps[k - 1].at[0]), placeAt(id)]);
+    for (let k = 1; k < i; k++) for (const id of j.steps[k].at) trip.legs.push([placeAt(origin(k)), placeAt(id)]);
     trip.visited.fill(0);
-    for (let k = 0; k < i; k++) for (const id of j.steps[k].at) if (id[0] !== '@') trip.visited[INDEX[id]] = 1;
-    trip.now = s.at.filter((id) => id[0] !== '@').map((id) => INDEX[id]);
+    for (let k = 0; k < i; k++) for (const id of j.steps[k].at) if (id[0] !== '@') trip.visited[structureOf(id)] = 1;
+    trip.now = s.at.filter((id) => id[0] !== '@').map(structureOf);
     shown = '';
   }
 
   /** `at` jumps to a step; with flight the signal travels to it. */
   function go(i, flight = true) {
     const n = JOURNEYS[current].steps.length;
-    t = flight && !state.reduced ? 0 : 1;
+    t = flight ? 0 : 1; // the step takes its time also when nothing moves
     showStep(Math.max(0, Math.min(n - 1, i)));
     trip.k = state.reduced ? 1 : Math.min(1, t / FLIGHT);
     paintClock();
@@ -132,7 +133,10 @@ export function initJourneys(section) {
     const name = steps[step].place;
     if (pin.textContent !== name) pin.textContent = name;
     pin.hidden = trip.k < 0.6;
-    const at = `translate(${Math.round(Math.min(point.x - box.left + 16, box.width - 230))}px, ${Math.round(point.y - box.top - 34)}px)`;
+    if (pin.hidden) return;
+    const width = pin.offsetWidth, head = point.x - box.left;
+    const x = head + 16 + width <= box.width - 8 ? head + 16 : head - 16 - width;
+    const at = `translate(${Math.round(Math.max(8, Math.min(x, box.width - 8 - width)))}px, ${Math.round(point.y - box.top - 34)}px)`;
     if (at !== pinned) { pin.style.transform = at; pinned = at; }
   }
 
