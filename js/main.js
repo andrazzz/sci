@@ -1,7 +1,7 @@
 // Wires the page together and runs the single animation loop.
-import { state, on } from './state.js';
+import { state, on, emit } from './state.js';
 import { CAMERA } from './config.js';
-import { REGIONS } from './content.js';
+import { REGIONS, SOUND } from './content.js';
 import { STRUCTURES } from './data/atlas.js';
 import { GROW_FACTS } from './data/facts.js';
 import { fillCites, fillSources, real } from './cite.js';
@@ -87,11 +87,31 @@ const waves = initWaves($('#waves'));
 
 // ---- Sound ----
 const soundButton = $('#sound');
-soundButton.addEventListener('click', async () => {
-  const playing = await audio.toggle();
+const volume = $('#volume');
+volume.value = Math.round(audio.volume * 100);
+volume.setAttribute('aria-label', SOUND.volume);
+volume.title = SOUND.volume;
+soundButton.addEventListener('click', () => audio.toggle());
+volume.addEventListener('input', () => { audio.volume = volume.value / 100; });
+audio.changed((playing) => {
   soundButton.setAttribute('aria-pressed', String(playing));
-  soundButton.querySelector('span').textContent = playing ? 'Zvok je vklopljen' : 'Vklopi zvok';
+  soundButton.querySelector('span').textContent = playing ? SOUND.on : SOUND.off;
+  volume.hidden = !playing;
 });
+
+// Sounds come from the side their cause is seen on.
+let pointerAt = 0;
+window.addEventListener('pointerdown', (e) => { pointerAt = e.clientX / window.innerWidth * 2 - 1; }, { passive: true, capture: true });
+window.addEventListener('keydown', () => { pointerAt = 0; }, { capture: true });
+const spotOf = {};
+const side = (p) => scene.project(p[0], p[1], p[2], spotOf).x / window.innerWidth * 2 - 1;
+audio.world.neuron = (i) => {
+  if (!scene) return { height: 0, pan: 0, region: -1 };
+  const n = three.graph.nodes[i];
+  return { height: n.y, pan: clamp(side([n.x, n.y, n.z]), -1, 1), region: n.region };
+};
+audio.world.structure = (i) => (scene ? clamp(side(scene.atlas.anchors[i]), -1, 1) : 0);
+audio.world.x = (at) => (at && scene ? clamp(side(at), -1, 1) : pointerAt);
 
 // ---- Signals ----
 const status = $('#signal-status');
@@ -245,12 +265,13 @@ stations.addEventListener('click', () => setStations(!$('#rail').matches('.open'
 for (const a of railLinks) a.addEventListener('click', () => setStations(false));
 
 // ---- Which scene is in view ----
-let lastActive = null;
+let lastActive = null, lastPlace = 'brain';
 function readScroll() {
   const middle = window.innerHeight / 2;
   let active = sections[0];
   for (const s of sections) if (s.getBoundingClientRect().top <= middle) active = s;
   state.section = active.dataset.scene;
+  if (active.id !== lastPlace) { lastPlace = active.id; emit('place', active.id); }
   document.body.classList.toggle('flat-ground', state.section === 'off');
   for (const a of railLinks) {
     if (a.hash === `#${active.id}`) a.setAttribute('aria-current', 'location');

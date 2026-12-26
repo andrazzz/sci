@@ -1,3 +1,5 @@
+export const SOUND = { off: 'Vklopi zvok', on: 'Zvok je vklopljen', volume: 'Glasnost' };
+
 // The five stories of 2191 and the web of Vida's memories. Real facts live in js/data/.
 export const REGIONS = [
   {

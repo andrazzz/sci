@@ -27,7 +27,7 @@ export function fireWave(start, { maxHops, silent } = {}) {
   });
   if (brain) brain.nodeTex.needsUpdate = true;
   stats.waves++; stats.lastStart = start; stats.lastReached = reached;
-  if (!silent) emit('wave', { start, reached });
+  if (!silent) emit('wave', { start, reached, times });
 }
 
 export const randomNeuron = () => Math.floor(Math.random() * nodeCount);

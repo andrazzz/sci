@@ -54,6 +54,11 @@ button, .button {
 #sound i { width: 10px; height: 10px; border-radius: 50%; border: 1.5px solid var(--soft); }
 #sound[aria-pressed="true"] i { background: var(--yellow); border-color: var(--yellow); box-shadow: 0 0 12px var(--yellow); animation: beat 1.4s infinite; }
 @keyframes beat { 50% { transform: scale(1.5); } }
+.top-actions { align-items: center; }
+#volume { width: 92px; flex: none; }
+#volume::-webkit-slider-runnable-track { height: 4px; }
+#volume::-webkit-slider-thumb { width: 16px; height: 16px; margin-top: -6px; box-shadow: 0 0 10px 2px var(--cyan); }
+#volume::-moz-range-thumb { width: 14px; height: 14px; box-shadow: 0 0 10px 2px var(--cyan); }
 
 /* The journey drawn as one axon with six cell bodies. */
 .rail { position: fixed; z-index: 10; right: 14px; top: 50%; translate: 0 -50%; display: flex; flex-direction: column; gap: 8px; }

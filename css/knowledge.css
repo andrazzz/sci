@@ -256,6 +256,10 @@ input:focus-visible + .wire { outline: 3px solid var(--yellow); outline-offset: 
   #stations { display: inline-flex; }
   .top button { padding: 8px 14px; min-height: 40px; font-size: 0.88rem; }
   .rail { display: none; }
+  #volume { width: 64px; }
+  /* With the slider beside it, the button keeps its lamp and says its name only to screen readers. */
+  .top #sound[aria-pressed="true"] { padding-inline: 16px; }
+  #sound[aria-pressed="true"] span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
   .rail.open { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; position: fixed; top: 62px; left: 12px; right: 12px; translate: none; padding: 14px; border-radius: 22px; background: rgb(18 7 52 / 0.97); border: 1px solid var(--violet); box-shadow: 0 18px 60px rgb(0 0 0 / 0.5); }
   .rail.open::before { display: none; }
   .rail.open a { flex-direction: row-reverse; justify-content: flex-end; height: auto; min-height: 42px; gap: 6px; }

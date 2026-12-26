@@ -183,6 +183,7 @@ export function initMemory(section) {
         drawGlow(ctx, nodes[hop.to].color, head[0], head[1], u < 1 ? 28 : 13);
         if (u >= 1 && shown <= k) {
           shown = k + 1;
+          emit('memory-link', { to: hop.to, x: sx(nodes[hop.to]) / w * 2 - 1 });
           nodes[hop.to].pulse = 1;
           trail.append(paragraph(nodes[hop.to].title, nodes[hop.to].text, l.why));
           trail.scrollTo({ top: trail.scrollHeight, behavior: state.reduced ? 'instant' : 'smooth' });

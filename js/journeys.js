@@ -62,6 +62,7 @@ export function initJourneys(section) {
     for (let k = 0; k < i; k++) for (const id of j.steps[k].at) if (id[0] !== '@') trip.visited[structureOf(id)] = 1;
     trip.now = s.at.filter((id) => id[0] !== '@').map(structureOf);
     shown = '';
+    emit('journey-step', { step: i, at: trip.to[0] });
   }
 
   /** `at` jumps to a step; with flight the signal travels to it. */

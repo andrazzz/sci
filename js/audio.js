@@ -1,88 +1,121 @@
-// Generated ambient sound. Nothing is created until the visitor switches it on.
+// The sound of the page: the score (score.js) played live, listening to what the visitor does.
+// Nothing is created until it is switched on.
 import { state, on } from './state.js';
-import { WAVES } from './data/waves.js';
+import { createScore } from './score.js';
 
-const RATIOS = [1, 1.5, 2.006, 3.01];
+const KEY = 'mreza-volume';
+const LOOK_AHEAD = 0.8;
 
-let ctx = null, master, filter, lfo, voices = [];
+let ctx = null, score = null, timer = 0, sleeping = 0, opened = -100;
+let volume = 0.7;
+try {
+  const saved = localStorage.getItem(KEY);
+  if (saved !== null && Number.isFinite(+saved)) volume = Math.min(1, Math.max(0, +saved));
+} catch { /* private mode: the default will do */ }
+
+// Where things are, so that sounds come from their side. The page fills this in once the 3D is there.
+const middle = () => ({ height: 0, pan: 0, region: -1 });
+const world = { neuron: middle, structure: () => 0, x: () => 0 };
+
+let place = 'brain';
 
 function build() {
   ctx = new AudioContext();
-  master = ctx.createGain();
-  master.gain.value = 0;
-  master.connect(ctx.destination);
-  filter = ctx.createBiquadFilter();
-  filter.type = 'lowpass';
-  const pulse = ctx.createGain();
-  pulse.gain.value = 0.85;
-  filter.connect(pulse).connect(master);
-  lfo = ctx.createOscillator();
-  const depth = ctx.createGain();
-  depth.gain.value = 0.15;
-  lfo.connect(depth).connect(pulse.gain);
-  lfo.start();
-  voices = RATIOS.map((ratio, i) => {
-    const osc = ctx.createOscillator();
-    osc.type = i < 2 ? 'sine' : 'triangle';
-    const gain = ctx.createGain();
-    gain.gain.value = [0.4, 0.22, 0.1, 0.05][i];
-    const drift = ctx.createOscillator();
-    drift.frequency.value = 0.05 + i * 0.037;
-    const cents = ctx.createGain();
-    cents.gain.value = 6;
-    drift.connect(cents).connect(osc.detune);
-    osc.connect(gain).connect(filter);
-    osc.start(); drift.start();
-    return osc;
-  });
-  apply();
+  score = createScore(ctx, { volume });
+  score.section(place, 0);
+  score.setBand(state.mode, 0);
 }
 
-function apply() {
-  if (!ctx) return;
-  const m = WAVES[state.mode].sound, now = ctx.currentTime;
-  voices.forEach((o, i) => o.frequency.setTargetAtTime(m.root * RATIOS[i], now, 0.6));
-  filter.frequency.setTargetAtTime(m.cutoff, now, 0.6);
-  lfo.frequency.setTargetAtTime(m.pulse, now, 0.6);
-}
+const tick = () => score.advance(ctx.currentTime + LOOK_AHEAD);
+const run = (play) => {
+  clearInterval(timer);
+  timer = play ? setInterval(tick, 120) : 0;
+};
 
-function chime() {
-  if (!ctx || !audio.on) return;
-  const scale = [1, 1.125, 1.333, 1.5, 1.778];
-  const now = ctx.currentTime;
-  const osc = ctx.createOscillator();
-  const gain = ctx.createGain();
-  osc.frequency.value = WAVES[state.mode].sound.root * 8 * scale[Math.floor(Math.random() * scale.length)];
-  gain.gain.setValueAtTime(0.0001, now);
-  gain.gain.exponentialRampToValueAtTime(0.14, now + 0.02);
-  gain.gain.exponentialRampToValueAtTime(0.0001, now + 1.6);
-  osc.connect(gain).connect(master);
-  osc.start(now);
-  osc.stop(now + 1.7);
-}
-
-let sleeping = 0;
+/** Do something in the score, a moment from now, only while it can be heard. */
+const now = (fn) => { if (audio.on && ctx.state === 'running' && !document.hidden) fn(score, ctx.currentTime + 0.02); };
 
 export const audio = {
   on: false,
+  world,
   async toggle() {
     if (!ctx) build();
     audio.on = !audio.on;
     clearTimeout(sleeping);
-    if (audio.on) await ctx.resume();
-    master.gain.setTargetAtTime(audio.on ? 0.22 : 0, ctx.currentTime, 0.2);
-    // Once faded out, stop the audio engine altogether.
-    if (!audio.on) sleeping = setTimeout(() => ctx.suspend(), 900);
+    if (audio.on) {
+      await ctx.resume();
+      if (!audio.on) return false; // switched off again while waking
+      const t = ctx.currentTime + 0.03;
+      // The opening is not repeated when the button is only tried.
+      score.start(t, { opening: t - opened > 6 });
+      opened = t;
+      tick();
+      run(true);
+    } else {
+      score.charge(ctx.currentTime, 0);
+      score.rush(ctx.currentTime, 0);
+      score.fade(false, ctx.currentTime);
+      run(false);
+      // Once faded out, stop the audio engine altogether.
+      sleeping = setTimeout(() => { score.stop(); ctx.suspend(); }, 900);
+    }
+    for (const fn of listeners) fn(audio.on);
     return audio.on;
+  },
+  changed(fn) { listeners.push(fn); },
+  get volume() { return volume; },
+  set volume(v) {
+    volume = Math.min(1, Math.max(0, v));
+    score?.setVolume(volume);
+    try { localStorage.setItem(KEY, String(volume)); } catch { /* not remembered, still heard */ }
   },
   get started() { return ctx !== null; },
   get running() { return ctx?.state === 'running'; },
+  get score() { return score; },
 };
+const listeners = [];
 
-for (const event of ['wave', 'fire', 'plant', 'memory', 'region']) on(event, chime);
-on('mode', apply);
+on('place', (name) => { place = name; now((s, t) => s.section(name, t)); if (score && !audio.on) score.section(name, ctx.currentTime); });
+on('mode', (mode) => { score?.setBand(mode, ctx.currentTime); });
+on('stage', (stage) => { score?.setStage(stage, ctx.currentTime); });
+
+on('wave', ({ times }) => now((s, t) => {
+  const order = [];
+  times.forEach((at, i) => { if (at >= 0) order.push([at, i]); });
+  order.sort((a, b) => a[0] - b[0]);
+  const hits = [];
+  let last = -1;
+  for (const [at, i] of order) {
+    if (at - last < 0.11) continue;
+    last = at;
+    hits.push({ at: at / state.tempo, ...world.neuron(i) });
+    if (hits.length >= 16) break;
+  }
+  s.wave(t, hits);
+}));
+on('region', (i) => now((s, t) => s.region(t, i, world.structure(i))));
+on('story', (i) => { if (i >= 0) now((s, t) => s.memory(t, i + 3)); });
+// The synapse also runs behind other sections when there is no 3D: it is only heard at home.
+const atSynapse = () => state.section === 'synapse';
+on('spike', (n) => { if (atSynapse()) now((s, t) => s.vesicles(t, n, 0.25)); });
+on('fire', () => { if (atSynapse()) now((s, t) => s.fire(t, 0.25)); });
+const MESSENGERS = ['glutamat', 'gaba', 'dopamin', 'serotonin', 'acetilholin', 'noradrenalin', 'endorfini'];
+on('chem', (id) => now((s, t) => s.chem(t, id, MESSENGERS.indexOf(id))));
+on('plant', (n) => now((s, t) => s.plant(t, n, world.x())));
+on('memory', (i) => now((s, t) => s.memory(t, i, world.x())));
+on('memory-link', ({ to, x }) => now((s, t) => s.link(t, to, x)));
+on('myth', (i) => now((s, t) => s.myth(t, i % 2 ? 0.45 : -0.45)));
+on('era', (i) => { if (score) score.era(ctx.currentTime + 0.02, i); });
+on('journey-step', ({ step, at }) => { if (state.section === 'journey') now((s, t) => s.journey(t, step, world.x(at), at[1])); });
+on('note', (n) => now((s, t) => s.neuron(t, { ...world.neuron(n.i), level: n.level })));
+on('charge', (level) => now((s, t) => s.charge(t, level)));
+on('storm', (strength) => now((s, t) => s.storm(t, strength)));
+on('rush', (speed) => now((s, t) => s.rush(t, speed)));
+on('ride-pass', (i) => now((s, t) => s.pass(t, i)));
+on('ride-arrive', () => now((s, t) => s.arrive(t)));
+
 document.addEventListener('visibilitychange', () => {
   if (!ctx) return;
-  if (document.hidden) ctx.suspend();
-  else if (audio.on) ctx.resume();
+  if (document.hidden) { run(false); ctx.suspend(); }
+  else if (audio.on) ctx.resume().then(() => { if (audio.on) run(true); });
 });
