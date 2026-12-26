@@ -233,18 +233,25 @@ export async function rideTests({ open, test }) {
 
   const { page, context } = await open();
   await ready(page);
-  const snapshot = () => page.evaluate(() => {
-    const t = window.__mreza.three;
-    return { scrollY, yaw: t.view.yaw, pitch: t.view.pitch, dist: t.view.dist, camera: t.cameraAt(), step: window.__mreza.journeys.step };
-  });
+  // Read in the same breath as the ride is entered and left, before another frame can move anything.
+  const around = (act) => page.evaluate((act) => {
+    const snapshot = () => {
+      const t = window.__mreza.three;
+      return { scrollY, view: [t.view.yaw, t.view.pitch, t.view.dist], pose: { ...t.pose }, camera: t.cameraAt(), step: window.__mreza.journeys.step };
+    };
+    const button = document.getElementById('journey-ride');
+    if (act === 'enter') { button.focus({ preventScroll: true }); const s = snapshot(); button.click(); return s; }
+    document.getElementById('ride-leave').dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+    return snapshot();
+  }, act);
   const at = () => read(page, () => window.__mreza.ride.at);
 
   await test('from a journey: inside the cable, flying, past the names; Escape returns exactly', async () => {
     await scrollTo(page, 'journeys');
     await page.click('#journey-next');
     await settle(page, 4000);
-    const before = await snapshot();
-    await page.click('#journey-ride');
+    await page.locator('#journey-ride').scrollIntoViewIfNeeded();
+    const before = await around('enter');
     assert.equal(await read(page, () => window.__mreza.state.ride), true);
     assert.equal(await page.isVisible('#ride'), true);
     assert.equal(await page.isVisible('#journeys-title'), false);
@@ -262,16 +269,11 @@ export async function rideTests({ open, test }) {
     const turned = await read(page, () => window.__mreza.three.rideLook());
     await page.mouse.up();
     assert.ok(Math.hypot(...turned.map((v, i) => v - level[i])) > 0.2, 'the eyes did not turn');
-    await page.keyboard.press('Escape');
+    const after = await around('leave');
+    assert.deepEqual(after, before, 'another view');
     assert.equal(await read(page, () => window.__mreza.state.ride), false);
     assert.equal(await page.isVisible('#ride'), false);
     assert.equal(await page.evaluate(() => document.activeElement.id), 'journey-ride');
-    await frames(page, 2);
-    const after = await snapshot();
-    assert.equal(after.scrollY, before.scrollY);
-    assert.equal(after.step, before.step);
-    for (const k of ['yaw', 'pitch', 'dist']) assert.equal(after[k], before[k], k);
-    assert.ok(Math.hypot(...after.camera.map((v, i) => v - before.camera[i])) < 0.02, 'another view');
   });
 
   await test('from a chosen cable and from a card: to the destination and back; speed counts', async () => {

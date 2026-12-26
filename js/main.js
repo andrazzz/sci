@@ -345,14 +345,14 @@ function frame(now) {
   if (document.hidden) return;
   const real = clamp(ms / 1000, 0, 0.25);
   const dt = Math.min(real, 0.05);
-  state.time += dt * state.tempo * (state.reduced ? 0.35 : 1);
-
-  // Inside a cable nothing else is seen, so nothing else is worked out or drawn.
+  // Inside a cable nothing else is seen, so nothing else is worked out or drawn. The page's own
+  // clock stands still too, so that the visitor comes back to exactly the view they left.
   if (state.ride) {
     run('ride', () => ride.frame(real));
     if (scene) { run('scene', () => scene.update(real, sim)); run('quality', () => scene.watchQuality(ms)); }
     return;
   }
+  state.time += dt * state.tempo * (state.reduced ? 0.35 : 1);
   run('storm', () => storm.frame(real));
 
   run('synapse', () => synapse.frame(dt, chem.visible));
