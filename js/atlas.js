@@ -316,6 +316,7 @@ export function initAtlas(section, { onSelect }) {
       pin.x = point.x - box.left; pin.y = point.y - box.top;
       // Between the two panels, never under them.
       if (!narrow) pin.x = Math.max(box.width > 1100 ? 400 : 380, Math.min(pin.x, box.width - 400 - pin.w));
+      else pin.x = Math.max(9, Math.min(pin.x, box.width - pin.w)); // on a phone whole on the screen
     }
     let switched = 0;
     for (let k = 0; k < names.length; k++) switched += atlasState.cables[k];

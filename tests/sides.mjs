@@ -187,6 +187,21 @@ export async function sidesOnScreen({ open, test }) {
     await context.close();
   });
 
+  await test('on a phone the names beside a chosen place stay whole on the screen', async () => {
+    const small = await open(phone);
+    await until(small.page, () => window.__mreza.three.uniforms.uIntro.value === 1);
+    await scrollTo(small.page, 'regions');
+    await until(small.page, () => window.__mreza.state.section === 'atlas');
+    for (const id of ['broca', 'wernicke']) {
+      await small.page.evaluate((id) => window.__mreza.atlas.open(id), id);
+      await settle(small.page, 3000);
+      const cut = await small.page.evaluate(() => [...document.querySelectorAll('.pin:not([hidden])')]
+        .filter((p) => { const b = p.getBoundingClientRect(); return b.left < -1 || b.right > innerWidth + 1; }).map((p) => p.textContent));
+      assert.deepEqual(cut, [], id);
+    }
+    await small.context.close();
+  });
+
   await test('5: on a phone every step of every journey keeps its point and name above the heading', async () => {
     const small = await open(phone);
     await until(small.page, () => window.__mreza.three.uniforms.uIntro.value === 1);
