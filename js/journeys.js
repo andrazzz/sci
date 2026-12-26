@@ -4,6 +4,7 @@ import { JOURNEYS, JOURNEY_NOTE } from './data/journeys.js';
 import { placeAt, structureOf } from './anatomy.js';
 import { el, cites, tag, real } from './cite.js';
 import { atlasState, state, emit } from './state.js';
+import { FX } from './content.js';
 
 const STEP_SECONDS = 3.2;  // one step of the journey on screen
 const FLIGHT = 0.55;       // part of it the signal spends flying
@@ -110,6 +111,9 @@ export function initJourneys(section) {
   $('#journey-back').addEventListener('click', () => { play(false); go(step - 1, false); });
   $('#journey-next').addEventListener('click', () => { play(false); go(step + 1); });
   $('#journey-replay').addEventListener('click', () => { go(0); play(true); });
+  const rideButton = $('#journey-ride');
+  rideButton.textContent = FX.ride.button;
+  rideButton.addEventListener('click', () => emit('ride-journey', { j: current, from: rideButton }));
   choose(0);
 
   const point = {};

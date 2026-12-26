@@ -1,5 +1,31 @@
 export const SOUND = { off: 'Vklopi zvok', on: 'Zvok je vklopljen', volume: 'Glasnost' };
 
+// The three things to play with. All of it is a show of 2191, not a picture of a real brain.
+export const FX = {
+  storm: {
+    button: 'Nevihta misli', hint: 'drži', label: 'Nevihta misli: drži in spusti',
+    charging: (percent) => `Nevihta misli se nabira: ${percent} %. Spusti, da udari.`,
+    broke: 'Nevihta misli! Predstava 2191, ne posnetek možganov.',
+  },
+  play: {
+    button: 'Zaigraj na možgane', title: 'Možgani so glasbilo',
+    how: 'Vleci ali drsi čez nevrone. Igraš lahko tudi s tipkami A–L, Q–P in Z–M.',
+    howTouch: 'Tapni ali vleci čez nevrone.',
+    silent: 'Zvok je izklopljen.', sound: 'Vklopi zvok',
+    loop: 'Ponovi kot zanko', stop: 'Ustavi zanko', clear: 'Počisti', close: 'Končaj (Esc)',
+    left: 'Zavrti levo', right: 'Zavrti desno',
+    played: (n) => `Zaigranih tonov: ${n}.`,
+    fiction: 'Igra iz leta 2191: pravi nevroni ne zvenijo.',
+  },
+  ride: {
+    button: 'Zajahaj signal', short: 'Zajahaj', tag: 'Predstava 2191, ne posnetek',
+    title: 'Vožnja po signalu', leave: 'Izstopi (Esc)', back: 'Vrni se', next: 'Naprej',
+    speed: 'Hitrost', look: 'Povleci, da se razgledaš.',
+    arrived: (place) => `Cilj: ${place}`,
+    from: 'Štart', passing: 'Mimo', far: ' (desno)',
+  },
+};
+
 // The five stories of 2191 and the web of Vida's memories. Real facts live in js/data/.
 export const REGIONS = [
   {

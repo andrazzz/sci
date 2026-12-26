@@ -1,5 +1,5 @@
 // Wires the page together and runs the single animation loop.
-import { state, on, emit } from './state.js';
+import { state, on, emit, storm as stormState } from './state.js';
 import { CAMERA } from './config.js';
 import { REGIONS, SOUND } from './content.js';
 import { STRUCTURES } from './data/atlas.js';
@@ -18,6 +18,9 @@ import { initGrow } from './grow.js';
 import { initWaves } from './waves.js';
 import { audio } from './audio.js';
 import { createCursorWeb } from './cursor-web.js';
+import { initStorm } from './storm.js';
+import { initPlay } from './play.js';
+import { initRide } from './ride.js';
 import { clamp } from './util.js';
 
 const $ = (s) => document.querySelector(s);
@@ -29,7 +32,7 @@ fillSources($('#source-list'));
 $('#grow-facts').append(...GROW_FACTS.map((f) => real(f.t, f.s, f.name)));
 
 // The 3D part is optional: without it the text and 2D parts still work.
-let scene = null, three = null, lost = null;
+let scene = null, three = null, lost = null, road = null;
 function noWebGL(error) {
   state.webgl = false;
   scene = null;
@@ -45,12 +48,16 @@ try {
     ...await import('./scene.js'),
     ...await import('./brain.js'),
   };
+  road = { ...await import('./ride3d.js'), ...await import('./ride-path.js') };
   scene = three.createScene($('#scene'));
   // The browser may take the graphics context away (a phone does so to background tabs) and give it back.
   $('#scene').addEventListener('webglcontextlost', (e) => {
     e.preventDefault();
     if (!scene) return;
     lost = scene;
+    ride?.leave();
+    storm?.cancel();
+    play?.toggle(false);
     if (state.explore) setExplore(false);
     setHover(-1);
     threads.leave();
@@ -113,6 +120,25 @@ audio.world.neuron = (i) => {
 audio.world.structure = (i) => (scene ? clamp(side(scene.atlas.anchors[i]), -1, 1) : 0);
 audio.world.x = (at) => (at && scene ? clamp(side(at), -1, 1) : pointerAt);
 
+// ---- The three things to play with (they need the 3D brain) ----
+const heroActions = $('#brain .actions');
+const storm = initStorm({ hero, actions: heroActions, status: $('#signal-status'), scene: () => scene, three });
+const play = initPlay({
+  hero, actions: heroActions, scene: () => scene, three, audio,
+  onChange: () => { storm.cancel(); setHover(-1); threads.leave(); },
+});
+const ride = initRide({ scene: () => scene, build: (made) => road.buildRide(made) });
+function rideAlong(make, trigger) {
+  if (!scene) return;
+  if (journeys.playing) journeys.play(false);
+  storm.cancel();
+  setHover(-1);
+  threads.leave();
+  ride.start(make(), trigger);
+}
+on('ride-cable', ({ k, colour, from }) => rideAlong(() => road.cableRoad(k, colour), from));
+on('ride-journey', ({ j, from }) => rideAlong(() => road.journeyRoad(j), from));
+
 // ---- Signals ----
 const status = $('#signal-status');
 const tip = $('#tip');
@@ -164,12 +190,14 @@ const isControl = (target) => target.closest('button, a, input, label, summary, 
 
 for (const surface of [hero, atlasSection]) {
   surface.addEventListener('pointerdown', (e) => {
-    if (e.button !== 0 || isControl(e.target)) return;
+    if (e.button !== 0 || isControl(e.target) || state.play) return;
     pointers.set(e.pointerId, { x: e.clientX, y: e.clientY, type: e.pointerType });
     moved = 0; pinch = 0;
   });
   surface.addEventListener('pointermove', (e) => {
     if (!scene) return;
+    // Charging or playing, a moving hand neither turns nor tickles the brain.
+    if (storm.charging || state.play) { threads.leave(); return; }
     // A release we never heard about (outside the window, over a dialog) ends the drag here.
     if (e.pointerType === 'mouse' && e.buttons === 0) pointers.delete(e.pointerId);
     const p = pointers.get(e.pointerId);
@@ -202,7 +230,7 @@ for (const surface of [hero, atlasSection]) {
 
 // The button can be released anywhere, so the end of a drag is heard on the window.
 window.addEventListener('pointerup', (e) => {
-  if (!pointers.delete(e.pointerId) || moved > 8 || !scene) return;
+  if (!pointers.delete(e.pointerId) || moved > 8 || !scene || storm.charging || storm.took(e.pointerId)) return;
   if (!(hero.contains(e.target) || atlasSection.contains(e.target)) || isControl(e.target)) return;
   if (atlasSection.contains(e.target)) {
     const s = scene.pickStructure(e.clientX, e.clientY, e.pointerType === 'mouse' ? 26 : 34);
@@ -237,6 +265,8 @@ function setExplore(value) {
 exploreButton.addEventListener('click', () => setExplore(true));
 $('#explore-close').addEventListener('click', () => setExplore(false));
 window.addEventListener('wheel', (e) => {
+  // While the brain is played or a cable is ridden, the page stays where it is.
+  if (state.play || state.ride) return e.preventDefault();
   if (!state.explore) return;
   e.preventDefault();
   three.orbit(0, 0, Math.exp(clamp(e.deltaY, -120, 120) * 0.0016));
@@ -245,6 +275,9 @@ window.addEventListener('wheel', (e) => {
 window.addEventListener('keydown', (e) => {
   if (e.key === 'Escape') {
     if ($('#rail').matches('.open')) { setStations(false); return; }
+    if (state.ride) return ride.leave();
+    if (state.play) return play.toggle(false);
+    if (storm.charging) return storm.cancel();
     if (state.explore) setExplore(false);
     else if (atlas.current >= 0) atlas.close(true);
     else if (memory.selected >= 0) memory.choose(-1);
@@ -314,6 +347,14 @@ function frame(now) {
   const dt = Math.min(real, 0.05);
   state.time += dt * state.tempo * (state.reduced ? 0.35 : 1);
 
+  // Inside a cable nothing else is seen, so nothing else is worked out or drawn.
+  if (state.ride) {
+    run('ride', () => ride.frame(dt));
+    if (scene) { run('scene', () => scene.update(real, sim)); run('quality', () => scene.watchQuality(ms)); }
+    return;
+  }
+  run('storm', () => storm.frame(dt));
+
   run('synapse', () => synapse.frame(dt, chem.visible));
   run('chem', () => chem.frame(dt));
   run('night', () => night.frame(real)); // real time: a slow device must not slow the night
@@ -330,7 +371,7 @@ function frame(now) {
     scene.brain.uniforms.uIntro.value = intro;
     // Every so often a small spontaneous thought.
     ambient -= dt * state.tempo;
-    if (ambient < 0 && intro >= 1 && !state.reduced) {
+    if (ambient < 0 && intro >= 1 && !state.reduced && !state.play) {
       ambient = 1.2 + Math.random() * 1.4;
       if (state.time > quietUntil) three.fireWave(three.randomNeuron(), { maxHops: 6, silent: true });
     }
@@ -342,6 +383,7 @@ function frame(now) {
     hoverAt = null;
   });
   run('atlas names', () => { if (state.section === 'atlas') atlas.frame(scene.atlas, scene.project); });
+  run('play', () => play.frame(dt));
   run('pointer threads', () => threads.frame(real, scene.nearest));
   run('quality', () => scene.watchQuality(ms));
 }
@@ -353,12 +395,13 @@ requestAnimationFrame(frame);
 document.documentElement.classList.add('ready');
 // Small hook for the automated tests.
 window.__mreza = {
-  state, atlasState, sim, audio, memory, grow, atlas, waves, journeys, chem, night, myths, timeline,
+  state, atlasState, storm, stormState, play, ride, sim, audio, memory, grow, atlas, waves, journeys, chem, night, myths, timeline,
   get three() {
     return three && scene ? {
       pose: three.pose, view: three.view, stats: three.stats, weights: three.weights, quality: scene.quality,
       uniforms: scene.brain.uniforms,
       cloudDrawn: () => scene.brain.cloud.geometry.drawRange.count,
+      tempest: scene.tempest,
       levels: scene.atlas.levels, renders: () => scene.renders, pickStructure: scene.pickStructure,
       anchors: scene.atlas.anchors, cableDim: scene.atlas.cableDim, cameraAt: () => scene.camera.position.toArray(),
       // Feed the quality control with made-up frame times (tests only).

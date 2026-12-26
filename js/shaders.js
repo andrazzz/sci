@@ -1,11 +1,15 @@
 // GLSL for the living network. Colour management is off: values are written as seen.
 const COMMON = /* glsl */`
 uniform float uTime, uIntro, uCalm, uActive, uActiveMix, uPx, uHover, uWake, uEnd, uPeel, uAtlas;
+uniform float uCharge, uBurst, uRainbow;   // the thought storm
 uniform sampler2D tNodes;
 uniform vec3 uPal[5];
 uniform vec3 uRegionCol[5];
 
 float sq(float x) { return x * x; }   // pow() is undefined for negative bases
+// Every neuron in a colour of its own.
+vec3 rainbow(float n) { return 0.55 + 0.45 * cos(6.2832 * (fract(n * 0.61803) + vec3(0.0, 0.67, 0.33))); }
+mat2 turned(float a) { return mat2(cos(a), sin(a), -sin(a), cos(a)); }
 // In the atlas the cloud steps back, and peeling the cortex all but removes it.
 float behindAtlas() { return mix(1.0, mix(0.4, 0.08, uPeel), uAtlas); }
 float h1(float n) { return fract(sin(n * 127.1 + 311.7) * 43758.5453); }
@@ -75,6 +79,16 @@ void main() {
   k = 1.0 - pow(1.0 - k, 3.0);
   vec3 far = vec3(sin(aSeed * 91.0), cos(aSeed * 57.0), sin(aSeed * 23.0)) * (5.0 + aSeed * 5.0);
   p = mix(far, p, k);
+  // A charging storm draws the points in and sets them turning; then it throws them apart.
+  if (uCharge > 0.0) {
+    p *= 1.0 - 0.24 * uCharge * brainW * (0.4 + aSeed * 0.6);
+    p.xz = turned(uCharge * uCharge * 0.16 * sin(uTime * 3.0 + aSeed * 6.3 + p.y * 3.0)) * p.xz;
+  }
+  if (uBurst > 0.0) {
+    vec3 out_ = normalize(position + 0.55 * vec3(sin(aSeed * 91.0), cos(aSeed * 57.0), sin(aSeed * 23.0)));
+    p += out_ * uBurst * (0.25 + sq(fract(aSeed * 7.3)) * 2.3) * brainW;
+    p.xz = turned(uBurst * (0.5 + fract(aSeed * 3.1)) * 1.1) * p.xz;
+  }
   // After the wave, most points let go and become stars around the brain.
   float front = wakeFront(position);
   float gone = 0.0;
@@ -92,6 +106,10 @@ void main() {
   float hov = abs(aNode - uHover) < 0.5 ? 1.0 : 0.0;
   vec3 col = base * (1.0 + flash * 0.9) + vec3(flash * 0.55 + hov * 0.6);
   alpha = alpha + flash * 0.9 + hov * 0.6;
+
+  col = mix(col, rainbow(aNode) * (1.0 + flash * 0.5), uRainbow);
+  alpha = mix(alpha, max(alpha, 0.34), uRainbow) * (1.0 + uCharge * 0.15);
+  size *= 1.0 - uCharge * 0.12 + uBurst * 0.6;
 
   // Colours and brightness of the other scenes.
   vec3 synCol = aSide > 2.5 ? mix(uPal[4], uPal[3], fract(aSeed * 7.0)) : mix(uPal[1], uPal[3], fract(aSeed * 7.0) * 0.6);
@@ -189,6 +207,8 @@ void main() {
     alpha *= mix(1.0, act > 0.0 ? 2.6 : 0.2, uActiveMix);
   }
   wave = max(wave, wakeFront(position));
+  col = mix(col, rainbow(aA), uRainbow);
+  alpha *= (1.0 + uCharge * 0.45) * (1.0 - min(0.92, uBurst * 1.4));
   col = col + vec3(wave * 0.95 + ambient * 0.25);
   alpha += wave * 1.7;
   alpha *= 1.0 - 0.45 * uEnd * smoothstep(3.0, 6.0, uWake);
@@ -220,12 +240,14 @@ void main() {
   if (act > 0.0) p += character(p, int(uActive + 0.5), aNode * 0.013, uTime) * act * uCalm;
   float flash = max(nodeGlow(aNode, uTime), wakeFront(position));
   float hov = abs(aNode - uHover) < 0.5 ? 1.0 : 0.0;
-  vec3 col = uPal[int(aColor + 0.5)];
+  vec3 col = mix(uPal[int(aColor + 0.5)], rainbow(aNode), uRainbow);
+  if (uCharge > 0.0) p *= 1.0 - 0.1 * uCharge;
+  if (uBurst > 0.0) p *= 1.0 + uBurst * fract(aNode * 0.37) * 1.2;
   float dim = 1.0;
   if (uActive > -0.5) { col = mix(col, uRegionCol[int(uActive + 0.5)], act); dim = mix(1.0, act > 0.0 ? 1.3 : 0.22, uActiveMix); }
   vec4 mv = modelViewMatrix * vec4(p, 1.0);
   gl_Position = projectionMatrix * mv;
-  gl_PointSize = uPx * (0.055 + flash * 0.11 + hov * 0.16 + act * 0.02) / -mv.z;
+  gl_PointSize = uPx * (0.055 + uCharge * 0.008 + flash * 0.11 + hov * 0.16 + act * 0.02) / -mv.z;
   float depthFade = clamp(1.0 - (-mv.z - length(cameraPosition)) * 0.42, 0.3, 1.2);
   vColor = col + vec3(flash * 0.7 + hov * 0.4);
   vAlpha = (0.6 * dim + flash + hov) * depthFade * uBrain * smoothstep(0.5, 1.0, uIntro) * behindAtlas();
