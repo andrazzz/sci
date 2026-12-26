@@ -349,11 +349,11 @@ function frame(now) {
 
   // Inside a cable nothing else is seen, so nothing else is worked out or drawn.
   if (state.ride) {
-    run('ride', () => ride.frame(dt));
+    run('ride', () => ride.frame(real));
     if (scene) { run('scene', () => scene.update(real, sim)); run('quality', () => scene.watchQuality(ms)); }
     return;
   }
-  run('storm', () => storm.frame(dt));
+  run('storm', () => storm.frame(real));
 
   run('synapse', () => synapse.frame(dt, chem.visible));
   run('chem', () => chem.frame(dt));
@@ -383,7 +383,7 @@ function frame(now) {
     hoverAt = null;
   });
   run('atlas names', () => { if (state.section === 'atlas') atlas.frame(scene.atlas, scene.project); });
-  run('play', () => play.frame(dt));
+  run('play', () => play.frame(real));
   run('pointer threads', () => threads.frame(real, scene.nearest));
   run('quality', () => scene.watchQuality(ms));
 }
@@ -402,6 +402,9 @@ window.__mreza = {
       uniforms: scene.brain.uniforms,
       cloudDrawn: () => scene.brain.cloud.geometry.drawRange.count,
       tempest: scene.tempest,
+      positionOf: (i) => { const n = three.graph.nodes[i]; return [n.x, n.y, n.z]; },
+      rideCamera: () => scene.stage?.camera.position.toArray() ?? null,
+      rideLook: () => scene.stage ? Array.from(scene.stage.camera.matrixWorld.elements.slice(8, 11)) : null,
       levels: scene.atlas.levels, renders: () => scene.renders, pickStructure: scene.pickStructure,
       anchors: scene.atlas.anchors, cableDim: scene.atlas.cableDim, cameraAt: () => scene.camera.position.toArray(),
       // Feed the quality control with made-up frame times (tests only).

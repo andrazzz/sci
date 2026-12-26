@@ -12,12 +12,14 @@ import { screenshots } from './shots.mjs';
 import { atlas, scenes, reading } from './knowledge.mjs';
 import { pathways, fixes } from './fixes.mjs';
 import { sides, sidesOnScreen } from './sides.mjs';
+import { sound } from './sound.mjs';
+import { stormTests, playTests, rideTests } from './effects.mjs';
 
 const only = process.argv.find((a) => a.startsWith('--grep='))?.slice(7);
 const checks = process.argv.includes('--shots-only') ? [] : [
   ['journey', journey], ['access', access], ['input', inputFixes], ['layout', layoutFixes],
   ['graphics', graphicsFixes], ['visuals', visuals], ['atlas', atlas], ['scenes', scenes], ['reading', reading], ['fixes', fixes], ['unit', unit], ['pathways', pathways],
-  ['sides', sides], ['screen', sidesOnScreen],
+  ['sides', sides], ['screen', sidesOnScreen], ['sound', sound], ['storm', stormTests], ['play', playTests], ['ride', rideTests],
 ];
 const pictures = process.argv.includes('--no-shots') ? [] : [
   ['shots-desktop', screenshots('desktop')], ['shots-phone', screenshots('phone')],

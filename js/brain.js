@@ -14,7 +14,7 @@ export const { graph, cloud: shape } = sceneBrain(state.phone ? BRAIN.neuronsPho
 const nodeCount = graph.nodes.length;
 const nodeData = new Float32Array(nodeCount * 4).fill(-100);
 let channel = 0;
-export const stats = { waves: 0, lastStart: -1, lastReached: 0 };
+export const stats = { touches: 0, waves: 0, lastStart: -1, lastReached: 0 };
 
 /** Send a signal from one neuron through its real neighbours. */
 export function fireWave(start, { maxHops, silent } = {}) {
@@ -32,6 +32,7 @@ export function fireWave(start, { maxHops, silent } = {}) {
 
 /** Light one neuron, without a wave: the brain being played. */
 export function touchNeuron(i) {
+  stats.touches++;
   nodeData[i * 4 + channel] = state.time;
   if (brain) brain.nodeTex.needsUpdate = true;
 }

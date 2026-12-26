@@ -144,6 +144,8 @@ export function createScore(ctx, { rand = Math.random, destination = ctx.destina
 
   const always = [drift, sweep, tide, air, wind, ...chargeOscs];
 
+  const log = { chords: [], motifs: 0, most: 0 };
+
   // ---- One-shot voices: capped, and let go of when they have sounded ----
   let voices = [];
   function claim(t, end, important) {
@@ -152,6 +154,7 @@ export function createScore(ctx, { rand = Math.random, destination = ctx.destina
     for (const v of voices) if (v.start <= t && v.end > t) busy++;
     if (busy >= (important ? MAX_VOICES + 8 : MAX_VOICES)) return false;
     voices.push({ start: t, end });
+    if (busy + 1 > log.most) log.most = busy + 1;
     return true;
   }
   const release = (source, nodes) => { source.onended = () => { for (const n of nodes) n.disconnect(); }; };
@@ -221,7 +224,6 @@ export function createScore(ctx, { rand = Math.random, destination = ctx.destina
   let params = { ...PARTS.brain };
   let chord = 'Dm9', nextChord = 0, nextBeat = 0, nextStep = 0, stepCount = 0;
   let motif = [4, 6, 7], steps = 0;
-  const log = { chords: [], motifs: 0 };
 
   function colour() {
     const p = { ...PARTS[part] ?? PARTS.brain };
@@ -244,7 +246,7 @@ export function createScore(ctx, { rand = Math.random, destination = ctx.destina
     padOut.gain.setTargetAtTime(0.9 * params.pad, t, tau);
     wet.gain.setTargetAtTime(0.55 * params.wet, t, tau);
     echoOut.gain.setTargetAtTime(0.9 * params.echo, t, tau);
-    airOut.gain.setTargetAtTime(0.028 * params.air, t, tau);
+    airOut.gain.setTargetAtTime(0.055 * params.air, t, tau);
     const spb = 60 / params.bpm;
     left.delayTime.setTargetAtTime(clamp(spb * 0.75, 0.2, 0.9), t, 0.8);
     right.delayTime.setTargetAtTime(clamp(spb * 0.5, 0.15, 0.95), t, 0.8);
@@ -258,12 +260,13 @@ export function createScore(ctx, { rand = Math.random, destination = ctx.destina
     const hold = Math.max(0, len - attack), fall = 4.5;
     notes.slice(1).forEach((degree, i) => {
       const pan = (i % 2 ? 1 : -1) * (0.25 + i * 0.11);
-      const p = panner(pan, padFilter), env = envelope(t + i * 0.09, attack, 0.04, hold, fall, p);
+      const p = panner(pan, padFilter), env = envelope(t + i * 0.09, attack, 0.06, hold, fall, p);
       const end = t + i * 0.09 + attack + hold + fall + 0.1;
       const pair = [-6, 7].map((cents) => {
         const o = ctx.createOscillator();
         o.setPeriodicWave(softWave);
-        o.frequency.value = hzOf(midiOf(degree, 0));
+        // Every other note an octave up: the pad opens out instead of muddying the bass.
+        o.frequency.value = hzOf(midiOf(degree, i % 2 ? 1 : 0));
         o.detune.value = cents + (rand() - 0.5) * 3;
         o.connect(env);
         o.start(t); o.stop(end);
@@ -274,8 +277,8 @@ export function createScore(ctx, { rand = Math.random, destination = ctx.destina
     // The bass: a sine under the chord, never below what small speakers lose altogether.
     let bass = hzOf(midiOf(notes[0], -1));
     if (bass < 41) bass *= 2;
-    low(t, { from: bass, level: 0.13, attack, hold, decay: fall * 0.7 });
-    low(t, { from: bass * 2, level: 0.035, attack: attack * 1.2, hold, decay: fall * 0.6, out: padOut });
+    low(t, { from: bass, level: 0.045, attack, hold, decay: fall * 0.7 });
+    low(t, { from: bass * 2, level: 0.028, attack: attack * 1.2, hold, decay: fall * 0.6, out: padOut });
   }
 
   /** A motif changes a little every time it returns: moved, turned over, shortened or grown. */
@@ -298,7 +301,7 @@ export function createScore(ctx, { rand = Math.random, destination = ctx.destina
     let at = t + rand() * spb;
     const sad = part === 'memory';
     motif.forEach((d, i) => {
-      const soft = part === 'myths' ? 0.05 : 0.075;
+      const soft = part === 'myths' ? 0.08 : 0.12;
       tone(at, midiOf(d, params.high - 1), {
         level: soft * (1 - i * 0.09), pan: (rand() - 0.5) * 1.3, decay: sad ? 3 : 2,
         ratio: sad ? 2 : part === 'regions' ? 4 : 3.5, index: sad ? 0.35 : 0.65,
@@ -310,7 +313,7 @@ export function createScore(ctx, { rand = Math.random, destination = ctx.destina
 
   function heartbeat(t) {
     if (params.beat <= 0.02) return;
-    const level = 0.11 * params.beat;
+    const level = 0.065 * params.beat;
     low(t, { from: 78, to: 44, level, attack: 0.014, decay: 0.28 });
     low(t + 0.26, { from: 66, to: 40, level: level * 0.6, attack: 0.014, decay: 0.24 });
   }
@@ -340,7 +343,7 @@ export function createScore(ctx, { rand = Math.random, destination = ctx.destina
         if (i % 7 !== 3 && i % 11 !== 5) {
           const degree = tones[1 + ((i * 3) % (tones.length - 1))];
           tone(nextStep, midiOf(degree, 1 + (i % 8 > 3 ? 1 : 0)), {
-            level: 0.045 * (i % params.arp ? 0.7 : 1), pan: Math.sin(i * 0.7) * 0.7, decay: 0.3, ratio: 2, index: 0.4, type: 'triangle', out: fxOut,
+            level: 0.1 * (i % params.arp ? 0.65 : 1), pan: Math.sin(i * 0.7) * 0.7, decay: 0.22, ratio: 2, index: 0.4, type: 'triangle', out: fxOut,
           });
         }
         nextStep += spb / params.arp;
@@ -370,13 +373,13 @@ export function createScore(ctx, { rand = Math.random, destination = ctx.destina
       apply(t, 0.05);
       if (opening) {
         // A deep swell rises out of nothing, a shimmer climbs over it and the first notes fall.
-        low(t, { from: hzOf(midiOf(0, -1)) * 0.5, to: hzOf(midiOf(0, -1)), level: 0.34, attack: 1.1, hold: 0.4, decay: 3.6 });
-        low(t, { from: hzOf(midiOf(4, -1)), level: 0.14, attack: 1.4, hold: 0.2, decay: 3, type: 'triangle' });
-        low(t + 0.04, { from: 120, to: 38, level: 0.3, attack: 0.02, decay: 1.2 });
+        low(t, { from: hzOf(midiOf(0, -1)) * 0.5, to: hzOf(midiOf(0, -1)), level: 0.15, attack: 1.1, hold: 0.4, decay: 3.6 });
+        low(t, { from: hzOf(midiOf(4, -1)), level: 0.07, attack: 1.4, hold: 0.2, decay: 3, type: 'triangle' });
+        low(t + 0.04, { from: 120, to: 38, level: 0.2, attack: 0.02, decay: 1.2 });
         hiss(t, { from: 220, to: 6500, q: 1.6, level: 0.16, attack: 1.7, decay: 1.6 });
         for (let i = 0; i < 18; i++) {
           tone(t + 0.12 + i * 0.085 - i * i * 0.0012, midiOf(PENTA[i % 5] + 7 * Math.floor(i / 5), 1), {
-            level: 0.022 + i * 0.0016, pan: Math.sin(i * 1.9) * 0.85, attack: 0.04, decay: 1.4, ratio: 2, index: 0.3, important: true,
+            level: 0.035 + i * 0.0022, pan: Math.sin(i * 1.9) * 0.85, attack: 0.04, decay: 1.4, ratio: 2, index: 0.3, important: true,
           });
         }
         [[1.15, 7, -0.5], [1.55, 11, 0.45], [2.05, 15, -0.1], [2.75, 16, 0.3]].forEach(([at, d, pan]) =>
@@ -407,8 +410,8 @@ export function createScore(ctx, { rand = Math.random, destination = ctx.destina
       nextStep = Math.max(t + 0.3, Math.min(nextStep, t + 0.5));
       nextBeat = Math.min(nextBeat, t + 60 / params.bpm);
     },
-    setBand(mode, t) { band = mode; if (part === 'waves' || part === 'night') { apply(t); tone(t, midiOf(Object.keys(BANDS).indexOf(mode) * 2, 2), { level: 0.08, decay: 2.5 }); } },
-    setStage(name, t) { stage = name; if (part === 'night') { apply(t); nextChord = Math.min(nextChord, t + 1.5); } },
+    setBand(t, mode) { band = mode; if (part === 'waves' || part === 'night') { apply(t); tone(t, midiOf(Object.keys(BANDS).indexOf(mode) * 2, 2), { level: 0.08, decay: 2.5 }); } },
+    setStage(t, name) { stage = name; if (part === 'night') { apply(t); nextChord = Math.min(nextChord, t + 1.5); } },
 
     neuron(t, { height, pan, region = -1, level = 0.1, short = false }) {
       const v = TIMBRES[region] ?? PLAIN;

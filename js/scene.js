@@ -327,5 +327,5 @@ export function createScene(canvas) {
     return best;
   }
 
-  return { brain, atlas, tempest, setStage, update, pick, pickStructure, project, nearest, watchQuality, quality, camera, get renders() { return renders; } };
+  return { brain, atlas, tempest, setStage, get stage() { return stage; }, update, pick, pickStructure, project, nearest, watchQuality, quality, camera, get renders() { return renders; } };
 }

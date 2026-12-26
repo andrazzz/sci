@@ -23,7 +23,7 @@ function build() {
   ctx = new AudioContext();
   score = createScore(ctx, { volume });
   score.section(place, 0);
-  score.setBand(state.mode, 0);
+  score.setBand(0, state.mode);
 }
 
 const tick = () => score.advance(ctx.currentTime + LOOK_AHEAD);
@@ -76,8 +76,8 @@ export const audio = {
 const listeners = [];
 
 on('place', (name) => { place = name; now((s, t) => s.section(name, t)); if (score && !audio.on) score.section(name, ctx.currentTime); });
-on('mode', (mode) => { score?.setBand(mode, ctx.currentTime); });
-on('stage', (stage) => { score?.setStage(stage, ctx.currentTime); });
+on('mode', (mode) => { score?.setBand(ctx.currentTime, mode); });
+on('stage', (stage) => { score?.setStage(ctx.currentTime, stage); });
 
 on('wave', ({ times }) => now((s, t) => {
   const order = [];
