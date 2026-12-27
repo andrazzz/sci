@@ -14,7 +14,7 @@ export const { graph, cloud: shape } = sceneBrain(state.phone ? BRAIN.neuronsPho
 const nodeCount = graph.nodes.length;
 const nodeData = new Float32Array(nodeCount * 4).fill(-100);
 let channel = 0;
-export const stats = { waves: 0, lastStart: -1, lastReached: 0 };
+export const stats = { touches: 0, waves: 0, lastStart: -1, lastReached: 0 };
 
 /** Send a signal from one neuron through its real neighbours. */
 export function fireWave(start, { maxHops, silent } = {}) {
@@ -27,7 +27,14 @@ export function fireWave(start, { maxHops, silent } = {}) {
   });
   if (brain) brain.nodeTex.needsUpdate = true;
   stats.waves++; stats.lastStart = start; stats.lastReached = reached;
-  if (!silent) emit('wave', { start, reached });
+  if (!silent) emit('wave', { start, reached, times });
+}
+
+/** Light one neuron, without a wave: the brain being played. */
+export function touchNeuron(i) {
+  stats.touches++;
+  nodeData[i * 4 + channel] = state.time;
+  if (brain) brain.nodeTex.needsUpdate = true;
 }
 
 export const randomNeuron = () => Math.floor(Math.random() * nodeCount);
@@ -40,7 +47,7 @@ export function createBrain() {
   const color = (c) => new THREE.Color(c);
   const uniforms = {
     uPeel: { value: 0 }, uAtlas: { value: 0 }, uTime: { value: 0 }, uIntro: { value: 0 }, uCalm: { value: 1 }, uActive: { value: -1 }, uActiveMix: { value: 0 },
-    uPx: { value: 800 }, uWake: { value: -1 }, uEnd: { value: 0 }, uHover: { value: -1 }, uBrain: { value: 1 }, uFire: { value: 0 }, uSpike: { value: 9 },
+    uPx: { value: 800 }, uWake: { value: -1 }, uEnd: { value: 0 }, uHover: { value: -1 }, uBrain: { value: 1 }, uCharge: { value: 0 }, uStrike: { value: 0 }, uBurst: { value: 0 }, uRainbow: { value: 0 }, uFire: { value: 0 }, uSpike: { value: 9 },
     uW: { value: new THREE.Vector4() }, uWaveHz: { value: WAVES.alfa.hz },
     uWaveA: { value: color(WAVES.alfa.colors[0]) }, uWaveB: { value: color(WAVES.alfa.colors[1]) },
     tNodes: { value: nodeTex },

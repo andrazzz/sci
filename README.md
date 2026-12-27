@@ -1,6 +1,6 @@
 # Mreža 7 – potovanje po živem umu
 
-Znanstvenofantastična interaktivna stran z resničnim znanjem o možganih. Leta 2191 raziskovalci odprejo prvi celotni zemljevid živega uma, ti pa potuješ po njem: živi 3D možgani, atlas 20 struktur in povezav, miselna potovanja, pogled v sinapso, mreža spominov, gojenje lastne nevronske mreže in možganski valovi z zvokom.
+Znanstvenofantastična interaktivna stran z resničnim znanjem o možganih. Leta 2191 raziskovalci odprejo prvi celotni zemljevid živega uma, ti pa potuješ po njem: živi 3D možgani, atlas 20 struktur in povezav, miselna potovanja, pogled v sinapso, mreža spominov, gojenje lastne nevronske mreže in možganski valovi. Zraven igra živa, sproti sestavljena glasba, z možgani pa se lahko tudi igraš.
 
 ## Zagon
 
@@ -33,6 +33,24 @@ Brez WebGL se atlas in potovanja berejo kot besedilo.
 - Kolesce približa samo v načinu »Raziskuj od blizu«. Puščice vrtijo, `+` in `−` približata, `Esc` zapre.
 - Vse deluje tudi s tipkovnico. Zvok je privzeto izklopljen.
 
+## Trije učinki
+
+Vsi trije so predstava iz leta 2191 (tako so tudi označeni), ne prikaz pravih možganov. Brez WebGL so skriti.
+
+- **Nevihta misli**: na začetni strani pridrži možgane (ali gumb; s tipkovnico preslednico ali Enter) in spusti. Dlje ko držiš, močnejša je. Kratek klik še vedno sproži navaden signal, vlečenje vrti, poteg s prstom pomika stran. Med dvema nevihtama mine vsaj 3 s.
+- **Zaigraj na možgane**: vleci ali drsi čez nevrone oziroma igraj s tipkami A–L, Q–P in Y–M (šteje lega tipke, zato velja za vsako razporeditev). Višina tona je višina nevrona, stran zvoka njegova stran, barva tona njegovo območje. »Ponovi kot zanko« predvaja zaigrano. `Esc` zapre.
+- **Zajahaj signal**: pri potovanjih misli ter pri vklopljeni povezavi ali na kartici kraja. Kamera zleti po kablu; hitrost uravnava drsnik (ali ↑ ↓), pogled vlečenje (ali ← →), `Esc` vrne natanko prejšnji pogled.
+
+Pri zmanjšanem gibanju (`prefers-reduced-motion`) je vožnja po korakih, nevihta pa le mehak sij barv.
+
+Vožnja tudi pri največji hitrosti utripne največ dvakrat na sekundo, nevihta največ enkrat; to meri `tests/review.mjs`.
+
+## Zvok
+
+Glasbo sestavlja `js/score.js` z WebAudio, brez posnetkov in zunanjih datotek: uvodni val ob vklopu, topla ploskev s počasnimi akordi v D-dorskem načinu, mehak bas, zvončki z motivi, ki se sproti spreminjajo, zračni šum, izračunan odmev, stereo zakasnitev in tih srčni utrip. Vsaka postaja ima svojo barvo, dejanja obiskovalca svoje tone. Ob gumbu je drsnik za glasnost (zapomni se). Izklopljen ali v skritem zavihku se zvočni pogon ustavi.
+
+`node tests/sample.mjs` zapiše približno minuto zvoka v `test-output/mreza7-zvok.wav`.
+
 ## Zgradba
 
 | Pot | Vsebina |
@@ -53,7 +71,11 @@ Brez WebGL se atlas in potovanja berejo kot besedilo.
 | `js/synapse.js`, `js/synapse-visuals.js` | simulacija in prikaz sinapse |
 | `js/memory-web.js` | mreža spominov |
 | `js/grow.js` | gojenje mreže |
-| `js/waves.js`, `js/audio.js` | možganski valovi in zvok |
+| `js/waves.js` | možganski valovi |
+| `js/score.js`, `js/data/score.js`, `js/audio.js` | graditelj zvoka (deluje tudi v `OfflineAudioContext`), akordi in barve postaj, predvajanje v strani |
+| `js/storm.js`, `js/storm3d.js` | nevihta misli: upravljanje in slika |
+| `js/play.js` | možgani kot glasbilo |
+| `js/ride.js`, `js/ride3d.js`, `js/ride-path.js` | vožnja po signalu: upravljanje, predor, pot |
 | `js/config.js`, `js/content.js` | nastavitve in slovenska vsebina |
 | `js/state.js`, `js/util.js` | skupno stanje in pomožne funkcije |
 | `vendor/` | Three.js 0.180.0 (MIT) ter pisavi Unbounded in Figtree (OFL) |

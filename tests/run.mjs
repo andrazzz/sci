@@ -12,12 +12,16 @@ import { screenshots } from './shots.mjs';
 import { atlas, scenes, reading } from './knowledge.mjs';
 import { pathways, fixes } from './fixes.mjs';
 import { sides, sidesOnScreen } from './sides.mjs';
+import { sound } from './sound.mjs';
+import { stormTests, playTests, rideTests } from './effects.mjs';
+import { roadTests, silenceTests, mendedTests, flashTests, lightningTests, tickTests } from './review.mjs';
 
 const only = process.argv.find((a) => a.startsWith('--grep='))?.slice(7);
 const checks = process.argv.includes('--shots-only') ? [] : [
   ['journey', journey], ['access', access], ['input', inputFixes], ['layout', layoutFixes],
   ['graphics', graphicsFixes], ['visuals', visuals], ['atlas', atlas], ['scenes', scenes], ['reading', reading], ['fixes', fixes], ['unit', unit], ['pathways', pathways],
-  ['sides', sides], ['screen', sidesOnScreen],
+  ['sides', sides], ['screen', sidesOnScreen], ['sound', sound], ['storm', stormTests], ['play', playTests], ['ride', rideTests],
+  ['road', roadTests], ['silence', silenceTests], ['mended', mendedTests], ['flashes', flashTests], ['lightning', lightningTests], ['tick', tickTests],
 ];
 const pictures = process.argv.includes('--no-shots') ? [] : [
   ['shots-desktop', screenshots('desktop')], ['shots-phone', screenshots('phone')],
@@ -34,7 +38,7 @@ async function worker() {
     const group = createGroup(next[0], server.base, { only, log: console.log });
     try {
       await next[1](group);
-      if (!['unit', 'pathways', 'sides'].includes(group.name)) await group.test('no console errors, failed or external requests', async () => assert.deepEqual([...new Set(group.problems)], []));
+      if (!['unit', 'pathways', 'sides', 'road'].includes(group.name)) await group.test('no console errors, failed or external requests', async () => assert.deepEqual([...new Set(group.problems)], []));
     } catch (error) {
       group.result.failed++;
       console.log(`FAIL  [${group.name}] the group stopped: ${error.message}`);

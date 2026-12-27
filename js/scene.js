@@ -14,6 +14,7 @@ import { createBrain, graph } from './brain.js';
 import { skyVertex, skyFragment, spriteVertex, dotFragment, toneShader } from './shaders.js';
 import { createQuality } from './quality.js';
 import { createSynapseVisuals } from './synapse-visuals.js';
+import { createStormVisuals } from './storm3d.js';
 import { clamp, damp, lerp, rng } from './util.js';
 import { state, atlasState } from './state.js';
 
@@ -107,8 +108,12 @@ export function createScene(canvas) {
   const synapse = createSynapseVisuals(brain.uniforms.uPx);
   scene.add(synapse.group);
 
+  const tempest = createStormVisuals(brain.uniforms);
+  scene.add(tempest.group);
+
   const composer = new EffectComposer(renderer);
-  composer.addPass(new RenderPass(scene, camera));
+  const picture = new RenderPass(scene, camera);
+  composer.addPass(picture);
   const bloom = new UnrealBloomPass(new THREE.Vector2(256, 256), 0.45, 0.5, 0.42);
   composer.addPass(bloom);
   composer.addPass(new ShaderPass(toneShader));
@@ -162,7 +167,22 @@ export function createScene(canvas) {
     return screen;
   }
 
+  // A ride takes the picture over; the page's own view waits untouched and returns as it was.
+  let stage = null;
+  function setStage(next) {
+    stage = next;
+    picture.scene = next ? next.scene : scene;
+    picture.camera = next ? next.camera : camera;
+  }
+
   function update(dt, sim) {
+    if (stage) {
+      stage.resize(width, height, renderer.getPixelRatio(), quality.level);
+      bloom.strength = 0.5;
+      composer.render(dt);
+      renders++;
+      return;
+    }
     const u = brain.uniforms;
     const snap = state.reduced;
     const rate = (r) => (snap ? 1000 : r);
@@ -201,7 +221,7 @@ export function createScene(canvas) {
     sky.material.uniforms.uTime.value = state.reduced ? 0 : state.time;
 
     // Idle drift on the brain.
-    const idle = performance.now() / 1000 - view.lastInput > 4;
+    const idle = performance.now() / 1000 - view.lastInput > 4 && !state.play;
     if (idle && view.focus < 0 && !state.reduced && !state.explore && weights.brain > 0.9 && u.uIntro.value >= 1) view.yaw += dt * 0.07 * state.tempo;
 
     // Blend the camera between the pose of each scene.
@@ -212,7 +232,10 @@ export function createScene(canvas) {
     // Each scene adds its own pose, weighted by how much it is in view (no tables are built per frame).
     goal.fill(0);
     const [tx, ty, tz] = view.target;
-    aim(weights.brain, view.yaw, view.pitch, view.dist * fit * 0.99, 0, 0, 0, portrait ? 0 : 0.215, portrait ? -0.14 : 0);
+    // Being played or charged, the brain comes to the middle of the screen and fills more of it.
+    const centre = state.play;
+    aim(weights.brain, view.yaw, view.pitch, view.dist * fit * (centre ? 0.93 : 0.99), 0, 0, 0,
+      centre || portrait ? 0 : 0.215, centre ? (portrait ? -0.06 : 0.02) : portrait ? -0.14 : 0);
     // The atlas sits between its two panels; on a phone above the lower one.
     // The path of sight reaches out to the eyes: between the two panels it needs more room.
     const eyes = !portrait && view.focus < 0 && atlasState.cablePick === SIGHT && atlasState.cables[SIGHT] === 1;
@@ -242,7 +265,8 @@ export function createScene(canvas) {
     stale = true;
 
     // Keep the additive glow from burning out where points crowd together.
-    bloom.strength = lerp(0.45, 0.35, weights.synapse);
+    tempest.update(dt, quality.level, weights.brain);
+    bloom.strength = lerp(0.45, 0.35, weights.synapse) + u.uCharge.value * 0.1 + u.uRainbow.value * 0.08;
     dust.rotation.y = state.time * 0.008;
     synapse.update(sim, weights.synapse);
     // Behind the sections that do not show it, the picture is hidden and nothing is drawn.
@@ -303,5 +327,5 @@ export function createScene(canvas) {
     return best;
   }
 
-  return { brain, atlas, update, pick, pickStructure, project, nearest, watchQuality, quality, camera, get renders() { return renders; } };
+  return { brain, atlas, tempest, setStage, get stage() { return stage; }, update, pick, pickStructure, project, nearest, watchQuality, quality, camera, get renders() { return renders; } };
 }

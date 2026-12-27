@@ -10,7 +10,12 @@ export const state = {
   mode: 'alfa',
   webgl: true,
   explore: false,
+  play: false,    // the brain is being played as an instrument
+  ride: false,    // the visitor is inside a cable
 };
+
+/** The thought storm: how full it is while held, and how long ago it broke. */
+export const storm = { charge: 0, strength: 0, since: -1, start: 0, flashes: 0 };
 
 motionQuery.addEventListener('change', (e) => { state.reduced = e.matches; });
 

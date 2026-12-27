@@ -16,6 +16,34 @@ export const screenshots = (label) => async ({ open, test }) => {
     if (label === 'desktop') await page.mouse.move(1010, 380, { steps: 3 });
     await settle(page, 600);
     await shot('1b-wave');
+    // The storm: charging, the lightning, the nebula and home again.
+    const hold = await page.locator('#storm').boundingBox();
+    await page.mouse.move(hold.x + hold.width / 2, hold.y + hold.height / 2);
+    await settle(page, 3500);
+    await page.mouse.down();
+    await until(page, () => window.__mreza.stormState.charge >= 0.99);
+    await shot('9a-storm-charge');
+    await page.mouse.up();
+    for (const [name, since] of [['b-storm-lightning', 0.4], ['c-storm-burst', 1.2], ['d-storm-nebula', 2.2]]) {
+      await page.waitForFunction((t) => window.__mreza.stormState.since > t || window.__mreza.stormState.since < 0, since, { polling: 30 });
+      await shot(`9${name}`);
+    }
+    await until(page, () => window.__mreza.stormState.since < 0);
+    await page.evaluate(() => document.getElementById('play').click());
+    await settle(page, 2500);
+    for (const key of 'asdfghjklwertyu') { await page.keyboard.press(key); await page.waitForTimeout(60); }
+    await shot('9e-play');
+    await page.keyboard.press('Escape');
+    await scrollTo(page, 'journeys');
+    await settle(page, 1000);
+    await page.evaluate(() => document.getElementById('journey-ride').click());
+    for (const [name, u] of [['f-ride-start', 0.03], ['g-ride-middle', 0.35], ['h-ride-fast', 0.65]]) {
+      await page.waitForFunction((u) => window.__mreza.ride.at >= u, u, { polling: 100 });
+      await shot(`9${name}`);
+    }
+    await page.waitForFunction(() => window.__mreza.ride.arrived, null, { polling: 100 });
+    await shot('9i-ride-arrived');
+    await page.evaluate(() => window.__mreza.ride.leave());
     await scrollTo(page, 'regions');
     await settle(page);
     await shot('2-regions');

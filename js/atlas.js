@@ -3,7 +3,7 @@
 import { STRUCTURES } from './data/atlas.js';
 import { CONNECTIONS } from './data/connections.js';
 import { BRAIN_NUMBERS, CARD_NUMBERS, SPEED } from './data/facts.js';
-import { REGIONS, STORY_PLACES, STORY_SOURCES } from './content.js';
+import { REGIONS, STORY_PLACES, STORY_SOURCES, FX } from './content.js';
 import { COLORS, CROSSINGS, INDEX, crossingPoint, toScene } from './anatomy.js';
 import { el, cites, tag, real, fiction, figure } from './cite.js';
 import { atlasState, state, emit } from './state.js';
@@ -83,6 +83,16 @@ export function initAtlas(section, { onSelect }) {
     });
   });
 
+  // ---- Riding along a cable ----
+  function rideButton(k, text) {
+    const b = el('button', 'ghost ride-button', text);
+    b.type = 'button';
+    b.dataset.ride = k;
+    b.setAttribute('aria-label', `${FX.ride.button}: ${CONNECTIONS[k].name}`);
+    b.addEventListener('click', () => emit('ride-cable', { k, colour: CABLE[k], from: b }));
+    return b;
+  }
+
   // ---- Connections ----
   const connections = $('#connection-list');
   const switches = CONNECTIONS.map((c, k) => {
@@ -97,7 +107,8 @@ export function initAtlas(section, { onSelect }) {
     });
     const label = el('label', null, input, el('span', 'wire'), el('span', 'cable-name', c.name));
     label.htmlFor = input.id;
-    const li = el('li', null, label, el('p', null, `${c.path}: ${c.what}. `, cites(c.s)));
+    // Shown once the cable is lit: ride along it.
+    const li = el('li', null, label, el('p', null, `${c.path}: ${c.what}. `, cites(c.s)), rideButton(k, FX.ride.button));
     li.style.setProperty('--c', CABLE[k]);
     const point = (on) => { atlasState.cableFocus = on && atlasState.cables[k] ? k : -1; };
     li.addEventListener('pointerenter', () => point(true));
@@ -135,7 +146,7 @@ export function initAtlas(section, { onSelect }) {
     const box = el('div', 'real links-here', el('strong', null, 'Povezave od tu'));
     const ul = el('ul', null);
     for (const [c, k] of own) {
-      const li = el('li', null, el('b', null, c.name), ` ${c.what}. `, cites(c.s));
+      const li = el('li', null, el('b', null, c.name), ` ${c.what}. `, cites(c.s), ' ', rideButton(k, FX.ride.short));
       li.style.setProperty('--c', CABLE[k]);
       ul.append(li);
     }

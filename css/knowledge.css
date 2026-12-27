@@ -256,6 +256,10 @@ input:focus-visible + .wire { outline: 3px solid var(--yellow); outline-offset: 
   #stations { display: inline-flex; }
   .top button { padding: 8px 14px; min-height: 40px; font-size: 0.88rem; }
   .rail { display: none; }
+  #volume { width: 64px; }
+  /* With the slider beside it, the button keeps its lamp and says its name only to screen readers. */
+  .top #sound[aria-pressed="true"] { padding-inline: 16px; }
+  #sound[aria-pressed="true"] span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
   .rail.open { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; position: fixed; top: 62px; left: 12px; right: 12px; translate: none; padding: 14px; border-radius: 22px; background: rgb(18 7 52 / 0.97); border: 1px solid var(--violet); box-shadow: 0 18px 60px rgb(0 0 0 / 0.5); }
   .rail.open::before { display: none; }
   .rail.open a { flex-direction: row-reverse; justify-content: flex-end; height: auto; min-height: 42px; gap: 6px; }
@@ -325,4 +329,86 @@ input:focus-visible + .wire { outline: 3px solid var(--yellow); outline-offset: 
   .era-count { font-size: 0.78rem; margin: 8px 0; }
   .map .controls-row { margin-bottom: 4px; }
   #mapped { margin: 4px 0 0; font-size: 0.74rem; }
+}
+
+/* ---------- The three things to play with ---------- */
+.no-webgl .fx-button, .no-webgl .ride-button { display: none !important; }
+.fx-button { border-color: rgb(255 216 77 / 0.55); background: linear-gradient(110deg, rgb(62 230 255 / 0.16), rgb(255 79 216 / 0.2), rgb(255 216 77 / 0.16)); backdrop-filter: blur(8px); touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+.fx-button:hover { border-color: var(--yellow); box-shadow: 0 0 26px rgb(255 216 77 / 0.45); }
+.fx-button i { width: 12px; height: 12px; flex: none; border-radius: 50%; background: conic-gradient(var(--cyan), var(--magenta), var(--yellow), var(--cyan)); box-shadow: 0 0 12px var(--magenta); }
+.fx-button small { font-size: 0.72rem; color: var(--yellow); border: 1px solid rgb(255 216 77 / 0.5); border-radius: 20px; padding: 0 7px; }
+body.charging .storm-button { box-shadow: 0 0 40px var(--yellow); }
+body.charging { user-select: none; -webkit-user-select: none; }
+/* A swipe from these buttons still scrolls the page; holding still charges the storm. */
+.fx-button.play-button { touch-action: auto; }
+.fx-button.storm-button { touch-action: pan-y; }
+.storm-tag { display: none; position: fixed; z-index: 14; left: 12px; right: 12px; top: 66px; margin: 0; text-align: center; font-size: 0.8rem; pointer-events: none; text-shadow: 0 0 12px #0e0528, 0 1px 4px #0e0528; }
+.hero :is(h1, .lead, .count-line, .legend) { transition: opacity 0.5s; }
+.charge-ring { position: fixed; z-index: 14; left: -60px; top: -60px; width: 120px; height: 120px; border-radius: 50%; pointer-events: none;
+  background: conic-gradient(var(--cyan), var(--magenta) calc(var(--p, 0) * 0.6%), var(--yellow) calc(var(--p, 0) * 1%), rgb(196 170 255 / 0.18) 0);
+  -webkit-mask: radial-gradient(closest-side, transparent 80%, #000 82% 92%, transparent 94%); mask: radial-gradient(closest-side, transparent 80%, #000 82% 92%, transparent 94%);
+  filter: drop-shadow(0 0 8px var(--magenta)); }
+
+/* The brain as an instrument: the page steps aside. */
+body.playing main > section:not(.hero), body.playing .rail, body.playing .intro, body.playing .skip { visibility: hidden; }
+body.playing .hero { touch-action: none; cursor: crosshair; }
+body.playing #cursor-web { visibility: hidden; }
+.play-canvas { position: fixed; inset: 0; width: 100%; height: 100%; z-index: 1; pointer-events: none; }
+.play-ui { position: fixed; z-index: 11; inset: 0; pointer-events: none; display: flex; flex-direction: column; justify-content: space-between; align-items: flex-start; padding: 76px var(--edge) 20px; }
+.play-head { max-width: 340px; text-shadow: 0 0 14px #0e0528, 0 1px 4px #0e0528; }
+.play-head h2 { font-size: 1.5rem; margin-bottom: 8px; }
+.play-head p { font-size: 0.9rem; margin: 0 0 8px; }
+.play-fiction { font-size: 0.82rem !important; }
+.play-silent, .play-silent button { pointer-events: auto; }
+.play-silent button { min-height: 36px; padding: 4px 16px; font-size: 0.88rem; }
+.play-count { color: var(--yellow); }
+.play-bar { pointer-events: auto; align-self: center; display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; }
+.play-bar button { min-width: 46px; }
+.play-bar button:disabled { opacity: 0.45; cursor: default; }
+
+/* Inside a cable. */
+html:has(body.riding), html:has(body.playing) { overflow: hidden; }
+body.riding main, body.riding .top, body.riding .rail, body.riding .skip, body.riding #cursor-web, body.riding .tip { visibility: hidden; }
+body.riding #scene { opacity: 1 !important; visibility: visible; }
+.ride { position: fixed; inset: 0; z-index: 25; display: flex; flex-direction: column; justify-content: space-between; align-items: center; text-align: center; padding: 18px 16px 16px; touch-action: none; cursor: grab; user-select: none; -webkit-user-select: none;
+  background: radial-gradient(120% 90% at 50% 50%, transparent 55%, rgb(10 3 30 / 0.75)); }
+.ride:active { cursor: grabbing; }
+.ride-top { text-shadow: 0 0 16px #0b0426, 0 1px 4px #0b0426; }
+.ride-top h2 { font-size: clamp(1.1rem, 2.4vw, 1.8rem); margin: 8px 0 0; }
+.ride-tag { display: inline-block; margin: 0; font-size: 0.82rem; }
+.ride-middle { margin-top: auto; pointer-events: none; min-height: 5.6em; }
+.ride-kicker { margin: 0; min-height: 1.4em; font-size: 0.85rem; letter-spacing: 0.3em; text-transform: uppercase; color: var(--cyan); text-shadow: 0 0 12px #0b0426; }
+.ride-place { margin: 0 auto 12px; font-family: var(--display); font-weight: 250; font-size: clamp(1.7rem, 5vw, 4rem); line-height: 1.15; max-width: 22ch; text-shadow: 0 0 30px var(--c, #ff4fd8), 0 0 8px #0b0426; }
+.ride-place.arrive { animation: arrive 0.7s both; }
+.ride-foot { width: min(720px, 100%); }
+.ride-track { position: relative; height: 4px; margin: 0 8px 14px; border-radius: 4px; background: rgb(196 170 255 / 0.25); }
+.ride-done { position: absolute; inset: 0; border-radius: 4px; transform-origin: left; transform: scaleX(0); background: linear-gradient(90deg, var(--cyan), var(--c, #ff4fd8)); box-shadow: 0 0 14px var(--c, #ff4fd8); }
+.ride-track b { position: absolute; top: -3px; width: 10px; height: 10px; margin-left: -5px; border-radius: 50%; background: #fff; box-shadow: 0 0 10px var(--c, #ff4fd8); }
+.ride-row { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 12px 18px; }
+.ride-speed { display: flex; align-items: center; gap: 10px; font-weight: 600; }
+.ride-speed input { width: 170px; }
+#ride-sound { display: inline-flex; align-items: center; gap: 8px; }
+.ride-hint { margin: 8px auto 0; font-size: 0.8rem; color: var(--soft); }
+.ride-names { position: absolute; inset: 0; pointer-events: none; overflow: hidden; }
+.ride-name { position: absolute; left: 0; top: 0; translate: -50% 0; white-space: nowrap; padding: 4px 14px; border-radius: 30px; font-size: 0.9rem; font-weight: 600; background: rgb(16 6 44 / 0.75); border: 1px solid var(--c, #a86bff); box-shadow: 0 0 20px -4px var(--c, #a86bff); opacity: 0; transition: opacity 0.4s; }
+.ride-name.on { opacity: 1; }
+.ride.stepped { animation: stepped 0.8s both; }
+@keyframes stepped { from { background-color: rgb(11 4 38 / 0.8); } }
+.connection-list .ride-button { display: none; margin-top: 8px; min-height: 32px; padding: 3px 14px; font-size: 0.82rem; border-color: var(--c); }
+.connection-list li:has(input:checked) .ride-button { display: inline-flex; }
+.links-here .ride-button { min-height: 28px; padding: 1px 12px; font-size: 0.78rem; border-color: var(--c); vertical-align: middle; }
+
+@media (max-width: 860px) {
+  /* Four doors in two rows, so that the brain above keeps its room. */
+  .hero .actions { display: grid; grid-template-columns: 1fr 1fr; gap: 7px; }
+  .hero .actions button { min-height: 40px; padding: 5px 8px; font-size: 0.86rem; gap: 7px; }
+  .fx-button small { display: none; }
+  body.storming .storm-tag { display: block; }
+  /* While the storm gathers and breaks, the words step back and the brain shows through. */
+  body.storming .hero :is(h1, .lead, .count-line, .legend) { opacity: 0.12; }
+  .play-head h2 { font-size: 1.15rem; }
+  .play-head p { font-size: 0.8rem; }
+  .play-ui { padding: 66px 14px 14px; }
+  .ride-hint { display: none; }
+  .ride-speed input { width: 130px; }
 }
