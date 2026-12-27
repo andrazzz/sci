@@ -46,119 +46,193 @@ export function createStormVisuals(uniforms) {
       }`,
   }));
 
-  // Lightning: room for one bolt into every neuron, filled when the storm breaks.
-  const most = graph.nodes.length * (PIECES + 3) * 2;
-  const position = new Float32Array(most * 3), born = new Float32Array(most), colour = new Float32Array(most * 3);
+  // Lightning: ribbons with a white-hot core inside a coloured halo, filled when the storm breaks.
+  // Each segment is a quad that faces the screen; its ends are round, so joints leave no gaps.
+  const most = graph.nodes.length * (PIECES + 3) + 900;
+  const from = new Float32Array(most * 12), to = new Float32Array(most * 12), colour = new Float32Array(most * 12);
+  const corner = new Float32Array(most * 8), born = new Float32Array(most * 4), wide = new Float32Array(most * 4);
+  const index = new Uint32Array(most * 6);
+  for (let k = 0; k < most; k++) {
+    corner.set([0, -1, 0, 1, 1, -1, 1, 1], k * 8);
+    index.set([0, 1, 2, 2, 1, 3].map((i) => i + k * 4), k * 6);
+  }
   const boltGeo = new THREE.BufferGeometry();
-  attribute(boltGeo, 'position', position, 3);
-  attribute(boltGeo, 'aBorn', born, 1);
+  attribute(boltGeo, 'position', from, 3);
+  attribute(boltGeo, 'aTo', to, 3);
   attribute(boltGeo, 'aCol', colour, 3);
-  const boltUniforms = { uPx: uniforms.uPx, uSince: { value: -1 }, uPoint: { value: 0 }, uAll: { value: 1 } };
-  const bolt = (point) => new THREE.ShaderMaterial({
-    uniforms: { ...boltUniforms, uPoint: { value: point } }, ...glowing,
-    vertexShader: `uniform float uPx, uSince, uPoint; attribute float aBorn; attribute vec3 aCol; varying vec3 vColor; varying float vAlpha;
+  attribute(boltGeo, 'aCorner', corner, 2);
+  attribute(boltGeo, 'aBorn', born, 1);
+  attribute(boltGeo, 'aWide', wide, 1);
+  boltGeo.setIndex(new THREE.BufferAttribute(index, 1));
+  const boltUniforms = { uPx: uniforms.uPx, uSince: { value: -1 }, uShow: { value: 0 } };
+  const lines = new THREE.Mesh(boltGeo, new THREE.ShaderMaterial({
+    uniforms: boltUniforms, transparent: true, depthWrite: false, depthTest: false, side: THREE.DoubleSide,
+    // The brightest wins: crossing bolts never add up to a white patch.
+    blending: THREE.CustomBlending, blendEquation: THREE.MaxEquation, blendSrc: THREE.OneFactor, blendDst: THREE.OneFactor,
+    vertexShader: `uniform float uPx, uSince, uShow; attribute vec3 aTo, aCol; attribute vec2 aCorner; attribute float aBorn, aWide;
+      varying vec3 vColor; varying float vAlpha, vLength, vHalf; varying vec2 vAt;
       void main() {
-        vec4 mv = modelViewMatrix * vec4(position, 1.0);
-        gl_Position = projectionMatrix * mv;
-        float a = uSince - aBorn;
-        float hot = exp(-max(a, 0.0) * 5.0);
-        gl_PointSize = max(1.0, uPx * (0.026 + hot * 0.06) / -mv.z);
-        vColor = mix(aCol, vec3(1.0), hot * 0.75);
-        vAlpha = step(0.0, a) * smoothstep(0.0, 0.05, a) * exp(-a * 1.25) * (uPoint > 0.5 ? 0.5 : 1.0);
+        vec4 va = modelViewMatrix * vec4(position, 1.0), vb = modelViewMatrix * vec4(aTo, 1.0);
+        vec4 a = projectionMatrix * va, b = projectionMatrix * vb;
+        float tall = uPx * 2.0 / projectionMatrix[1][1];
+        vec2 screen = vec2(tall * projectionMatrix[1][1] / projectionMatrix[0][0], tall);
+        vec2 pa = a.xy / a.w * screen * 0.5, pb = b.xy / b.w * screen * 0.5;
+        float len = length(pb - pa);
+        vec2 dir = len > 0.01 ? (pb - pa) / len : vec2(1.0, 0.0);
+        float age = uSince - aBorn;
+        float hot = exp(-max(age, 0.0) * 4.0);
+        // The strike, then the ember: it leaves the root a moment later and travels on along the bolts.
+        float strike = step(0.0, age) * smoothstep(0.0, 0.12, age) * exp(-age * 1.0);
+        float late = uSince - 0.7 - aBorn * 2.6;
+        float ember = 0.85 * exp(-late * late * 18.0) * (1.0 - smoothstep(2.6, 3.4, uSince));
+        float light = max(strike, ember);
+        // A dying bolt grows thin: a broad faint one would lie over the points as a grey smear.
+        float half_ = max(1.5, uPx * aWide * (0.2 + 0.8 * smoothstep(0.1, 0.8, light)) * (1.0 + hot * 0.45 + ember * 0.35) / -(aCorner.x < 0.5 ? va.z : vb.z));
+        vec2 p = mix(pa, pb, aCorner.x) + dir * half_ * (aCorner.x * 2.0 - 1.0) + vec2(-dir.y, dir.x) * half_ * aCorner.y;
+        float w = mix(a.w, b.w, aCorner.x);
+        gl_Position = vec4(p / screen * 2.0 * w, mix(a.z, b.z, aCorner.x), w);
+        vAt = vec2(aCorner.x < 0.5 ? -half_ : len + half_, aCorner.y * half_);
+        vLength = len; vHalf = half_;
+        vColor = mix(aCol, vec3(1.0), hot * 0.35);
+        vAlpha = smoothstep(0.08, 0.55, light) * uShow;
       }`,
-    fragmentShader: point ? dotFragment : 'varying vec3 vColor; varying float vAlpha; uniform float uAll; void main() { gl_FragColor = vec4(vColor, vAlpha); }',
-  });
-  const lines = new THREE.LineSegments(boltGeo, bolt(0));
-  const beads = new THREE.Points(boltGeo, bolt(1));
-  // A line is one pixel wide: two more, a hair apart, give a bolt its body.
-  const thick = [1.006, 0.994].map((k) => {
-    const copy = new THREE.LineSegments(boltGeo, lines.material);
-    copy.scale.setScalar(k);
-    return copy;
-  });
-  group.add(sparks, lines, beads, ...thick);
+    fragmentShader: `varying vec3 vColor; varying float vAlpha, vLength, vHalf; varying vec2 vAt;
+      void main() {
+        float d = length(vec2(vAt.x - clamp(vAt.x, 0.0, vLength), vAt.y)) / vHalf;
+        float core = 1.0 - smoothstep(0.12, 0.3, d);
+        float halo = 0.7 * pow(max(0.0, 1.0 - d), 1.6);
+        vec3 c = mix(vColor, vec3(0.97, 0.96, 1.0), core * 0.9);
+        gl_FragColor = vec4(c * min(1.0, core + halo) * vAlpha, 1.0);
+      }`,
+  }));
+  group.add(sparks, lines);
   group.traverse((o) => { o.frustumCulled = false; });
   group.visible = false;
 
   const tint = new THREE.Color();
-  let vertices = 0;
-  function segment(a, b, when, c) {
-    if (vertices + 2 > most) return;
-    for (const p of [a, b]) {
-      position.set(p, vertices * 3);
-      colour.set([c.r, c.g, c.b], vertices * 3);
-      born[vertices] = when;
-      vertices++;
+  let segments = 0;
+  function segment(a, b, when, later, width, c) {
+    if (segments >= most) return;
+    for (let v = 0; v < 4; v++) {
+      const at = segments * 4 + v;
+      from.set(a, at * 3);
+      to.set(b, at * 3);
+      colour.set([c.r, c.g, c.b], at * 3);
+      born[at] = v < 2 ? when : later;
+      wide[at] = width;
+    }
+    segments++;
+  }
+  /** A jagged line from a to b; returns the points it went through. */
+  function jagged(a, b, pieces, wild, when, takes, width, c) {
+    const path = [a];
+    const reach = Math.hypot(b[0] - a[0], b[1] - a[1], b[2] - a[2]) * wild;
+    for (let s = 1; s <= pieces; s++) {
+      const u = s / pieces, off = s === pieces ? 0 : reach * (s % 2 ? 1 : 0.55);
+      const next = [0, 1, 2].map((k) => a[k] + (b[k] - a[k]) * u + (rand() - 0.5) * off);
+      segment(path.at(-1), next, when + takes * (s - 1) / pieces, when + takes * u, width, c);
+      path.push(next);
+    }
+    return path;
+  }
+  /** A short side spark that goes nowhere, as lightning has them. */
+  function twig(at, when, width, c) {
+    let here = at;
+    const way = [rand() - 0.5, rand() - 0.5, rand() - 0.5];
+    for (let k = 0; k < 3; k++) {
+      const next = [0, 1, 2].map((i) => here[i] + way[i] * 0.11 + (rand() - 0.5) * 0.09);
+      segment(here, next, when + k * 0.03, when + (k + 1) * 0.03, width * (1 - k * 0.25), c);
+      here = next;
     }
   }
-  /** Branch out from a few neurons along their real connections; stronger storms reach further. */
+  const spot = (i) => [graph.nodes[i].x, graph.nodes[i].y, graph.nodes[i].z];
+  /**
+   * The main strike runs along real connections from one neuron to the farthest it can reach; the
+   * branches follow the neighbours of the neurons on the way. Stronger storms strike more often and
+   * branch further.
+   */
   function strike(strength, start) {
-    vertices = 0;
-    const roots = 1 + Math.round(strength * 4);
-    const reach = Math.round(3 + strength * 12);
-    const seen = new Uint8Array(graph.nodes.length);
-    let queue = [];
-    for (let r = 0; r < roots; r++) {
-      const i = (start + Math.floor(r * graph.nodes.length / roots)) % graph.nodes.length;
-      seen[i] = 1;
-      queue.push([i, 0]);
-    }
-    for (let head = 0; head < queue.length; head++) {
-      const [i, depth] = queue[head];
-      if (depth >= reach) continue;
-      const from = graph.nodes[i];
-      for (const j of from.out) {
-        if (seen[j]) continue;
-        seen[j] = 1;
-        queue.push([j, depth + 1]);
-        const to = graph.nodes[j];
-        const when = depth * 0.075 + rand() * 0.06;
-        const length = Math.hypot(to.x - from.x, to.y - from.y, to.z - from.z);
-        tint.setHSL((j * 0.618) % 1 * 0.45 + 0.48, 1, 0.66);
-        let last = [from.x, from.y, from.z];
-        for (let s = 1; s <= PIECES; s++) {
-          const u = s / PIECES, wild = s === PIECES ? 0 : length * 0.22;
-          const next = [from.x + (to.x - from.x) * u + (rand() - 0.5) * wild, from.y + (to.y - from.y) * u + (rand() - 0.5) * wild, from.z + (to.z - from.z) * u + (rand() - 0.5) * wild];
-          segment(last, next, when + u * 0.07, tint);
-          // A twig that goes nowhere, as lightning does.
-          if (s === 3 && rand() < 0.55) {
-            let at = next;
-            for (let k = 0; k < 3; k++) {
-              const to2 = [at[0] * 1.05 + (rand() - 0.5) * 0.16, at[1] + (rand() - 0.5) * 0.16, at[2] * 1.05 + (rand() - 0.5) * 0.16];
-              segment(at, to2, when + 0.05 + k * 0.03, tint);
-              at = to2;
-            }
-          }
-          last = next;
+    segments = 0;
+    const count = graph.nodes.length;
+    const seen = new Uint8Array(count);
+    const strikes = 1 + Math.round(strength * 2);
+    const spread = Math.round(1 + strength * 2);
+    const reach = Math.round(5 + strength * 7);
+    for (let r = 0; r < strikes; r++) {
+      const root = (start + Math.floor(r * count / strikes)) % count;
+      // Which way every neuron is reached from the root.
+      const before = new Int32Array(count).fill(-1), queue = [[root, 0]];
+      before[root] = root;
+      let far = root, best = 0;
+      for (let head = 0; head < queue.length; head++) {
+        const [i, depth] = queue[head];
+        const d = Math.hypot(...spot(i).map((v, k) => v - spot(root)[k]));
+        if (d > best) { best = d; far = i; }
+        if (depth >= reach) continue;
+        for (const j of graph.nodes[i].out) if (before[j] < 0) { before[j] = i; queue.push([j, depth + 1]); }
+      }
+      const trunk = [far];
+      while (trunk[0] !== root) trunk.unshift(before[trunk[0]]);
+      const scale = r ? 0.7 : 1, wait = r * 0.09;
+      tint.setHSL(r ? (0.78 + r * 0.13) % 1 : 0.55, 1, 0.62);
+      trunk.forEach((i) => { seen[i] = 1; });
+      trunk.slice(1).forEach((j, step) => {
+        const path = jagged(spot(trunk[step]), spot(j), PIECES + 2, 0.3, wait + step * 0.05, 0.05, 0.085 * scale, tint);
+        if (rand() < 0.75) twig(path[2 + Math.floor(rand() * (PIECES - 2))], wait + step * 0.05 + 0.04, 0.03 * scale, tint);
+      });
+      // Branches: out from the trunk, neighbour by neighbour, thinner the further they go.
+      const branches = trunk.map((i, step) => [i, 0, step * 0.05]);
+      for (let head = 0; head < branches.length; head++) {
+        const [i, depth, when] = branches[head];
+        if (depth >= spread) continue;
+        let taken = 0;
+        for (const j of graph.nodes[i].out) {
+          if (seen[j] || taken >= (depth ? 2 : 3)) continue;
+          seen[j] = 1; taken++;
+          tint.setHSL((0.5 + ((j * 0.618) % 1) * 0.42) % 1, 1, 0.6);
+          const later = when + 0.06 + rand() * 0.04;
+          const path = jagged(spot(i), spot(j), PIECES, 0.24, wait + when, later - when, [0.046, 0.03, 0.022][Math.min(depth, 2)] * scale, tint);
+          if (rand() < 0.3) twig(path[3], wait + when + 0.04, 0.018 * scale, tint);
+          branches.push([j, depth + 1, later]);
         }
       }
+      // A knot of light where the strike begins and where it lands.
+      tint.setHSL(0.55, 1, 0.7);
+      segment(spot(root), spot(root), wait, wait, 0.2 * scale, tint);
+      segment(spot(far), spot(far), wait + trunk.length * 0.05, wait + trunk.length * 0.05, 0.17 * scale, tint);
     }
-    boltGeo.setDrawRange(0, vertices);
+    boltGeo.setDrawRange(0, segments * 6);
     for (const key in boltGeo.attributes) boltGeo.attributes[key].needsUpdate = true;
   }
 
   let struck = 0;
   return {
     group,
-    get bolts() { return vertices / 2; },
+    get bolts() { return segments; },
     /** How strongly the lightning is drawn right now. */
-    get shown() { return lines.visible && group.visible ? 1 : 0; },
-    update(dt, level) {
+    get shown() { return lines.visible && group.visible ? boltUniforms.uShow.value : 0; },
+    /** `home`: how much of the picture the brain of the first page is (0..1). */
+    update(dt, level, home) {
       if (storm.since >= 0 && struck !== storm.flashes) { struck = storm.flashes; strike(storm.strength, storm.start); }
       const since = storm.since;
       const calm = state.reduced;
       const running = since >= 0 && since < LASTS;
       const s = storm.strength;
-      uniforms.uCharge.value = damp(uniforms.uCharge.value, calm ? 0 : storm.charge, storm.charge > 0 ? 7 : 12, dt);
+      // Elsewhere the storm would lie over pictures that show what is really known: it fades out.
+      const here = ramp(0.6, 0.97, home);
+      uniforms.uCharge.value = damp(uniforms.uCharge.value, calm ? 0 : storm.charge * here, storm.charge > 0 ? 7 : 12, dt);
+      // While the strike stands, the points around it step back.
+      uniforms.uStrike.value = running && !calm ? ramp(0, 0.22, since) * (1 - ramp(1.1, 2.6, since)) * here : 0;
       // Thrown apart fast, held for a breath, drawn home slowly.
-      uniforms.uBurst.value = running && !calm ? (0.25 + 0.75 * s) * ramp(0.45, 1.3, since) * (1 - ramp(1.9, LASTS - 0.1, since)) : 0;
+      uniforms.uBurst.value = running && !calm ? (0.25 + 0.75 * s) * ramp(0.75, 1.6, since) * (1 - ramp(2.1, LASTS - 0.1, since)) * here : 0;
       // With reduced motion only a soft glow of colour rises and fades.
       const colourful = running ? ramp(0, calm ? 1 : 0.35, since) * (1 - ramp(calm ? 1.6 : 2.4, LASTS, since)) * (0.45 + 0.55 * s) : 0;
       uniforms.uRainbow.value = Math.max(colourful * (calm ? 0.7 : 1), storm.charge * 0.3);
       boltUniforms.uSince.value = running && !calm ? since : -1;
+      boltUniforms.uShow.value = here;
       sparks.visible = uniforms.uCharge.value > 0.005;
       sparks.geometry.setDrawRange(0, level < 3 ? count : count >> 1);
-      lines.visible = beads.visible = thick[0].visible = thick[1].visible = running && !calm;
+      lines.visible = running && !calm && here > 0.01;
       group.visible = sparks.visible || lines.visible;
       if (since >= LASTS) storm.since = -1;
     },

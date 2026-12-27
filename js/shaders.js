@@ -1,7 +1,7 @@
 // GLSL for the living network. Colour management is off: values are written as seen.
 const COMMON = /* glsl */`
 uniform float uTime, uIntro, uCalm, uActive, uActiveMix, uPx, uHover, uWake, uEnd, uPeel, uAtlas;
-uniform float uCharge, uBurst, uRainbow;   // the thought storm
+uniform float uCharge, uBurst, uRainbow, uStrike;   // the thought storm
 uniform sampler2D tNodes;
 uniform vec3 uPal[5];
 uniform vec3 uRegionCol[5];
@@ -154,7 +154,7 @@ void main() {
     gl_PointSize = mix(gl_PointSize, max(1.0, (0.011 + bright * 0.035) * uPx / -mv.z), gone);
   }
   vColor = col;
-  vAlpha = alpha * depthFade * (0.15 + 0.85 * k) * behindAtlas();
+  vAlpha = alpha * depthFade * (0.15 + 0.85 * k) * behindAtlas() * (1.0 - 0.72 * uStrike);
 }
 `;
 
@@ -218,7 +218,7 @@ void main() {
   gl_Position = projectionMatrix * mv;
   float depthFade = clamp(1.0 - (-mv.z - length(cameraPosition)) * 0.45, 0.25, 1.3);
   vColor = col;
-  vAlpha = alpha * depthFade * grow * uBrain * behindAtlas();
+  vAlpha = alpha * depthFade * grow * uBrain * behindAtlas() * (1.0 - 0.8 * uStrike);
 }
 `;
 
@@ -250,7 +250,7 @@ void main() {
   gl_PointSize = uPx * (0.055 + uCharge * 0.008 + flash * 0.11 + hov * 0.16 + act * 0.02) / -mv.z;
   float depthFade = clamp(1.0 - (-mv.z - length(cameraPosition)) * 0.42, 0.3, 1.2);
   vColor = col + vec3(flash * 0.7 + hov * 0.4);
-  vAlpha = (0.6 * dim + flash + hov) * depthFade * uBrain * smoothstep(0.5, 1.0, uIntro) * behindAtlas();
+  vAlpha = (0.6 * dim + flash + hov) * depthFade * uBrain * smoothstep(0.5, 1.0, uIntro) * behindAtlas() * (1.0 - 0.55 * uStrike);
 }
 `;
 

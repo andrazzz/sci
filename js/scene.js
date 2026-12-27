@@ -265,7 +265,7 @@ export function createScene(canvas) {
     stale = true;
 
     // Keep the additive glow from burning out where points crowd together.
-    tempest.update(dt, quality.level);
+    tempest.update(dt, quality.level, weights.brain);
     bloom.strength = lerp(0.45, 0.35, weights.synapse) + u.uCharge.value * 0.1 + u.uRainbow.value * 0.08;
     dust.rotation.y = state.time * 0.008;
     synapse.update(sim, weights.synapse);

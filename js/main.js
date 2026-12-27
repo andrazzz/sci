@@ -392,9 +392,13 @@ function frame(now) {
   run('pointer threads', () => threads.frame(real, scene.nearest));
   run('quality', () => scene.watchQuality(ms));
 }
-// Tests stop the clock and drive the ride frame by frame.
+// Tests stop the clock and drive a ride or a storm frame by frame.
 let held = false;
-function film(dt) { ride.frame(dt); scene.update(dt, sim); }
+function film(dt) {
+  if (state.ride) ride.frame(dt);
+  else { storm.frame(dt); state.time += dt; }
+  scene.update(dt, sim);
+}
 // A visitor's own wave stays on screen without spontaneous ones competing.
 let quietUntil = 0;
 on('wave', () => { quietUntil = state.time + 4; });

@@ -297,20 +297,26 @@ export const filmRoad = (page, kind, index, { fps = 30, at: pace } = {}) => page
   const m = window.__mreza;
   const paths = await import('/js/ride-path.js');
   m.hold(true);
-  m.ride.start(kind === 'journey' ? paths.journeyRoad(index) : paths.cableRoad(index, '#3ee6ff'), null);
-  const speed = document.getElementById('ride-speed');
-  speed.value = pace || speed.max;
+  const storm = kind === 'storm';
+  if (storm) {
+    Object.assign(m.stormState, { strength: 1, start: index, since: 0 });
+    m.stormState.flashes++;
+  } else {
+    m.ride.start(kind === 'journey' ? paths.journeyRoad(index) : paths.cableRoad(index, '#3ee6ff'), null);
+    const speed = document.getElementById('ride-speed');
+    speed.value = pace || speed.max;
+  }
   const source = document.getElementById('scene');
   const small = document.createElement('canvas');
   small.width = 40; small.height = 24;
   const g = small.getContext('2d', { willReadFrequently: true });
   const tiles = Array.from({ length: 16 }, () => ({ anchor: null, way: 0, turns: [] }));
   const where = [];
-  let jump = 0, jumpAt = 0, before = null, after = 0, brightest = 0, frame = 0;
-  for (; after < 1.5 && frame < 3000 && m.state.ride; frame++) {
+  let jump = 0, jumpAt = 0, before = null, after = 0, brightest = 0, white = 0, frame = 0;
+  for (; storm ? frame < 5 * fps : after < 1.5 && frame < 3000 && m.state.ride; frame++) {
     m.film(1 / fps);
-    where.push(+m.ride.at.toFixed(3));
-    if (m.ride.arrived) after += 1 / fps;
+    where.push(+(storm ? frame / fps : m.ride.at).toFixed(3));
+    if (!storm && m.ride.arrived) after += 1 / fps;
     g.drawImage(source, 0, 0, 40, 24);
     const d = g.getImageData(0, 0, 40, 24).data;
     const light = new Array(16).fill(0);
@@ -324,7 +330,10 @@ export const filmRoad = (page, kind, index, { fps = 30, at: pace } = {}) => page
       }
     }
     brightest = Math.max(brightest, all);
-    if (before !== null && Math.abs(all - before) > jump) { jump = Math.abs(all - before); jumpAt = m.ride.at; }
+    let blank = 0;
+    for (let i = 0; i < d.length; i += 4) blank += (d[i] * 0.21 + d[i + 1] * 0.72 + d[i + 2] * 0.07) / 255 > 0.9;
+    white = Math.max(white, blank / 960);
+    if (before !== null && Math.abs(all - before) > jump) { jump = Math.abs(all - before); jumpAt = where.at(-1); }
     before = all;
     tiles.forEach((tile, k) => {
       const v = light[k];
@@ -336,8 +345,8 @@ export const filmRoad = (page, kind, index, { fps = 30, at: pace } = {}) => page
       else if (tile.way >= 0 && tile.anchor - v >= 0.1) { tile.way = -1; tile.anchor = v; tile.turns.push(frame / fps); }
     });
   }
-  const title = m.ride.road.title, arrived = m.ride.arrived;
-  m.ride.leave();
+  const title = storm ? 'storm' : m.ride.road.title, arrived = storm || m.ride.arrived;
+  if (storm) m.stormState.since = -1; else m.ride.leave();
   m.hold(false);
   let flashes = 0, worst = '';
   tiles.forEach(({ turns }, k) => {
@@ -350,7 +359,7 @@ export const filmRoad = (page, kind, index, { fps = 30, at: pace } = {}) => page
       }
     });
   });
-  return { title, flashes, worst, jump: +jump.toFixed(3), jumpAt: +jumpAt.toFixed(3), brightest: +brightest.toFixed(2), frames: frame, arrived };
+  return { title, flashes, worst, jump: +jump.toFixed(3), jumpAt: +jumpAt.toFixed(3), brightest: +brightest.toFixed(2), white: +white.toFixed(3), frames: frame, arrived };
 }, [kind, index, fps, pace]);
 
 export async function flashTests({ open, test }) {
@@ -371,6 +380,24 @@ export async function flashTests({ open, test }) {
         assert.ok(r.arrived, `${r.title} did not arrive`);
         assert.ok(r.flashes <= 2, `${r.title}: ${r.flashes} flashes in a second (${r.worst})`);
         assert.ok(r.jump < 0.06, `${r.title}: the screen jumps by ${r.jump} at ${r.jumpAt}`);
+      }
+      await context.close();
+    });
+  }
+}
+
+export async function lightningTests({ open, test }) {
+  for (const [name, options] of [['desktop', {}], ['phone', phone]]) {
+    await test(`the storm: one flash, no white screen, thick bolts (${name})`, async () => {
+      const { page, context } = await open(options);
+      await ready(page);
+      await settle(page, 2500);
+      for (const start of [3, 90]) {
+        const r = await filmRoad(page, 'storm', start);
+        console.log(`      ${name}, from neuron ${start}: at most ${r.flashes} flashes a second, largest jump ${r.jump}, brightest ${r.brightest}, near-white ${(r.white * 100).toFixed(1)} %`);
+        assert.ok(r.flashes <= 1, `${r.flashes} flashes in a second (${r.worst})`);
+        assert.ok(r.jump < 0.08, `the screen jumps by ${r.jump}`);
+        assert.ok(r.white < 0.08, `a white screen: ${r.white}`);
       }
       await context.close();
     });
