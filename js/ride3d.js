@@ -13,7 +13,7 @@ const SAMPLES = 900;
 let clouds = null; // the structures, made on the first ride
 
 const vertex = (point) => /* glsl */`
-uniform float uTime, uPx, uCalm;
+uniform float uTime, uPx, uCalm, uSpeed, uBend;
 attribute vec3 aCol, aDir;
 attribute float aU, aSeed, aKind, aSize;
 varying vec3 vColor;
@@ -24,11 +24,13 @@ void main() {
   if (aKind < 0.5) {                 // fibre: pulses run along it
     float head = fract(aU * 7.0 - uTime * (0.6 + aSeed) * uCalm + aSeed * 9.0);
     float pulse = pow(head, 9.0);
-    alpha = 0.1 + pulse * 0.7;
+    alpha = 0.1 + pulse * 0.7 / (1.0 + 0.5 * uSpeed);
   } else if (aKind < 1.5) {          // spark: a streak rushing towards the rider
     float f = fract(uTime * (0.7 + aSeed * 1.4) * uCalm + aSeed * 17.0);
     p -= aDir * f * 2.6;
-    alpha = sin(f * 3.14159) * 0.8;
+    alpha = sin(f * 3.14159) * 0.8 / (1.0 + 0.5 * uSpeed); // a longer streak, a paler one
+    // The faster the ride, the longer the streaks: speed is shown by motion, not by light.
+    ${point ? '' : 'if (aSize > 0.5) p += aDir * 0.45 * uSpeed;'}
   } else if (aKind < 2.5) {          // membrane ring, breathing
     p += aDir * 0.05 * sin(uTime * 2.0 * uCalm + aU * 90.0);
     alpha = 0.5;
@@ -43,8 +45,9 @@ void main() {
   float d = -mv.z;
   ${point ? 'gl_PointSize = clamp(uPx * aSize / max(d, 0.05), 1.0, 90.0);' : ''}
   vColor = aCol + (aKind < 0.5 ? pow(fract(aU * 7.0 - uTime * (0.6 + aSeed) * uCalm + aSeed * 9.0), 14.0) * 0.6 : 0.0);
-  // Far things sink into the dark, the nearest ones never fill the screen.
-  vAlpha = alpha * exp(-d * 0.085) * smoothstep(0.08, 0.7, d);
+  // Far things sink into the dark. The nearest ones are the largest and pass the quickest, so they
+  // fade out early, earlier still at speed: nothing blinks by beside the eyes.
+  vAlpha = alpha * (1.0 - 0.6 * uBend) * exp(-d * 0.085) * smoothstep(0.2, 1.3 + 0.4 * min(uSpeed, 2.5), d);
 }
 `;
 const lineFragment = 'varying vec3 vColor; varying float vAlpha; void main() { gl_FragColor = vec4(vColor, vAlpha); }';
@@ -63,18 +66,20 @@ void main() {
 }
 `;
 const wallFragment = /* glsl */`
-uniform float uTime, uCalm, uLength;
+uniform float uTime, uCalm, uLength, uSpeed, uBend;
 uniform vec3 uColor, uColorB;
 varying vec2 vUv;
 varying float vDepth;
 void main() {
   float x = vUv.x * uLength, a = vUv.y * 6.28318;
   float strands = pow(abs(sin(a * 4.0 + x * 1.1)), 26.0) + 0.7 * pow(abs(sin(a * 7.0 - x * 0.8 + 1.7)), 40.0);
-  float ribs = pow(abs(sin(x * 3.5)), 60.0) * 0.45;
+  // Ribs passing several times a second would strobe: they give way as the ride speeds up.
+  float ribs = pow(abs(sin(x * 3.5)), 60.0) * 0.45 * (1.0 - smoothstep(0.3, 1.1, uSpeed));
   float packet = pow(fract(x * 0.16 - uTime * 0.9 * uCalm + sin(a * 3.0) * 0.21), 7.0);
   vec3 col = mix(uColor, uColorB, 0.5 + 0.5 * sin(x * 0.55 + a));
   float light = 0.022 + strands * (0.09 + packet * 0.55) + ribs * 0.22 + packet * 0.05;
-  gl_FragColor = vec4(col + packet * strands * 0.5, light * exp(-vDepth * 0.2) * smoothstep(0.15, 1.0, vDepth));
+  // The wall right beside the rider covers much of the screen: it stays dim, more so at speed.
+  gl_FragColor = vec4(col + packet * strands * 0.5, light * (1.0 - 0.6 * uBend) * exp(-vDepth * 0.2) * smoothstep(0.15, 1.6 + min(uSpeed, 2.5) * 0.7, vDepth));
 }
 `;
 
@@ -132,7 +137,7 @@ export function buildRide(road) {
     const u = i / SAMPLES;
     q.copy(p).addScaledVector(dir, 0.1 + rand() * 0.45);
     lines.add(p, c, 1, { u, seed, dir });
-    lines.add(q, c, 1, { u, seed, dir });
+    lines.add(q, c, 1, { u, seed, dir, size: 1 }); // the far end of the streak
     if (k % 3 === 0) dots.add(q, c, 1, { u, seed, dir, size: 0.035 });
   }
   // Membrane rings give the sense of speed.
@@ -196,12 +201,12 @@ export function buildRide(road) {
     dots.add(p, k % 3 ? last : colours[1 + arm], 4, { seed: rand(), size: 0.035 + (1 - far) * 0.04 });
   }
 
-  const uniforms = { uTime: { value: 0 }, uPx: { value: 800 }, uCalm: { value: 1 } };
+  const uniforms = { uTime: { value: 0 }, uPx: { value: 800 }, uCalm: { value: 1 }, uSpeed: { value: 0 }, uBend: { value: 0 } };
   const material = (point) => new THREE.ShaderMaterial({
     uniforms, vertexShader: vertex(point), fragmentShader: point ? pointFragment : lineFragment,
     transparent: true, depthWrite: false, depthTest: false, blending: THREE.AdditiveBlending,
   });
-  const wallUniforms = { uTime: uniforms.uTime, uCalm: uniforms.uCalm, uLength: { value: length }, uColor: { value: colours[0] }, uColorB: { value: colours[4] } };
+  const wallUniforms = { uTime: uniforms.uTime, uCalm: uniforms.uCalm, uSpeed: uniforms.uSpeed, uBend: uniforms.uBend, uLength: { value: length }, uColor: { value: colours[0] }, uColorB: { value: colours[4] } };
   const wall = new THREE.Mesh(new THREE.TubeGeometry(curve, small ? 420 : 800, RADIUS * 1.35, small ? 18 : 28, false), new THREE.ShaderMaterial({
     uniforms: wallUniforms, vertexShader: wallVertex, fragmentShader: wallFragment, side: THREE.DoubleSide,
     transparent: true, depthWrite: false, depthTest: false, blending: THREE.AdditiveBlending,
@@ -225,6 +230,10 @@ export function buildRide(road) {
   const camera = new THREE.PerspectiveCamera(82, 1, 0.05, 90);
   const eye = new THREE.Vector3(), ahead = new THREE.Vector3();
   let fov = 82, pixels = 800;
+  // Where the eyes and the head point. They turn over a stretch of road, not at once: the road of a
+  // journey can turn straight back, and the whole picture must not change between two frames.
+  const gaze = new THREE.Vector3(), head = new THREE.Vector3(), want = new THREE.Vector3();
+  let was = -1;
 
   /** A point of the road at u (0..1), written into out. */
   function at(u, out) {
@@ -232,8 +241,19 @@ export function buildRide(road) {
     return out.lerpVectors(points[i], points[i + 1], f - i);
   }
 
+  // How sharply the road bends around each sample: the angle it turns over a unit and a half.
+  const span = Math.max(1, Math.round(SAMPLES * 0.75 / length));
+  const bend = Float32Array.from({ length: SAMPLES + 1 }, (_, i) => frames.tangents[Math.max(0, i - span)].angleTo(frames.tangents[Math.min(SAMPLES, i + span)]));
+
   const stage = {
     scene, camera, gates, length,
+    /** The part of the speed to keep here: the ride brakes into tight bends, where all of the view swings. */
+    brake(u) {
+      const i = Math.round(clamp(u, 0, 1) * SAMPLES);
+      let most = 0;
+      for (let k = Math.max(0, i - span); k <= Math.min(SAMPLES, i + span); k++) most = Math.max(most, bend[k]);
+      return 1 - 0.5 * clamp((most - 0.6) / 1.4, 0, 1);
+    },
     /** Where the rider is: along the road, looking a little aside, at a speed. */
     place(u, yaw, pitch, speed) {
       at(u, eye);
@@ -241,14 +261,27 @@ export function buildRide(road) {
       const i = Math.round(clamp(u, 0, 1) * SAMPLES);
       // Past the end of the road, look on along it.
       if (u + 0.9 / length > 1) ahead.addScaledVector(frames.tangents[SAMPLES], (u + 0.9 / length - 1) * length);
-      at(u + 7 / length, beacon.position);
-      if (u + 7 / length > 1) beacon.position.addScaledVector(frames.tangents[SAMPLES], (u + 7 / length - 1) * length);
+      const moved = Math.abs(u - was) * length;
+      const jumped = was < 0 || moved > 3; // a step of the ride without flight
+      was = u;
+      const k = jumped ? 1 : 1 - Math.exp(-moved / 1.6);
+      want.copy(ahead).sub(eye).normalize();
+      // Straight back has no side to turn to: lean one way first.
+      if (!jumped && gaze.dot(want) < -0.98) want.addScaledVector(frames.normals[i], 0.4).normalize();
+      gaze.lerp(want, k).normalize();
+      head.lerp(frames.normals[i], k).normalize();
+      // Always the same way off, so it never swells across the screen where the road turns back.
+      beacon.position.copy(gaze).multiplyScalar(7).add(eye);
       camera.position.copy(eye);
-      camera.up.copy(frames.normals[i]);
-      camera.lookAt(ahead);
+      camera.up.copy(head);
+      camera.lookAt(ahead.copy(eye).add(gaze));
       camera.rotateY(yaw);
       camera.rotateX(pitch);
       const wide = state.reduced ? 78 : 76 + Math.min(speed, 2.5) * 9;
+      uniforms.uSpeed.value = state.reduced ? 0 : speed;
+      // Where the road bends hard the whole view swings: its lines are drawn paler there.
+      const tight = clamp((bend[i] - 0.4) / 1.2, 0, 1);
+      uniforms.uBend.value = jumped ? tight : uniforms.uBend.value + (tight - uniforms.uBend.value) * k;
       if (Math.abs(wide - fov) > 0.3) { fov = wide; camera.fov = fov; camera.updateProjectionMatrix(); }
       camera.updateMatrixWorld();
     },

@@ -289,25 +289,27 @@ export async function mendedTests({ open, test }) {
 }
 
 /**
- * Film a ride with a fixed clock at top speed, from the first metre to the spiral at its end, and
+ * Film a ride with a fixed clock (at top speed unless `at` says otherwise), from the first metre to the spiral at its end, and
  * measure every picture: flashes (pairs of opposite changes of lightness of at least 0.1) per tile of
  * a 4 × 4 grid, the most within one second, and the largest jump of the whole screen between two pictures.
  */
-export const filmRoad = (page, kind, index, fps = 30) => page.evaluate(async ([kind, index, fps]) => {
+export const filmRoad = (page, kind, index, { fps = 30, at: pace } = {}) => page.evaluate(async ([kind, index, fps, pace]) => {
   const m = window.__mreza;
   const paths = await import('/js/ride-path.js');
   m.hold(true);
   m.ride.start(kind === 'journey' ? paths.journeyRoad(index) : paths.cableRoad(index, '#3ee6ff'), null);
   const speed = document.getElementById('ride-speed');
-  speed.value = speed.max;
+  speed.value = pace || speed.max;
   const source = document.getElementById('scene');
   const small = document.createElement('canvas');
   small.width = 40; small.height = 24;
   const g = small.getContext('2d', { willReadFrequently: true });
   const tiles = Array.from({ length: 16 }, () => ({ anchor: null, way: 0, turns: [] }));
+  const where = [];
   let jump = 0, jumpAt = 0, before = null, after = 0, brightest = 0, frame = 0;
   for (; after < 1.5 && frame < 3000 && m.state.ride; frame++) {
     m.film(1 / fps);
+    where.push(+m.ride.at.toFixed(3));
     if (m.ride.arrived) after += 1 / fps;
     g.drawImage(source, 0, 0, 40, 24);
     const d = g.getImageData(0, 0, 40, 24).data;
@@ -337,16 +339,19 @@ export const filmRoad = (page, kind, index, fps = 30) => page.evaluate(async ([k
   const title = m.ride.road.title, arrived = m.ride.arrived;
   m.ride.leave();
   m.hold(false);
-  let flashes = 0;
-  for (const { turns } of tiles) {
+  let flashes = 0, worst = '';
+  tiles.forEach(({ turns }, k) => {
     turns.forEach((t, i) => {
       let n = 0;
       while (turns[i + n] < t + 1) n++;
-      flashes = Math.max(flashes, Math.ceil(n / 2));
+      if (Math.ceil(n / 2) > flashes) {
+        flashes = Math.ceil(n / 2);
+        worst = `tile ${k}, along the road at ${turns.slice(i, i + n).map((t) => where[Math.round(t * fps)]).join(' ')}`;
+      }
     });
-  }
-  return { title, flashes, jump: +jump.toFixed(3), jumpAt: +jumpAt.toFixed(3), brightest: +brightest.toFixed(2), frames: frame, arrived };
-}, [kind, index, fps]);
+  });
+  return { title, flashes, worst, jump: +jump.toFixed(3), jumpAt: +jumpAt.toFixed(3), brightest: +brightest.toFixed(2), frames: frame, arrived };
+}, [kind, index, fps, pace]);
 
 export async function flashTests({ open, test }) {
   for (const [name, options, roads] of [
@@ -358,11 +363,13 @@ export async function flashTests({ open, test }) {
       await ready(page);
       const found = [];
       for (const [kind, i] of roads) found.push(await filmRoad(page, kind, i));
+      // The loop of the first journey is the hardest stretch: there also at the speeds below the top.
+      for (const at of [100, 200]) found.push(await filmRoad(page, 'journey', 0, { at }));
       const most = Math.max(...found.map((r) => r.flashes)), jump = Math.max(...found.map((r) => r.jump));
       console.log(`      ${found.length} roads, ${found.reduce((a, r) => a + r.frames, 0)} pictures: at most ${most} flashes a second, largest jump ${jump.toFixed(3)}, brightest picture ${Math.max(...found.map((r) => r.brightest))}`);
       for (const r of found) {
         assert.ok(r.arrived, `${r.title} did not arrive`);
-        assert.ok(r.flashes <= 2, `${r.title}: ${r.flashes} flashes in a second`);
+        assert.ok(r.flashes <= 2, `${r.title}: ${r.flashes} flashes in a second (${r.worst})`);
         assert.ok(r.jump < 0.06, `${r.title}: the screen jumps by ${r.jump} at ${r.jumpAt}`);
       }
       await context.close();

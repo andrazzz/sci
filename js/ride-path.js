@@ -60,9 +60,13 @@ export function journeyRoad(j) {
   const journey = JOURNEYS[j];
   const stops = [], points = [];
   let last = null;
+  const made = [];
   const leg = (from, to) => {
-    // The same bow as the signal of the journey draws.
-    const m = [(from[0] + to[0]) * 0.72, (from[1] + to[1]) / 2 + 0.55, (from[2] + to[2]) / 2];
+    // The same bow as the signal of the journey draws. A way back over the same leg swings aside, so
+    // the road makes a loop there instead of turning on the spot.
+    const back = made.some(([a, b]) => far(a, to) < 0.05 && far(b, from) < 0.05);
+    made.push([from, to]);
+    const m = [(from[0] + to[0]) * 0.72, (from[1] + to[1]) / 2 + (back ? 1.1 : 0.55), (from[2] + to[2]) / 2 + (back ? 0.9 : 0)];
     for (let i = points.length ? 1 : 0; i <= ARC; i++) {
       const e = i / ARC, u = 1 - e;
       points.push([0, 1, 2].map((k) => u * u * from[k] + 2 * u * e * m[k] + e * e * to[k]));

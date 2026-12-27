@@ -177,7 +177,7 @@ export function initRide({ scene, build, audio, onLeave }) {
     } else {
       // Off with a push, easing into the destination.
       const ease = Math.min(1, 0.2 + clock / 1.6) * Math.min(1, 0.3 + (1 - u) * 9);
-      pace = speed.value / 100 * ease;
+      pace = speed.value / 100 * ease * stage.brake(u);
       u += dt * pace / seconds;
       const next = road.stops[passed + 1];
       if (next && u >= next.u - 1.4 / stage.length) {
