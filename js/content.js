@@ -6,10 +6,11 @@ export const FX = {
     button: 'Nevihta misli', hint: 'drži', label: 'Nevihta misli: drži in spusti',
     charging: (percent) => `Nevihta misli se nabira: ${percent} %. Spusti, da udari.`,
     broke: 'Nevihta misli! Predstava 2191, ne posnetek možganov.',
+    tag: 'Nevihta misli: predstava 2191, ne posnetek',
   },
   play: {
     button: 'Zaigraj na možgane', title: 'Možgani so glasbilo',
-    how: 'Vleci ali drsi čez nevrone. Igraš lahko tudi s tipkami A–L, Q–P in Z–M.',
+    how: 'Vleci ali drsi čez nevrone. Igraš lahko tudi s tipkami A–L, Q–P in Y–M.',
     howTouch: 'Tapni ali vleci čez nevrone.',
     silent: 'Zvok je izklopljen.', sound: 'Vklopi zvok',
     loop: 'Ponovi kot zanko', stop: 'Ustavi zanko', clear: 'Počisti', close: 'Končaj (Esc)',

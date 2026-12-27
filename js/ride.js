@@ -1,14 +1,14 @@
 // "Zajahaj signal": the visitor rides a signal along the real cable, first person, and comes out
 // where it leads. Leaving returns exactly to the view from before.
 import { state, emit } from './state.js';
-import { FX } from './content.js';
+import { FX, SOUND } from './content.js';
 import { el, tag } from './cite.js';
 import { clamp, damp } from './util.js';
 
 const STILL = 3.4;     // reduced motion: seconds at each stop
 const LINGER = 4.5;    // seconds at the destination before going back
 
-export function initRide({ scene, build }) {
+export function initRide({ scene, build, audio, onLeave }) {
   const place = el('p', 'ride-place');
   place.setAttribute('aria-live', 'polite');
   const kicker = el('p', 'ride-kicker');
@@ -23,12 +23,26 @@ export function initRide({ scene, build }) {
   nextButton.type = 'button'; nextButton.id = 'ride-next';
   const leaveButton = el('button', 'ghost', FX.ride.leave);
   leaveButton.type = 'button'; leaveButton.id = 'ride-leave';
+  // The header is out of sight during a ride: the sound has its button here as well.
+  const soundWord = el('span', null, audio.on ? SOUND.on : SOUND.off);
+  const soundButton = el('button', 'ghost', el('i'), soundWord);
+  soundButton.type = 'button'; soundButton.id = 'ride-sound';
+  soundButton.setAttribute('aria-pressed', String(audio.on));
+  soundButton.addEventListener('click', () => audio.toggle());
+  audio.changed((playing) => {
+    soundButton.setAttribute('aria-pressed', String(playing));
+    soundWord.textContent = playing ? SOUND.on : SOUND.off;
+  });
   const names = el('div', 'ride-names');
   names.setAttribute('aria-hidden', 'true');
+  const middle = el('div', 'ride-middle', kicker, place);
+  let floor = 0; // where the big words begin: names of stations stay above
+  const measure = () => { floor = middle.getBoundingClientRect().top; };
+  window.addEventListener('resize', () => { if (state.ride) measure(); });
   const overlay = el('div', 'ride', names,
     el('div', 'ride-top', el('p', 'ride-tag fiction', tag('fiction'), ' ', FX.ride.tag), title),
-    el('div', 'ride-middle', kicker, place),
-    el('div', 'ride-foot', track, el('div', 'ride-row', speedLabel, nextButton, leaveButton), el('p', 'ride-hint', FX.ride.look)));
+    middle,
+    el('div', 'ride-foot', track, el('div', 'ride-row', speedLabel, nextButton, soundButton, leaveButton), el('p', 'ride-hint', FX.ride.look)));
   overlay.id = 'ride';
   overlay.hidden = true;
   overlay.setAttribute('role', 'dialog');
@@ -49,6 +63,7 @@ export function initRide({ scene, build }) {
     place.classList.remove('arrive');
     void place.offsetWidth;
     place.classList.add('arrive');
+    measure();
   }
 
   function start(made, trigger) {
@@ -97,6 +112,7 @@ export function initRide({ scene, build }) {
     document.body.classList.remove('riding');
     emit('rush', 0);
     back?.focus({ preventScroll: true });
+    onLeave?.();
   }
 
   function arrive() {
@@ -188,7 +204,7 @@ export function initRide({ scene, build }) {
       if (!show) continue;
       const x = Math.round((projected.x + 1) / 2 * window.innerWidth);
       let y = Math.round((1 - projected.y) / 2 * window.innerHeight - 40 - 180 / (near + 2));
-      y = Math.max(130, y);
+      y = Math.max(130, Math.min(y, Math.round(floor) - 40));
       if (x !== label.x || y !== label.y) { label.x = x; label.y = y; label.node.style.transform = `translate(${x}px, ${y}px)`; }
     }
   }

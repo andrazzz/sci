@@ -220,7 +220,7 @@ export async function mendedTests({ open, test }) {
     const was = await read(page, () => window.__mreza.audio.on);
     await page.click('#ride-sound');
     assert.equal(await read(page, () => window.__mreza.audio.on), !was);
-    assert.equal(await page.getAttribute('#ride-sound', 'aria-pressed'), String(!was));
+    await until(page, `document.getElementById('ride-sound').getAttribute('aria-pressed') === '${!was}'`);
     await page.click('#ride-sound');
     for (let i = 0; i < 8; i++) {
       await page.keyboard.press('Tab');

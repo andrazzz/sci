@@ -339,6 +339,10 @@ input:focus-visible + .wire { outline: 3px solid var(--yellow); outline-offset: 
 .fx-button small { font-size: 0.72rem; color: var(--yellow); border: 1px solid rgb(255 216 77 / 0.5); border-radius: 20px; padding: 0 7px; }
 body.charging .storm-button { box-shadow: 0 0 40px var(--yellow); }
 body.charging { user-select: none; -webkit-user-select: none; }
+/* A swipe from these buttons still scrolls the page; holding still charges the storm. */
+.fx-button.play-button { touch-action: auto; }
+.fx-button.storm-button { touch-action: pan-y; }
+.storm-tag { display: none; position: fixed; z-index: 14; left: 12px; right: 12px; top: 66px; margin: 0; text-align: center; font-size: 0.8rem; pointer-events: none; text-shadow: 0 0 12px #0e0528, 0 1px 4px #0e0528; }
 .hero :is(h1, .lead, .count-line, .legend) { transition: opacity 0.5s; }
 .charge-ring { position: fixed; z-index: 14; left: -60px; top: -60px; width: 120px; height: 120px; border-radius: 50%; pointer-events: none;
   background: conic-gradient(var(--cyan), var(--magenta) calc(var(--p, 0) * 0.6%), var(--yellow) calc(var(--p, 0) * 1%), rgb(196 170 255 / 0.18) 0);
@@ -364,7 +368,7 @@ body.playing #cursor-web { visibility: hidden; }
 
 /* Inside a cable. */
 html:has(body.riding), html:has(body.playing) { overflow: hidden; }
-body.riding main, body.riding .top, body.riding .rail, body.riding #cursor-web, body.riding .tip { visibility: hidden; }
+body.riding main, body.riding .top, body.riding .rail, body.riding .skip, body.riding #cursor-web, body.riding .tip { visibility: hidden; }
 body.riding #scene { opacity: 1 !important; visibility: visible; }
 .ride { position: fixed; inset: 0; z-index: 25; display: flex; flex-direction: column; justify-content: space-between; align-items: center; text-align: center; padding: 18px 16px 16px; touch-action: none; cursor: grab; user-select: none; -webkit-user-select: none;
   background: radial-gradient(120% 90% at 50% 50%, transparent 55%, rgb(10 3 30 / 0.75)); }
@@ -383,6 +387,7 @@ body.riding #scene { opacity: 1 !important; visibility: visible; }
 .ride-row { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 12px 18px; }
 .ride-speed { display: flex; align-items: center; gap: 10px; font-weight: 600; }
 .ride-speed input { width: 170px; }
+#ride-sound { display: inline-flex; align-items: center; gap: 8px; }
 .ride-hint { margin: 8px auto 0; font-size: 0.8rem; color: var(--soft); }
 .ride-names { position: absolute; inset: 0; pointer-events: none; overflow: hidden; }
 .ride-name { position: absolute; left: 0; top: 0; translate: -50% 0; white-space: nowrap; padding: 4px 14px; border-radius: 30px; font-size: 0.9rem; font-weight: 600; background: rgb(16 6 44 / 0.75); border: 1px solid var(--c, #a86bff); box-shadow: 0 0 20px -4px var(--c, #a86bff); opacity: 0; transition: opacity 0.4s; }
@@ -398,6 +403,7 @@ body.riding #scene { opacity: 1 !important; visibility: visible; }
   .hero .actions { display: grid; grid-template-columns: 1fr 1fr; gap: 7px; }
   .hero .actions button { min-height: 40px; padding: 5px 8px; font-size: 0.86rem; gap: 7px; }
   .fx-button small { display: none; }
+  body.storming .storm-tag { display: block; }
   /* While the storm gathers and breaks, the words step back and the brain shows through. */
   body.storming .hero :is(h1, .lead, .count-line, .legend) { opacity: 0.12; }
   .play-head h2 { font-size: 1.15rem; }

@@ -2,7 +2,7 @@
 // A short click still starts an ordinary wave, and a drag still turns the brain.
 import { state, storm, emit } from './state.js';
 import { FX } from './content.js';
-import { el } from './cite.js';
+import { el, tag } from './cite.js';
 import { clamp } from './util.js';
 
 const WAIT = 300;      // ms held still before it starts to charge
@@ -21,6 +21,8 @@ export function initStorm({ hero, actions, status, scene, three }) {
   ring.hidden = true;
   ring.setAttribute('aria-hidden', 'true');
   document.body.append(ring);
+  // Small screens hide the status line, so the storm carries its label itself.
+  document.body.append(el('p', 'storm-tag fiction', tag('fiction'), ' ', FX.storm.tag));
 
   let press = null;      // { id, x, y } while something is held
   let charging = false, held = 0, shown = -1, said = -1, emitted = -1, last = -PAUSE, timer = 0, stormy = false, took = -1;
@@ -62,9 +64,15 @@ export function initStorm({ hero, actions, status, scene, three }) {
     emit('storm', strength);
   }
   function cancel() {
-    if (charging) status.textContent = '';
+    if (charging) {
+      status.textContent = '';
+      took = press?.id ?? -1; // the release that follows is no click
+    }
     end();
   }
+
+  // A release is only spoken for until the next press: nothing is left over to swallow a later click.
+  window.addEventListener('pointerdown', () => { took = -1; }, true);
 
   // ---- On the brain itself: hold still ----
   hero.addEventListener('pointerdown', (e) => {
@@ -73,7 +81,6 @@ export function initStorm({ hero, actions, status, scene, three }) {
     press = { id: e.pointerId, x: e.clientX, y: e.clientY };
     ring.style.transform = `translate(${e.clientX}px, ${e.clientY}px)`;
     ring.dataset.at = 'pointer';
-    took = -1;
     timer = setTimeout(begin, WAIT);
   });
   window.addEventListener('pointermove', (e) => {
@@ -115,6 +122,8 @@ export function initStorm({ hero, actions, status, scene, three }) {
     e.preventDefault();
     release();
   });
+  // A swipe that began on the button: the page scrolls and no click follows.
+  button.addEventListener('pointercancel', () => { spoke = false; });
   button.addEventListener('blur', () => { if (charging) release(); });
   button.addEventListener('contextmenu', (e) => e.preventDefault());
   // A screen reader only clicks: it gets a storm of middling strength.

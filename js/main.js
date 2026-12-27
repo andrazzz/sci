@@ -127,10 +127,15 @@ const play = initPlay({
   hero, actions: heroActions, scene: () => scene, three, audio,
   onChange: () => { storm.cancel(); setHover(-1); threads.leave(); },
 });
-const ride = initRide({ scene: () => scene, build: (made) => road.buildRide(made) });
+let resumeJourney = false;
+const ride = initRide({
+  scene: () => scene, build: (made) => road.buildRide(made), audio,
+  onLeave: () => { if (resumeJourney) journeys.play(true); resumeJourney = false; },
+});
 function rideAlong(make, trigger) {
   if (!scene) return;
-  if (journeys.playing) journeys.play(false);
+  resumeJourney = journeys.playing;
+  if (resumeJourney) journeys.play(false);
   storm.cancel();
   setHover(-1);
   threads.leave();

@@ -9,6 +9,7 @@ const TRAIL = 48;              // notes still glowing
 const FADE = 5;                // seconds a note stays on screen
 const KEPT = 48;               // notes remembered for the loop
 const GRID = 0.14, GAP = 1.1;  // the loop: notes on a grid, long pauses shortened
+// Physical keys (KeyboardEvent.code, named after the US layout), so every keyboard plays the same.
 const ROWS = ['qwertyuiop', 'asdfghjkl', 'zxcvbnm']; // high, middle, low
 const COLOURS = ['#ffd84d', '#a86bff', '#ff6f61', '#3ee6ff', '#ff4fd8', '#7dffb0'];
 
@@ -110,10 +111,15 @@ export function initPlay({ hero, actions, scene, three, audio, onChange }) {
     dirty = true;
   }
 
+  let before = null; // the view and the place of the page as they were
   function toggle(on) {
     if (on === state.play || (on && !scene())) return;
     state.play = on;
-    if (on) window.scrollTo({ top: 0, behavior: 'instant' });
+    if (on) {
+      const { yaw, pitch, dist } = three.view;
+      before = { scroll: window.scrollY, view: { yaw, pitch, dist } };
+      window.scrollTo({ top: 0, behavior: 'instant' });
+    }
     document.body.classList.toggle('playing', on);
     button.setAttribute('aria-pressed', String(on));
     bar.hidden = canvas.hidden = !on;
@@ -121,6 +127,10 @@ export function initPlay({ hero, actions, scene, three, audio, onChange }) {
     under.clear();
     clear();
     onChange(on);
+    if (!on) {
+      Object.assign(three.view, before.view, { lastInput: performance.now() / 1000 });
+      window.scrollTo({ top: before.scroll, behavior: 'instant' });
+    }
     if (on) closeButton.focus({ preventScroll: true });
     else button.focus({ preventScroll: true });
   }
@@ -141,9 +151,10 @@ export function initPlay({ hero, actions, scene, three, audio, onChange }) {
   for (const type of ['pointerup', 'pointercancel']) window.addEventListener(type, (e) => under.delete(e.pointerId));
 
   // ---- Keys: three rows are three heights, along a row from left to right ----
-  function key(letter) {
+  function key(code) {
     const view = scene();
-    const row = ROWS.findIndex((r) => r.includes(letter));
+    const letter = /^Key[A-Z]$/.test(code) ? code[3].toLowerCase() : '';
+    const row = letter ? ROWS.findIndex((r) => r.includes(letter)) : -1;
     if (!view || row < 0) return false;
     // Where the brain is on screen right now.
     let left = Infinity, right = -Infinity, top = Infinity, bottom = -Infinity;
@@ -164,10 +175,12 @@ export function initPlay({ hero, actions, scene, three, audio, onChange }) {
   }
   window.addEventListener('keydown', (e) => {
     if (!state.play || e.ctrlKey || e.metaKey || e.altKey) return;
+    // The volume slider keeps the keys that move it.
+    if (e.target.matches?.('input') && /^(Arrow|Page|Home|End)/.test(e.key)) return;
     if (['PageUp', 'PageDown', 'Home', 'End'].includes(e.key) || (e.key === ' ' && !e.target.closest('button'))) return e.preventDefault();
     if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') { e.preventDefault(); return three.orbit(e.key === 'ArrowLeft' ? -0.2 : 0.2, 0); }
     if (e.key === 'ArrowUp' || e.key === 'ArrowDown') { e.preventDefault(); return three.orbit(0, e.key === 'ArrowUp' ? 0.15 : -0.15); }
-    if (!e.repeat && e.key.length === 1) key(e.key.toLowerCase());
+    if (!e.repeat) key(e.code);
   });
 
   // ---- The glowing trails ----
