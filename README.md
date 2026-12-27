@@ -38,10 +38,12 @@ Brez WebGL se atlas in potovanja berejo kot besedilo.
 Vsi trije so predstava iz leta 2191 (tako so tudi označeni), ne prikaz pravih možganov. Brez WebGL so skriti.
 
 - **Nevihta misli**: na začetni strani pridrži možgane (ali gumb; s tipkovnico preslednico ali Enter) in spusti. Dlje ko držiš, močnejša je. Kratek klik še vedno sproži navaden signal, vlečenje vrti, poteg s prstom pomika stran. Med dvema nevihtama mine vsaj 3 s.
-- **Zaigraj na možgane**: vleci ali drsi čez nevrone oziroma igraj s tipkami A–L, Q–P in Z–M. Višina tona je višina nevrona, stran zvoka njegova stran, barva tona njegovo območje. »Ponovi kot zanko« predvaja zaigrano. `Esc` zapre.
+- **Zaigraj na možgane**: vleci ali drsi čez nevrone oziroma igraj s tipkami A–L, Q–P in Y–M (šteje lega tipke, zato velja za vsako razporeditev). Višina tona je višina nevrona, stran zvoka njegova stran, barva tona njegovo območje. »Ponovi kot zanko« predvaja zaigrano. `Esc` zapre.
 - **Zajahaj signal**: pri potovanjih misli ter pri vklopljeni povezavi ali na kartici kraja. Kamera zleti po kablu; hitrost uravnava drsnik (ali ↑ ↓), pogled vlečenje (ali ← →), `Esc` vrne natanko prejšnji pogled.
 
 Pri zmanjšanem gibanju (`prefers-reduced-motion`) je vožnja po korakih, nevihta pa le mehak sij barv.
+
+Vožnja tudi pri največji hitrosti utripne največ dvakrat na sekundo, nevihta največ enkrat; to meri `tests/review.mjs`.
 
 ## Zvok
 
