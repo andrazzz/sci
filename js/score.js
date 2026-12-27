@@ -359,6 +359,8 @@ export function createScore(ctx, { rand = Math.random, destination = ctx.destina
     get part() { return part; },
     get chord() { return chord; },
     get params() { return params; },
+    /** What the two continuous sounds are set to right now (tests). */
+    get levels() { return { charge: chargeOut.gain.value, wind: rush.gain.value }; },
 
     /** Begin (or begin again): the opening gesture, then the music. */
     start(t, { opening = true } = {}) {
@@ -385,6 +387,12 @@ export function createScore(ctx, { rand = Math.random, destination = ctx.destina
         [[1.15, 7, -0.5], [1.55, 11, 0.45], [2.05, 15, -0.1], [2.75, 16, 0.3]].forEach(([at, d, pan]) =>
           tone(t + at, midiOf(d, 2), { level: 0.13, pan, decay: 3.2, ratio: 3.5, index: 0.8, important: true }));
       }
+      // Switched off and on again quickly: the chord still sounds, another would only pile on it.
+      if (nextChord > t + 0.5) {
+        nextBeat = Math.max(nextBeat, t + 0.6);
+        nextStep = Math.max(nextStep, t + 0.8);
+        return;
+      }
       playChord(t, part === 'end' ? 'Home' : 'Dm9', params.len, opening ? 0.9 : 1.6);
       nextChord = t + params.len;
       nextBeat = t + (opening ? 2.6 : 0.6);
@@ -410,7 +418,7 @@ export function createScore(ctx, { rand = Math.random, destination = ctx.destina
       nextStep = Math.max(t + 0.3, Math.min(nextStep, t + 0.5));
       nextBeat = Math.min(nextBeat, t + 60 / params.bpm);
     },
-    setBand(t, mode) { band = mode; if (part === 'waves' || part === 'night') { apply(t); tone(t, midiOf(Object.keys(BANDS).indexOf(mode) * 2, 2), { level: 0.08, decay: 2.5 }); } },
+    setBand(t, mode, quiet) { band = mode; if (part === 'waves' || part === 'night') { apply(t); if (!quiet) tone(t, midiOf(Object.keys(BANDS).indexOf(mode) * 2, 2), { level: 0.08, decay: 2.5 }); } },
     setStage(t, name) { stage = name; if (part === 'night') { apply(t); nextChord = Math.min(nextChord, t + 1.5); } },
 
     neuron(t, { height, pan, region = -1, level = 0.1, short = false }) {
@@ -483,10 +491,10 @@ export function createScore(ctx, { rand = Math.random, destination = ctx.destina
         });
       }
     },
-    era(t, i) {
+    era(t, i, quiet) {
       era = i;
       if (part === 'map') apply(t);
-      tone(t, midiOf(i, 1), { level: 0.11, decay: 1.6, pan: i / 8 - 1, ratio: 2, important: true });
+      if (!quiet) tone(t, midiOf(i, 1), { level: 0.11, decay: 1.6, pan: i / 8 - 1, ratio: 2, important: true });
     },
     /** The signal of a journey reaches its next place. */
     journey(t, step, pan = 0, height = 0) {
@@ -501,6 +509,14 @@ export function createScore(ctx, { rand = Math.random, destination = ctx.destina
       chargeFilter.frequency.setTargetAtTime(160 + level * level * 2200, t, 0.1);
       chargeOscs.forEach((o, i) => o.frequency.setTargetAtTime(hzOf(TONIC + [0, 7, 12][i]) * (1 + level), t, 0.15));
     },
+    /** Silence the two continuous sounds at once (the page is left or the sound switched off). */
+    hush(t) {
+      for (const g of [chargeOut.gain, rush.gain]) {
+        g.cancelScheduledValues(t);
+        g.setTargetAtTime(0, t, 0.05);
+      }
+    },
+
     /** The storm breaks. */
     storm(t, strength, pan = 0) {
       api.charge(t, 0);

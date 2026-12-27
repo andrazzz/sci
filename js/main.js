@@ -342,7 +342,7 @@ function frame(now) {
   requestAnimationFrame(frame);
   const ms = now - previous;
   previous = now;
-  if (document.hidden) return;
+  if (document.hidden || held) return;
   const real = clamp(ms / 1000, 0, 0.25);
   const dt = Math.min(real, 0.05);
   // Inside a cable nothing else is seen, so nothing else is worked out or drawn. The page's own
@@ -387,6 +387,9 @@ function frame(now) {
   run('pointer threads', () => threads.frame(real, scene.nearest));
   run('quality', () => scene.watchQuality(ms));
 }
+// Tests stop the clock and drive the ride frame by frame.
+let held = false;
+function film(dt) { ride.frame(dt); scene.update(dt, sim); }
 // A visitor's own wave stays on screen without spontaneous ones competing.
 let quietUntil = 0;
 on('wave', () => { quietUntil = state.time + 4; });
@@ -395,6 +398,8 @@ requestAnimationFrame(frame);
 document.documentElement.classList.add('ready');
 // Small hook for the automated tests.
 window.__mreza = {
+  hold(on) { held = on; },
+  film,
   state, atlasState, storm, stormState, play, ride, sim, audio, memory, grow, atlas, waves, journeys, chem, night, myths, timeline,
   get three() {
     return three && scene ? {
@@ -402,6 +407,7 @@ window.__mreza = {
       uniforms: scene.brain.uniforms,
       cloudDrawn: () => scene.brain.cloud.geometry.drawRange.count,
       tempest: scene.tempest,
+      stormShown: scene.tempest.shown,
       positionOf: (i) => { const n = three.graph.nodes[i]; return [n.x, n.y, n.z]; },
       rideCamera: () => scene.stage?.camera.position.toArray() ?? null,
       rideLook: () => scene.stage ? Array.from(scene.stage.camera.matrixWorld.elements.slice(8, 11)) : null,

@@ -141,6 +141,8 @@ export function createStormVisuals(uniforms) {
   return {
     group,
     get bolts() { return vertices / 2; },
+    /** How strongly the lightning is drawn right now. */
+    get shown() { return lines.visible && group.visible ? 1 : 0; },
     update(dt, level) {
       if (storm.since >= 0 && struck !== storm.flashes) { struck = storm.flashes; strike(storm.strength, storm.start); }
       const since = storm.since;

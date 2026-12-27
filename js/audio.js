@@ -32,8 +32,23 @@ const run = (play) => {
   timer = play ? setInterval(tick, 120) : 0;
 };
 
+const heard = () => audio.on && ctx.state === 'running' && !document.hidden;
 /** Do something in the score, a moment from now, only while it can be heard. */
-const now = (fn) => { if (audio.on && ctx.state === 'running' && !document.hidden) fn(score, ctx.currentTime + 0.02); };
+const now = (fn) => { if (heard()) fn(score, ctx.currentTime + 0.02); };
+
+// The two sounds that go on until told otherwise. What the page asks for is kept, so that silence
+// always gets through and a sound still wanted comes back when it can be heard again.
+const held = { charge: 0, rush: 0 };
+function keep(name, level) {
+  held[name] = level;
+  if (!score) return;
+  if (!level) score[name](ctx.currentTime, 0);
+  else now((s, t) => s[name](t, level));
+}
+function resume(t) {
+  if (held.charge) score.charge(t, held.charge);
+  if (held.rush) score.rush(t, held.rush);
+}
 
 export const audio = {
   on: false,
@@ -51,9 +66,9 @@ export const audio = {
       opened = t;
       tick();
       run(true);
+      resume(t);
     } else {
-      score.charge(ctx.currentTime, 0);
-      score.rush(ctx.currentTime, 0);
+      score.hush(ctx.currentTime);
       score.fade(false, ctx.currentTime);
       run(false);
       // Once faded out, stop the audio engine altogether.
@@ -76,7 +91,8 @@ export const audio = {
 const listeners = [];
 
 on('place', (name) => { place = name; now((s, t) => s.section(name, t)); if (score && !audio.on) score.section(name, ctx.currentTime); });
-on('mode', (mode) => { score?.setBand(ctx.currentTime, mode); });
+// Without sound only the state is kept: a tone scheduled now would wait and sound later.
+on('mode', (mode) => { score?.setBand(ctx.currentTime + 0.02, mode, !heard()); });
 on('stage', (stage) => { score?.setStage(ctx.currentTime, stage); });
 
 on('wave', ({ times }) => now((s, t) => {
@@ -105,17 +121,17 @@ on('plant', (n) => now((s, t) => s.plant(t, n, world.x())));
 on('memory', (i) => now((s, t) => s.memory(t, i, world.x())));
 on('memory-link', ({ to, x }) => now((s, t) => s.link(t, to, x)));
 on('myth', (i) => now((s, t) => s.myth(t, i % 2 ? 0.45 : -0.45)));
-on('era', (i) => { if (score) score.era(ctx.currentTime + 0.02, i); });
+on('era', (i) => { score?.era(ctx.currentTime + 0.02, i, !heard()); });
 on('journey-step', ({ step, at }) => { if (state.section === 'journey') now((s, t) => s.journey(t, step, world.x(at), at[1])); });
 on('note', (n) => now((s, t) => s.neuron(t, { ...world.neuron(n.i), level: n.level })));
-on('charge', (level) => now((s, t) => s.charge(t, level)));
+on('charge', (level) => keep('charge', level));
 on('storm', (strength) => now((s, t) => s.storm(t, strength)));
-on('rush', (speed) => now((s, t) => s.rush(t, speed)));
+on('rush', (speed) => keep('rush', speed));
 on('ride-pass', (i) => now((s, t) => s.pass(t, i)));
 on('ride-arrive', () => now((s, t) => s.arrive(t)));
 
 document.addEventListener('visibilitychange', () => {
   if (!ctx) return;
-  if (document.hidden) { run(false); ctx.suspend(); }
-  else if (audio.on) ctx.resume().then(() => { if (audio.on) run(true); });
+  if (document.hidden) { score.hush(ctx.currentTime); run(false); ctx.suspend(); }
+  else if (audio.on) ctx.resume().then(() => { if (audio.on && !document.hidden) { run(true); resume(ctx.currentTime + 0.02); } });
 });
