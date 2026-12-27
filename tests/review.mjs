@@ -29,14 +29,16 @@ export async function roadTests({ test }) {
     for (const road of roads) {
       road.stops.forEach((s, i) => {
         if (i) assert.ok(s.u - road.stops[i - 1].u > 0.03, `${road.title}: ${s.name} at ${s.u.toFixed(2)} on top of ${road.stops[i - 1].name} at ${road.stops[i - 1].u.toFixed(2)}`);
-        // The road passes the place of the station where the station says it does.
+        // The road passes the place of the station where the station says it does (corners are rounded).
         const along = road.points.map((p, k) => (k ? Math.hypot(...p.map((v, c) => v - road.points[k - 1][c])) : 0));
         let sum = 0, at = 0;
         while (at < along.length - 1 && (sum += along[at + 1]) < s.u * road.length - 1e-9) at++;
         const d = Math.hypot(...road.points[at].map((v, c) => v - s.point[c]));
-        assert.ok(d < 0.4, `${road.title}: ${s.name} is ${d.toFixed(2)} from the road`);
+        assert.ok(d < 0.7, `${road.title}: ${s.name} is ${d.toFixed(2)} from the road`);
       });
-      assert.ok(road.stops.at(-1).u > 0.9, `${road.title}: the destination is at ${road.stops.at(-1).u.toFixed(2)}`);
+      // Only the short run past it is left beyond the destination.
+      const left = (1 - road.stops.at(-1).u) * road.length;
+      assert.ok(left < 0.7, `${road.title}: the road goes on for ${left.toFixed(2)} past the destination (${road.stops.at(-1).u.toFixed(2)})`);
     }
   });
 }

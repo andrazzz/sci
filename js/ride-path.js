@@ -10,7 +10,8 @@ const ARC = 30; // points of one leg of a journey
 const far = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]);
 const capital = (s) => s[0].toUpperCase() + s.slice(1);
 
-/** Lead in and out, round the corners, and say how far along the road each stop lies. */
+/** Lead in and out, round the corners, and say how far along the road each stop lies. Every stop
+    brings `i`, the point of the road it was built at. */
 function finish(points, stops, title, colour) {
   const run = (a, b, length) => {
     const d = far(a, b) || 1;
@@ -24,29 +25,35 @@ function finish(points, stops, title, colour) {
   const along = [0];
   for (let i = 1; i < road.length; i++) along.push(along[i - 1] + far(road[i - 1], road[i]));
   const length = along.at(-1);
-  let from = 0;
   for (const stop of stops) {
-    let best = from, near = Infinity;
-    for (let i = from; i < road.length; i++) {
-      const d = far(road[i], stop.point);
-      if (d < near) { near = d; best = i; }
-      else if (d > near + 0.5) break; // the road has gone past; do not catch a later return
-    }
-    from = best;
-    stop.u = along[best] / length;
+    stop.u = along[stop.i + 8] / length; // past the eight points of the way in
+    delete stop.i;
   }
   return { points: road, stops, title, colour, length };
 }
 
 export function cableRoad(k, colour) {
   const route = CONNECTIONS[k].routes[0];
-  const stops = route.filter((stop) => stop[0] !== '~').map((stop) => {
+  const drawn = drawnRoute(k, 0);
+  let from = 0;
+  // The drawn line runs through the stops in order: each is looked for after the one before, and
+  // its nearest point is taken; a later return to the same place belongs to a later stop.
+  const stops = route.filter((stop) => stop[0] !== '~').map((stop, n, all) => {
     const right = stop.endsWith('*'), name = right ? stop.slice(0, -1) : stop;
     const struct = name[0] === '@' ? -1 : INDEX[name];
     const label = struct < 0 ? capital(OUTSIDE[name.slice(1)].name) : STRUCTURES[struct].name;
-    return { name: label + (right ? FX.ride.far : ''), struct, point: routePoints([stop])[0] };
+    const point = routePoints([stop])[0];
+    let i = from, near = Infinity;
+    for (let p = from; p < drawn.length; p++) {
+      const d = far(drawn[p], point);
+      if (d < near) { near = d; i = p; } else if (d > near + 0.5) break;
+    }
+    if (!n) i = 0;
+    if (n === all.length - 1) i = drawn.length - 1;
+    from = i;
+    return { name: label + (right ? FX.ride.far : ''), struct, point, i };
   });
-  return finish(drawnRoute(k, 0), stops, CONNECTIONS[k].name, colour);
+  return finish(drawn, stops, CONNECTIONS[k].name, colour);
 }
 
 export function journeyRoad(j) {
@@ -68,7 +75,8 @@ export function journeyRoad(j) {
     if (last && far(last, at) < 0.05) continue;
     if (last) leg(last, at);
     last = at;
-    stops.push({ name: step.place, struct: id[0] === '@' ? -1 : structureOf(id), point: at });
+    stops.push({ name: step.place, struct: id[0] === '@' ? -1 : structureOf(id), point: at, i: points.length ? points.length - 1 : 0 });
   }
+  stops.at(-1).i = points.length - 1; // the destination is where the road ends
   return finish(points, stops, journey.name, journey.color);
 }
