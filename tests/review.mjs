@@ -1,6 +1,7 @@
 // What the review of the sound and the effects found: each of these failed before its fix.
 import assert from 'node:assert/strict';
 import { read, until, settle, frames, scrollTo, phone, flat } from './harness.mjs';
+import { render } from './render-audio.mjs';
 import { CONNECTIONS } from '../js/data/connections.js';
 import { JOURNEYS } from '../js/data/journeys.js';
 import { cableRoad, journeyRoad } from '../js/ride-path.js';
@@ -102,6 +103,23 @@ export async function silenceTests({ open, test }) {
     });
     const after = await read(page, () => window.__mreza.audio.score.voices);
     assert.ok(after <= off, `${off} voices waiting, ${after} after changing bands without sound`);
+    await context.close();
+  });
+}
+
+export async function tickTests({ open, test }) {
+  await test('no tick when the tempo of a new part reaches the echo', async () => {
+    const { page, context } = await open({}, flat);
+    const parts = ['regions', 'journeys', 'synapse', 'chem', 'memory', 'grow', 'waves'];
+    await render(page, 36, parts.map((part, i) => [4 + i * 5, 'section', part]), { keep: true });
+    // The sharpest corner of the wave just after the waves begin.
+    const corner = await page.evaluate(() => Math.max(...window.__rendered.map((d) => {
+      let most = 0;
+      for (let i = Math.round(34 * 44100); i < 34.4 * 44100; i++) most = Math.max(most, Math.abs(d[i] - 2 * d[i - 1] + d[i - 2]));
+      return most;
+    })));
+    console.log(`      sharpest corner ${corner.toFixed(4)}`);
+    assert.ok(corner < 0.025, `a tick: ${corner}`);
     await context.close();
   });
 }

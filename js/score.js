@@ -248,8 +248,9 @@ export function createScore(ctx, { rand = Math.random, destination = ctx.destina
     echoOut.gain.setTargetAtTime(0.9 * params.echo, t, tau);
     airOut.gain.setTargetAtTime(0.055 * params.air, t, tau);
     const spb = 60 / params.bpm;
-    left.delayTime.setTargetAtTime(clamp(spb * 0.75, 0.2, 0.9), t, 0.8);
-    right.delayTime.setTargetAtTime(clamp(spb * 0.5, 0.15, 0.95), t, 0.8);
+    // The echo follows the tempo very slowly: a delay time that moves fast ticks in every block.
+    left.delayTime.setTargetAtTime(clamp(spb * 0.75, 0.2, 0.9), t, 6);
+    right.delayTime.setTargetAtTime(clamp(spb * 0.5, 0.15, 0.95), t, 6);
   }
 
   /** The pad and the bass take the next chord; the old one dies away under it. */
