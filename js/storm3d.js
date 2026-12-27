@@ -80,14 +80,14 @@ export function createStormVisuals(uniforms) {
         float len = length(pb - pa);
         vec2 dir = len > 0.01 ? (pb - pa) / len : vec2(1.0, 0.0);
         float age = uSince - aBorn;
-        float hot = exp(-max(age, 0.0) * 4.0);
+        float hot = exp(-max(age, 0.0) * 2.0);
         // The strike, then the ember: it leaves the root a moment later and travels on along the bolts.
         float strike = step(0.0, age) * smoothstep(0.0, 0.12, age) * exp(-age * 1.0);
         float late = uSince - 0.7 - aBorn * 2.6;
         float ember = 0.85 * exp(-late * late * 18.0) * (1.0 - smoothstep(2.6, 3.4, uSince));
         float light = max(strike, ember);
         // A dying bolt grows thin: a broad faint one would lie over the points as a grey smear.
-        float half_ = max(1.5, uPx * aWide * (0.2 + 0.8 * smoothstep(0.1, 0.8, light)) * (1.0 + hot * 0.45 + ember * 0.35) / -(aCorner.x < 0.5 ? va.z : vb.z));
+        float half_ = max(1.5, uPx * aWide * (0.2 + 0.8 * smoothstep(0.1, 0.8, light)) * (1.0 + hot * 0.25 + ember * 0.35) / -(aCorner.x < 0.5 ? va.z : vb.z));
         vec2 p = mix(pa, pb, aCorner.x) + dir * half_ * (aCorner.x * 2.0 - 1.0) + vec2(-dir.y, dir.x) * half_ * aCorner.y;
         float w = mix(a.w, b.w, aCorner.x);
         gl_Position = vec4(p / screen * 2.0 * w, mix(a.z, b.z, aCorner.x), w);
@@ -155,8 +155,9 @@ export function createStormVisuals(uniforms) {
     segments = 0;
     const count = graph.nodes.length;
     const seen = new Uint8Array(count);
-    const strikes = 1 + Math.round(strength * 2);
-    const spread = Math.round(1 + strength * 2);
+    // Even a short press gets two strikes with branches of their own.
+    const strikes = 2 + Math.round(strength);
+    const spread = 2 + Math.round(strength);
     const reach = Math.round(5 + strength * 7);
     for (let r = 0; r < strikes; r++) {
       const root = (start + Math.floor(r * count / strikes)) % count;
@@ -222,7 +223,7 @@ export function createStormVisuals(uniforms) {
       const here = ramp(0.6, 0.97, home);
       uniforms.uCharge.value = damp(uniforms.uCharge.value, calm ? 0 : storm.charge * here, storm.charge > 0 ? 7 : 12, dt);
       // While the strike stands, the points around it step back.
-      uniforms.uStrike.value = running && !calm ? ramp(0, 0.22, since) * (1 - ramp(1.1, 2.6, since)) * here : 0;
+      uniforms.uStrike.value = running && !calm ? ramp(0, 0.45, since) * (1 - ramp(1.1, 2.6, since)) * here : 0;
       // Thrown apart fast, held for a breath, drawn home slowly.
       uniforms.uBurst.value = running && !calm ? (0.25 + 0.75 * s) * ramp(0.75, 1.6, since) * (1 - ramp(2.1, LASTS - 0.1, since)) * here : 0;
       // With reduced motion only a soft glow of colour rises and fades.
