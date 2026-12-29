@@ -199,7 +199,7 @@ export async function playTests({ open, test }) {
     await page.keyboard.press('Escape');
     assert.equal(await read(page, () => window.__mreza.state.play), false);
     assert.equal(await page.isVisible('#title'), true);
-    assert.equal(await page.evaluate(() => document.activeElement.id), 'play');
+    assert.equal(await page.evaluate(() => document.activeElement.id), 'more'); // #play sits in the closed menu, so the menu's button gets the focus
   });
   await context.close();
 

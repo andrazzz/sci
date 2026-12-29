@@ -264,7 +264,10 @@ export async function solidFragments({ open, test }) {
 
   await test('the finding is shown, counted, offered for reading and never a flash', async () => {
     await page.waitForSelector('canvas.celebrate', { state: 'attached' });
+    // Scene held: a slow software-rendered screenshot would outlast the notice's 14 seconds.
+    await hold(page);
     const lit = await light(page);
+    await hold(page, false);
     assert.ok(lit.mean < 0.6 && lit.white < 0.08, JSON.stringify(lit));
     await page.waitForSelector('.toast:not([hidden])');
     assert.match(await page.textContent('.toast'), /Drobec najden\. 1\/7/);
@@ -346,8 +349,11 @@ export async function solidFragments({ open, test }) {
     await page.mouse.move(mid.x, mid.y, { steps: 4 }); await page.mouse.move(low.x, low.y, { steps: 4 });
     await page.mouse.up();
     assert.ok(!(await found(page)).includes('d6'));
+    // Scene held: on software rendering two clicks can otherwise be more than 2 s apart.
+    await hold(page);
     for (const p of [high, high, mid, low]) await page.mouse.click(p.x, p.y);
     await has(page, 'd6');
+    await hold(page, false);
     await page.keyboard.press('Escape');
   });
 
@@ -395,11 +401,11 @@ export async function flatFragments({ open, test }) {
     'keyboard, depth first': [{}, async (page) => { await press(page.locator('#depth'), 'End'); await press(amygdala(page)); }],
     touch: [phone, async (page) => {
       await amygdala(page).tap();
-      const b = await page.locator('#depth').boundingBox();
-      await page.locator('#depth').evaluate((n) => n.scrollIntoView({ block: 'center' }));
+      // The card covers the slider on a phone: close it, then go deeper.
+      await page.locator('#card .close').tap();
+      await page.locator('#depth').evaluate((n) => n.scrollIntoView({ block: 'center', behavior: 'instant' }));
       const c = await page.locator('#depth').boundingBox();
       await page.touchscreen.tap(c.x + c.width - 3, c.y + c.height / 2);
-      void b;
     }],
   };
   const molecule = (page) => page.locator('.molecule', { hasText: 'Endorfini' });

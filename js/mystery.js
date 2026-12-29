@@ -291,7 +291,8 @@ export function initMystery({ openEnding }) {
   // 2: the amygdala, and the depth moved there by the visitor's own hand.
   let picked = -1, manualDepth = 0;
   const fear = () => { if (picked === 'amigdala' && manualDepth >= 80) find('d2', { from: at('#card') }); };
-  on('atlas-select', (id) => { picked = id; fear(); });
+  // Closing the card keeps the choice: on a phone it covers the depth slider.
+  on('atlas-select', (id) => { if (id) { picked = id; fear(); } });
   on('depth-user', (value) => { manualDepth = value; fear(); });
   // 3: the boat ridden to its end. Without 3D, its last step.
   let journey = '';
