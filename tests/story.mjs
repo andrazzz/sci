@@ -263,6 +263,13 @@ export async function solidFragments({ open, test }) {
   });
 
   await test('the finding is shown, counted, offered for reading and never a flash', async () => {
+    // The notice closes itself after 14 s; a software-rendered screenshot can take longer. Focus keeps it.
+    await page.evaluate(() => {
+      const toast = document.querySelector('.toast');
+      const keep = () => { if (!toast.hidden) toast.querySelector('button')?.focus(); };
+      new MutationObserver(keep).observe(toast, { attributes: true, childList: true });
+      keep();
+    });
     await page.waitForSelector('canvas.celebrate', { state: 'attached' });
     // Scene held: a slow software-rendered screenshot would outlast the notice's 14 seconds.
     await hold(page);
@@ -344,13 +351,15 @@ export async function solidFragments({ open, test }) {
   await test('d6: by mouse in the three thirds; dragging over neurons does not count', async () => {
     await forget();
     await playMode();
+    // Scene held and the camera run to rest, so the brain stays where it was measured; this also keeps
+    // the clicks less than 2 s apart on software rendering.
+    await hold(page);
+    await run(page, 4, 0.1);
     const [high, mid, low] = await thirds();
     await page.mouse.move(high.x, high.y); await page.mouse.down();
     await page.mouse.move(mid.x, mid.y, { steps: 4 }); await page.mouse.move(low.x, low.y, { steps: 4 });
     await page.mouse.up();
     assert.ok(!(await found(page)).includes('d6'));
-    // Scene held: on software rendering two clicks can otherwise be more than 2 s apart.
-    await hold(page);
     for (const p of [high, high, mid, low]) await page.mouse.click(p.x, p.y);
     await has(page, 'd6');
     await hold(page, false);
