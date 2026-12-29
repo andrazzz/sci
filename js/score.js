@@ -542,6 +542,13 @@ export function createScore(ctx, { rand = Math.random, destination = ctx.destina
       [0, 4].forEach((d, k) => tone(t + k * 0.06, midiOf(d + i * 2, 2), { level: 0.1, pan: (k ? 1 : -1) * 0.5, decay: 1.6, ratio: 2, index: 0.6, important: true }));
       low(t, { from: 100, to: 48, level: 0.18, decay: 0.45 });
     },
+    /** A fragment of the night is found: each one a step higher, the last one opens wide. */
+    found(t, n) {
+      CHORDS.Home.forEach((d, i) => tone(t + i * 0.13, midiOf(d + n, 1), { level: 0.085 - i * 0.006, attack: 0.02, decay: 2.8, pan: (i - 2.5) * 0.32, ratio: 2, index: 0.35, important: true }));
+      hiss(t, { from: 700, to: 6800, q: 1.4, level: 0.055, attack: 0.7, decay: 1.1 });
+      tone(t + 1.9, midiOf(n + 7, 2), { level: 0.1, decay: 3.2, ratio: 3.5, index: 0.5, important: true });
+      low(t, { from: 75, to: 73, level: n === 7 ? 0.24 : 0.14, attack: 0.3, decay: 2.2 });
+    },
     /** The opening film: each of its pictures has its own breath of sound. */
     cue(t, i) {
       const bell = (d, at, o) => tone(t + at, midiOf(d, o.octave ?? 1), { decay: 3, ratio: 2, index: 0.3, important: true, ...o });

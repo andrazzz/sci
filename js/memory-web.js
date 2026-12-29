@@ -8,8 +8,8 @@ import { tag } from './cite.js';
 export function initMemory(section) {
   const canvas = section.querySelector('#web');
   const rand = rng(77);
-  const nodes = MEMORIES.map(([id, title, color, text], i) => ({
-    id, title, text, color: PALETTE[color], x: Math.cos(i * 2.4) * (0.2 + rand() * 0.8), y: Math.sin(i * 2.4) * (0.2 + rand() * 0.8),
+  const nodes = MEMORIES.map(([id, title, color, text, song], i) => ({
+    id, title, text, song, color: PALETTE[color], x: Math.cos(i * 2.4) * (0.2 + rand() * 0.8), y: Math.sin(i * 2.4) * (0.2 + rand() * 0.8),
     vx: 0, vy: 0, links: [], pulse: 0,
   }));
   const byId = Object.fromEntries(nodes.map((n, i) => [n.id, i]));
@@ -33,7 +33,7 @@ export function initMemory(section) {
     return b;
   });
 
-  const paragraph = (title, text, why) => {
+  const paragraph = (title, text, why, song) => {
     const p = document.createElement('p');
     p.className = 'fiction';
     p.append(tag('fiction'));
@@ -45,6 +45,12 @@ export function initMemory(section) {
     const strong = document.createElement('strong');
     strong.textContent = title;
     p.append(strong, document.createTextNode(text));
+    if (song) {
+      const line = document.createElement('span');
+      line.className = 'song';
+      line.textContent = song;
+      p.append(line);
+    }
     return p;
   };
 
@@ -76,7 +82,7 @@ export function initMemory(section) {
     section.querySelector('#memory-clear').hidden = i < 0;
     if (i < 0) return;
     nodes[i].pulse = 1;
-    trail.append(paragraph(nodes[i].title, nodes[i].text));
+    trail.append(paragraph(nodes[i].title, nodes[i].text, null, nodes[i].song));
     emit('memory', i);
   }
   section.querySelector('#memory-clear').addEventListener('click', () => choose(-1));
@@ -185,7 +191,7 @@ export function initMemory(section) {
           shown = k + 1;
           emit('memory-link', { to: hop.to, x: sx(nodes[hop.to]) / w * 2 - 1 });
           nodes[hop.to].pulse = 1;
-          trail.append(paragraph(nodes[hop.to].title, nodes[hop.to].text, l.why));
+          trail.append(paragraph(nodes[hop.to].title, nodes[hop.to].text, l.why, nodes[hop.to].song));
           trail.scrollTo({ top: trail.scrollHeight, behavior: state.reduced ? 'instant' : 'smooth' });
         }
       });

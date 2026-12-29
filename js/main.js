@@ -22,6 +22,9 @@ import { initStorm } from './storm.js';
 import { initPlay } from './play.js';
 import { initRide } from './ride.js';
 import { initFilm } from './film.js';
+import { initMystery } from './mystery.js';
+import { initEnding } from './ending.js';
+import { initMore } from './more.js';
 import { clamp } from './util.js';
 
 const $ = (s) => document.querySelector(s);
@@ -125,9 +128,12 @@ audio.world.x = (at) => (at && scene ? clamp(side(at), -1, 1) : pointerAt);
 // ---- The three things to play with (they need the 3D brain) ----
 const heroActions = $('#brain .actions');
 const storm = initStorm({ hero, actions: heroActions, status: $('#signal-status'), scene: () => scene, three });
+heroActions.append($('#more'));
 const play = initPlay({
-  hero, actions: heroActions, scene: () => scene, three, audio,
-  onChange: () => { storm.cancel(); setHover(-1); threads.leave(); },
+  hero, actions: $('#more-list .play-slot'), scene: () => scene, three, audio,
+  onChange: (on) => { storm.cancel(); setHover(-1); threads.leave(); if (on) more?.close(false); },
+  // Its button lives in the menu: the keyboard comes back to the menu's button.
+  focusBack: () => $('#more'),
 });
 let resumeJourney = false;
 const ride = initRide({
@@ -146,10 +152,20 @@ function rideAlong(make, trigger) {
 on('ride-cable', ({ k, colour, from }) => rideAlong(() => road.cableRoad(k, colour), from));
 on('ride-journey', ({ j, from }) => rideAlong(() => road.journeyRoad(j), from));
 
+// ---- The calmer first screen, the diary and the hidden ending ----
+const more = initMore();
+const ending = initEnding();
+const mystery = initMystery({ openEnding: (from) => ending.open(from) });
+$('#find').addEventListener('click', () => mystery.open({ intro: true, trigger: $('#find') }));
+// While one of the windows is open the page behind it rests.
+let windowOpen = false;
+on('diary', (open) => { windowOpen = open; if (open) { storm.cancel(); threads.leave(); setHover(-1); } });
+on('ending', (open) => { windowOpen = open; if (open) { storm.cancel(); threads.leave(); setHover(-1); } });
+
 // ---- The opening film ----
 const cinema = initFilm({
   scene: () => scene, audio, make: (view) => road.createFilm(view.borrow()),
-  onStart: () => { storm.cancel(); setStations(false); setHover(-1); threads.leave(); if (state.explore) setExplore(false); },
+  onStart: () => { storm.cancel(); setStations(false); setHover(-1); threads.leave(); more.close(false); if (state.explore) setExplore(false); },
   onEnd: ({ intro: at, arrived }) => {
     intro = at;
     if (scene) { scene.brain.uniforms.uIntro.value = at; if (arrived || at > 0.6) scene.settle(); }
@@ -277,7 +293,7 @@ function setExplore(value) {
   if (value) $('#explore-close').focus();
   else {
     three.view.dist = CAMERA.home.dist;
-    exploreButton.focus({ preventScroll: true });
+    $('#more').focus({ preventScroll: true });
   }
 }
 exploreButton.addEventListener('click', () => setExplore(true));
@@ -291,8 +307,9 @@ window.addEventListener('wheel', (e) => {
 }, { passive: false });
 
 window.addEventListener('keydown', (e) => {
-  if (state.film) return;
+  if (state.film || e.defaultPrevented || document.querySelector('dialog[open]')) return;
   if (e.key === 'Escape') {
+    if (more.open) return more.close(true);
     if ($('#rail').matches('.open')) { setStations(false); return; }
     if (state.ride) return ride.leave();
     if (state.play) return play.toggle(false);
@@ -371,6 +388,8 @@ function frame(now) {
   }
   // Inside a cable nothing else is seen, so nothing else is worked out or drawn. The page's own
   // clock stands still too, so that the visitor comes back to exactly the view they left.
+  // The hidden ending covers everything and draws itself.
+  if (ending.isOpen) { run('ending', () => ending.frame(real)); return; }
   if (state.ride) {
     run('ride', () => ride.frame(real));
     if (scene) { run('scene', () => scene.update(real, sim)); run('quality', () => scene.watchQuality(ms)); }
@@ -432,7 +451,7 @@ document.documentElement.classList.add('ready');
 window.__mreza = {
   hold(on) { held = on; },
   film,
-  state, atlasState, storm, stormState, play, ride, cinema, sim, audio, memory, grow, atlas, waves, journeys, chem, night, myths, timeline,
+  state, atlasState, storm, stormState, play, ride, cinema, mystery, ending, more, sim, audio, memory, grow, atlas, waves, journeys, chem, night, myths, timeline,
   get three() {
     return three && scene ? {
       pose: three.pose, view: three.view, stats: three.stats, weights: three.weights, quality: scene.quality,

@@ -51,6 +51,7 @@
   <header class="top">
     <a class="mark" href="#brain">Mreža 7</a>
     <div class="top-actions">
+      <button type="button" id="diary" class="ghost diary-button" aria-haspopup="dialog" aria-label="Dnevnik 0/7"><span class="gems" aria-hidden="true"></span><span class="diary-word">Dnevnik</span> <b>0/7</b></button>
       <button type="button" id="stations" class="ghost" aria-expanded="false" aria-controls="rail">Postaje</button>
       <button type="button" id="sound" class="ghost" aria-pressed="false"><i aria-hidden="true"></i><span>Vklopi zvok</span></button>
       <input type="range" id="volume" min="0" max="100" hidden>
@@ -84,18 +85,29 @@
     <section id="brain" class="hero" data-scene="brain" aria-labelledby="title">
       <div class="intro">
         <h1 id="title">Mreža 7</h1>
-        <p class="lead fiction"><span class="tag tag-fiction">Zgodba 2191</span> Leta 2191 raziskovalci prvič odprejo celoten zemljevid živega uma. Pripada Vidi Koren, čuvajki svetilnika, ki mirno leži v skenerju in sanja. Ti greš noter.</p>
+        <p class="lead fiction"><span class="tag tag-fiction">Zgodba 2191</span> Leta 2191 raziskovalci prvič odprejo celoten zemljevid živega uma. Vidi Koren, čuvajki svetilnika, v njem manjka ena noč. Ti greš noter.</p>
         <div class="actions">
-          <button type="button" class="primary" data-fire>Sproži signal</button>
-          <button type="button" class="ghost" id="explore">Raziskuj od blizu</button>
+          <button type="button" class="primary" id="find">Poišči izgubljeno noč</button>
+          <button type="button" class="ghost more-button" id="more" aria-expanded="false" aria-controls="more-panel">Več</button>
         </div>
-        <p class="count-line">86 milijard nevronov. Če bi vsako sekundo preštel enega, bi štel več kot 2700 let. <span data-cite="29"></span></p>
-        <div class="legend" aria-label="Kako brati stran">
-          <p class="real"><span class="tag tag-real">Resnično</span> Ravna črta: preverjeno, z virom.</p>
-          <p class="fiction"><span class="tag tag-fiction">Zgodba 2191</span> Črtkan okvir: izmišljeno.</p>
-        </div>
-        <p class="hint">Povleci, da zavrtiš. Klikni nevron in poglej, kam steče misel.</p>
+        <p class="hint">Povleci, da zavrtiš. Klikni nevron.</p>
         <p id="signal-status" class="status" role="status"></p>
+        <div id="more-panel" class="more-panel" role="dialog" aria-labelledby="more-title" hidden>
+          <div class="more-head"><h2 id="more-title">Še več</h2><button type="button" class="ghost" id="more-close">Zapri</button></div>
+          <ul id="more-list">
+            <li class="play-slot" data-sub="nevroni kot glasbilo"></li>
+            <li><button type="button" class="ghost" data-fire>Sproži signal</button><small>poglej, kam steče</small></li>
+            <li><button type="button" class="ghost" id="explore">Raziskuj od blizu</button><small>zavrti in približaj</small></li>
+            <li><button type="button" class="ghost" id="how" aria-expanded="false" aria-controls="how-panel">Kako brati stran</button><small>Resnično in Zgodba 2191</small></li>
+          </ul>
+          <div id="how-panel" hidden>
+            <div class="legend" aria-label="Kako brati stran">
+              <p class="real"><span class="tag tag-real">Resnično</span> Ravna črta: preverjeno, z virom.</p>
+              <p class="fiction"><span class="tag tag-fiction">Zgodba 2191</span> Črtkan okvir: izmišljeno.</p>
+            </div>
+            <p class="count-line">86 milijard nevronov. Če bi vsako sekundo preštel enega, bi štel več kot 2700 let. <span data-cite="29"></span></p>
+          </div>
+        </div>
       </div>
       <button type="button" class="ghost film-again" id="film-again"><i aria-hidden="true"></i><span>Uvodni film</span></button>
     </section>

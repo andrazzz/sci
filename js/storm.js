@@ -27,7 +27,7 @@ export function initStorm({ hero, actions, status, scene, three }) {
   let press = null;      // { id, x, y } while something is held
   let charging = false, held = 0, shown = -1, said = -1, emitted = -1, last = -PAUSE, timer = 0, stormy = false, took = -1;
 
-  const allowed = () => scene() && state.section === 'brain' && !state.play
+  const allowed = () => (scene() || !state.webgl) && state.section === 'brain' && !state.play
     // On a slow device the storm runs behind the clock: both have to be past.
     && performance.now() - last > PAUSE && (storm.since < 0 || storm.since > PAUSE / 1000);
 
@@ -54,7 +54,11 @@ export function initStorm({ hero, actions, status, scene, three }) {
     end();
     last = performance.now();
     const view = scene();
-    if (!view) return;
+    if (!view) {
+      if (state.webgl) return;
+      status.textContent = FX.storm.broke;
+      return emit('storm', strength);
+    }
     // The lightning starts from a neuron of its own choosing.
     storm.strength = strength;
     storm.start = three.randomNeuron();
@@ -128,7 +132,7 @@ export function initStorm({ hero, actions, status, scene, three }) {
   button.addEventListener('contextmenu', (e) => e.preventDefault());
   // A screen reader only clicks: it gets a storm of middling strength.
   button.addEventListener('click', (e) => {
-    if (e.detail === 0 && !spoke) { aim(); if (begin()) release(0.6); }
+    if (e.detail === 0 && !spoke) { aim(); if (begin()) { release(0.6); emit('storm-spoken'); } }
     spoke = false;
   });
   document.addEventListener('visibilitychange', () => { if (document.hidden) cancel(); });
@@ -145,7 +149,7 @@ export function initStorm({ hero, actions, status, scene, three }) {
       const busy = charging || storm.since >= 0;
       if (busy !== stormy) { stormy = busy; document.body.classList.toggle('storming', busy); }
       if (!charging) return;
-      if (state.section !== 'brain' || !scene()) return cancel();
+      if (state.section !== 'brain' || (!scene() && state.webgl)) return cancel();
       held += dt;
       storm.charge = clamp(held / FULL, 0.02, 1);
       ring.hidden = false;

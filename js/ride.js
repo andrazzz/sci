@@ -113,6 +113,7 @@ export function initRide({ scene, build, audio, onLeave }) {
     emit('rush', 0);
     back?.focus({ preventScroll: true });
     onLeave?.();
+    emit('ride-left');
   }
 
   function arrive() {
@@ -121,7 +122,7 @@ export function initRide({ scene, build, audio, onLeave }) {
     leaveButton.textContent = FX.ride.back;
     nextButton.hidden = true;
     emit('rush', 0);
-    emit('ride-arrive');
+    emit('ride-arrive', road.id);
   }
 
   /** Reduced motion: from stop to stop, without flight. */

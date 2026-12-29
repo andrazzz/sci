@@ -129,6 +129,7 @@ export function initSynapse(root) {
     sim.strength = clamp(s, 0, 1);
     slider.value = Math.round(sim.strength * 100);
     out.percent.textContent = `${slider.value} %`;
+    emit('strength', Number(slider.value));
   };
   slider.addEventListener('input', () => setStrength(slider.value / 100));
 
