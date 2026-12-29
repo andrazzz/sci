@@ -12,6 +12,7 @@ export const state = {
   explore: false,
   play: false,    // the brain is being played as an instrument
   ride: false,    // the visitor is inside a cable
+  film: false,    // the opening film is running
 };
 
 /** The thought storm: how full it is while held, and how long ago it broke. */

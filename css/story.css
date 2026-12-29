@@ -1,0 +1,33 @@
+/* The opening film, the hidden memory with its diary, and the calmer first screen. */
+
+/* ---- The film ---- */
+.film { position: fixed; inset: 0; z-index: 40; display: none; cursor: pointer; touch-action: none; user-select: none; -webkit-user-select: none; }
+.film.running, html.film-first .film { display: block; }
+html.film-first .film:not(.running) { background: #0d0527; }
+html.film-first { overflow: hidden; }
+html.film-first body > :is(header, nav, main, .explore-bar), html.film-first .skip { visibility: hidden; }
+html:has(body.filming) { overflow: hidden; }
+body.filming > :is(header, nav, main, .explore-bar, .tip, .notice, .toast, .resume), body.filming .skip, body.filming #cursor-web { visibility: hidden; }
+.film::before, .film::after { content: ''; position: absolute; left: 0; right: 0; height: 9vh; background: #05010f; z-index: 1; }
+.film::before { top: 0; box-shadow: 0 0 30px 18px rgb(5 1 15 / 0.75); }
+.film::after { bottom: 0; box-shadow: 0 0 30px 18px rgb(5 1 15 / 0.75); }
+.film-veil { position: absolute; inset: 0; background: #0b0423; opacity: 0; pointer-events: none; }
+.film:not(.running) .film-veil { display: none; }
+.film-tag { position: absolute; z-index: 2; top: 2.4vh; left: clamp(14px, 4vw, 56px); margin: 0; }
+.film-tag .tag { margin: 0; }
+.film-line { position: absolute; z-index: 2; left: 16px; right: 16px; bottom: 13vh; margin: 0 auto; max-width: 30ch; text-align: center; text-wrap: balance; font-family: var(--display); font-weight: 220; font-size: clamp(1.35rem, 3.1vw, 2.6rem); line-height: 1.3; letter-spacing: 0.01em; text-shadow: 0 0 34px #0b0423, 0 0 14px #0b0423, 0 1px 3px #0b0423; }
+.film-buttons { position: absolute; z-index: 3; right: clamp(10px, 3vw, 40px); bottom: max(1.4vh, 10px); display: flex; gap: 10px; }
+.film-buttons button { min-height: 44px; padding: 6px 20px; background: rgb(22 9 62 / 0.8); }
+.film:not(.running) #film-sound { display: none; }
+#film-sound i, .film-again i { width: 10px; height: 10px; border-radius: 50%; border: 1.5px solid var(--soft); }
+#film-sound[aria-pressed="true"] i { background: var(--yellow); border-color: var(--yellow); box-shadow: 0 0 12px var(--yellow); }
+.film-progress { position: absolute; z-index: 2; left: 0; right: 0; bottom: 0; height: 2px; }
+.film-progress i { display: block; height: 100%; transform-origin: left; transform: scaleX(0); background: linear-gradient(90deg, var(--cyan), var(--magenta), var(--yellow)); box-shadow: 0 0 12px var(--magenta); }
+.film-again { position: absolute; z-index: 2; right: 58px; bottom: 18px; min-height: 36px; padding: 4px 16px 4px 12px; font-size: 0.82rem; font-weight: 400; }
+.film-again i { width: 0; height: 0; border-radius: 0; border: 0; border-block: 6px solid transparent; border-left: 9px solid var(--yellow); }
+.no-webgl .film-again, body.exploring .film-again, body.playing .film-again { display: none; }
+@media (max-width: 860px) {
+  .film-line { bottom: 14vh; }
+  .film-buttons { right: 8px; }
+  .film-again { right: 8px; top: 70px; bottom: auto; }
+}

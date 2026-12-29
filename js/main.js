@@ -21,6 +21,7 @@ import { createCursorWeb } from './cursor-web.js';
 import { initStorm } from './storm.js';
 import { initPlay } from './play.js';
 import { initRide } from './ride.js';
+import { initFilm } from './film.js';
 import { clamp } from './util.js';
 
 const $ = (s) => document.querySelector(s);
@@ -48,13 +49,14 @@ try {
     ...await import('./scene.js'),
     ...await import('./brain.js'),
   };
-  road = { ...await import('./ride3d.js'), ...await import('./ride-path.js') };
+  road = { ...await import('./ride3d.js'), ...await import('./ride-path.js'), ...await import('./film3d.js') };
   scene = three.createScene($('#scene'));
   // The browser may take the graphics context away (a phone does so to background tabs) and give it back.
   $('#scene').addEventListener('webglcontextlost', (e) => {
     e.preventDefault();
     if (!scene) return;
     lost = scene;
+    cinema?.skip();
     ride?.leave();
     storm?.cancel();
     play?.toggle(false);
@@ -143,6 +145,17 @@ function rideAlong(make, trigger) {
 }
 on('ride-cable', ({ k, colour, from }) => rideAlong(() => road.cableRoad(k, colour), from));
 on('ride-journey', ({ j, from }) => rideAlong(() => road.journeyRoad(j), from));
+
+// ---- The opening film ----
+const cinema = initFilm({
+  scene: () => scene, audio, make: (view) => road.createFilm(view.borrow()),
+  onStart: () => { storm.cancel(); setStations(false); setHover(-1); threads.leave(); if (state.explore) setExplore(false); },
+  onEnd: ({ intro: at, arrived }) => {
+    intro = at;
+    if (scene) { scene.brain.uniforms.uIntro.value = at; if (arrived || at > 0.6) scene.settle(); }
+    readScroll();
+  },
+});
 
 // ---- Signals ----
 const status = $('#signal-status');
@@ -278,6 +291,7 @@ window.addEventListener('wheel', (e) => {
 }, { passive: false });
 
 window.addEventListener('keydown', (e) => {
+  if (state.film) return;
   if (e.key === 'Escape') {
     if ($('#rail').matches('.open')) { setStations(false); return; }
     if (state.ride) return ride.leave();
@@ -350,6 +364,11 @@ function frame(now) {
   if (document.hidden || held) return;
   const real = clamp(ms / 1000, 0, 0.25);
   const dt = Math.min(real, 0.05);
+  if (state.film) {
+    run('film', () => cinema.frame(real));
+    if (scene) { run('scene', () => scene.update(real, sim)); run('quality', () => scene.watchQuality(ms)); }
+    return;
+  }
   // Inside a cable nothing else is seen, so nothing else is worked out or drawn. The page's own
   // clock stands still too, so that the visitor comes back to exactly the view they left.
   if (state.ride) {
@@ -395,7 +414,8 @@ function frame(now) {
 // Tests stop the clock and drive a ride or a storm frame by frame.
 let held = false;
 function film(dt) {
-  if (state.ride) ride.frame(dt);
+  if (state.film) cinema.frame(dt);
+  else if (state.ride) ride.frame(dt);
   else { storm.frame(dt); state.time += dt; }
   scene.update(dt, sim);
 }
@@ -404,12 +424,15 @@ let quietUntil = 0;
 on('wave', () => { quietUntil = state.time + 4; });
 requestAnimationFrame(frame);
 
+// The first visit opens with the film; a link to a section goes straight there.
+const first = document.documentElement.classList.contains('film-first');
+if (!(first && !location.hash && window.scrollY < 40 && cinema.start())) document.documentElement.classList.remove('film-first');
 document.documentElement.classList.add('ready');
 // Small hook for the automated tests.
 window.__mreza = {
   hold(on) { held = on; },
   film,
-  state, atlasState, storm, stormState, play, ride, sim, audio, memory, grow, atlas, waves, journeys, chem, night, myths, timeline,
+  state, atlasState, storm, stormState, play, ride, cinema, sim, audio, memory, grow, atlas, waves, journeys, chem, night, myths, timeline,
   get three() {
     return three && scene ? {
       pose: three.pose, view: three.view, stats: three.stats, weights: three.weights, quality: scene.quality,
