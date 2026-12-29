@@ -2,6 +2,14 @@
 
 Znanstvenofantastična interaktivna stran z resničnim znanjem o možganih. Leta 2191 raziskovalci odprejo prvi celotni zemljevid živega uma, ti pa potuješ po njem: živi 3D možgani, atlas 20 struktur in povezav, miselna potovanja, pogled v sinapso, mreža spominov, gojenje lastne nevronske mreže in možganski valovi. Zraven igra živa, sproti sestavljena glasba, z možgani pa se lahko tudi igraš.
 
+## Uvodni film in skrivnost
+
+Ob prvem obisku steče kratek film (okoli 17 s), sestavljen v brskalniku iz točk in niti: od nočnega morja do možganov. Preskočiš ga z gumbom »Preskoči«, s tipko `Esc`, s klikom ali s pomikom; povezava na razdelek (`#journeys`) ga preskoči sama. Pri naslednjih obiskih ga ponovi gumb »Uvodni film«. Pri zmanjšanem gibanju so namesto leta mirne slike s kratkimi prehodi, brez WebGL filma ni.
+
+V Vidinem spominu manjka ena noč: po strani je skritih sedem drobcev. »Dnevnik« v glavi kaže napredek in ponuja namige v treh stopnjah. Napredek ostane v brskalniku (`localStorage`), nikamor se ne pošilja in ga je mogoče pozabiti; če brskalnik shranjevanja ne dovoli, stran to pove in deluje naprej. Vse se da najti z miško, na dotik in s tipkovnico, tudi brez 3D. Besedila so v `js/data/story.js` (**razkrijejo zgodbo**).
+
+Na prvem zaslonu so le glavne stvari; drugo je za gumbom »Več«.
+
 ## Zagon
 
 Gradnje ni. Stran potrebuje le statični strežnik:
@@ -35,7 +43,7 @@ Brez WebGL se atlas in potovanja berejo kot besedilo.
 
 ## Trije učinki
 
-Vsi trije so predstava iz leta 2191 (tako so tudi označeni), ne prikaz pravih možganov. Brez WebGL so skriti.
+Vsi trije so predstava iz leta 2191 (tako so tudi označeni), ne prikaz pravih možganov. Brez WebGL ostaneta le nabiranje nevihte in trije toni, ker jih potrebuje skrivnost.
 
 - **Nevihta misli**: na začetni strani pridrži možgane (ali gumb; s tipkovnico preslednico ali Enter) in spusti. Dlje ko držiš, močnejša je. Kratek klik še vedno sproži navaden signal, vlečenje vrti, poteg s prstom pomika stran. Med dvema nevihtama mine vsaj 3 s.
 - **Zaigraj na možgane**: vleci ali drsi čez nevrone oziroma igraj s tipkami A–L, Q–P in Y–M (šteje lega tipke, zato velja za vsako razporeditev). Višina tona je višina nevrona, stran zvoka njegova stran, barva tona njegovo območje. »Ponovi kot zanko« predvaja zaigrano. `Esc` zapre.
@@ -74,6 +82,9 @@ Glasbo sestavlja `js/score.js` z WebAudio, brez posnetkov in zunanjih datotek: u
 | `js/waves.js` | možganski valovi |
 | `js/score.js`, `js/data/score.js`, `js/audio.js` | graditelj zvoka (deluje tudi v `OfflineAudioContext`), akordi in barve postaj, predvajanje v strani |
 | `js/storm.js`, `js/storm3d.js` | nevihta misli: upravljanje in slika |
+| `js/film.js`, `js/film3d.js` | uvodni film: potek in slika |
+| `js/mystery.js`, `js/celebrate.js`, `js/ending.js`, `js/data/story.js` | drobci, dnevnik, najdba in konec |
+| `js/more.js`, `css/story.css` | gumb »Več« ter videz filma, dnevnika in konca |
 | `js/play.js` | možgani kot glasbilo |
 | `js/ride.js`, `js/ride3d.js`, `js/ride-path.js` | vožnja po signalu: upravljanje, predor, pot |
 | `js/config.js`, `js/content.js` | nastavitve in slovenska vsebina |

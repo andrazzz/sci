@@ -463,7 +463,7 @@ window.__mreza = {
       positionOf: (i) => { const n = three.graph.nodes[i]; return [n.x, n.y, n.z]; },
       rideCamera: () => scene.stage?.camera.position.toArray() ?? null,
       rideLook: () => scene.stage ? Array.from(scene.stage.camera.matrixWorld.elements.slice(8, 11)) : null,
-      levels: scene.atlas.levels, renders: () => scene.renders, pickStructure: scene.pickStructure,
+      levels: scene.atlas.levels, renders: () => scene.renders, geometries: () => scene.geometries, pickStructure: scene.pickStructure,
       anchors: scene.atlas.anchors, cableDim: scene.atlas.cableDim, cameraAt: () => scene.camera.position.toArray(),
       // Feed the quality control with made-up frame times (tests only).
       tune: (ms, times) => { for (let i = 0; i < times; i++) scene.watchQuality(ms); },

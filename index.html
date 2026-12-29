@@ -24,8 +24,9 @@
       try { if (location.hash || localStorage.getItem('mreza-film')) return; } catch (e) { if (location.hash) return; }
       d.classList.add('film-first');
       var drop = function () { d.classList.remove('film-first'); };
-      addEventListener('click', function (e) { if (e.target.id === 'film-skip') drop(); }, true);
-      addEventListener('keydown', function (e) { if (e.key === 'Escape') drop(); }, true);
+      var skip = function () { drop(); try { localStorage.setItem('mreza-film', '1'); } catch (e) {} };
+      addEventListener('click', function (e) { if (e.target.id === 'film-skip' && !d.classList.contains('ready')) skip(); }, true);
+      addEventListener('keydown', function (e) { if (e.key === 'Escape' && !d.classList.contains('ready')) skip(); }, true);
       addEventListener('wheel', drop, { once: true, passive: true });
       // Should the page's script never arrive, the page must not stay covered.
       setTimeout(function () { if (!d.classList.contains('ready')) drop(); }, 6000);

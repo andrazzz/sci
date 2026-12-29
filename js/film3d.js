@@ -626,21 +626,21 @@ export function createFilm(kit) {
   }
 
   // Smooth through the keys without ever overshooting (monotone cubic).
+  const slope = (j, k) => (keys[j + 1][k] - keys[j][k]) / (keys[j + 1][0] - keys[j][0]);
+  function tangent(j, k, near) {
+    if (j <= 0 || j >= keys.length - 1) return 0;
+    const a = slope(j - 1, k), b = slope(j, k);
+    if (a * b <= 0) return 0;
+    const m = 2 / (1 / a + 1 / b);
+    return Math.abs(m) > 3 * Math.abs(near) ? 3 * near : m;
+  }
   function track(t, k) {
     let i = 0;
     while (i < keys.length - 2 && t > keys[i + 1][0]) i++;
-    const slope = (j) => (keys[j + 1][k] - keys[j][k]) / (keys[j + 1][0] - keys[j][0]);
-    const d = slope(i);
-    const tangent = (j, near) => {
-      if (j <= 0 || j >= keys.length - 1) return 0;
-      const a = slope(j - 1), b = slope(j);
-      if (a * b <= 0) return 0;
-      const m = 2 / (1 / a + 1 / b);
-      return Math.abs(m) > 3 * Math.abs(near) ? 3 * near : m;
-    };
+    const d = slope(i, k);
     const h = keys[i + 1][0] - keys[i][0], u = clamp((t - keys[i][0]) / h, 0, 1), u2 = u * u, u3 = u2 * u;
-    return (2 * u3 - 3 * u2 + 1) * keys[i][k] + (u3 - 2 * u2 + u) * h * tangent(i, d)
-      + (3 * u2 - 2 * u3) * keys[i + 1][k] + (u3 - u2) * h * tangent(i + 1, d);
+    return (2 * u3 - 3 * u2 + 1) * keys[i][k] + (u3 - 2 * u2 + u) * h * tangent(i, k, d)
+      + (3 * u2 - 2 * u3) * keys[i + 1][k] + (u3 - u2) * h * tangent(i + 1, k, d);
   }
 
   const local = new THREE.Vector3(), look = new THREE.Vector3(), probe = new THREE.Vector3();

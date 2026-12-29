@@ -121,6 +121,42 @@ export async function filmTests({ open, test }) {
     await context.close();
   });
 
+  await test('everything built for the film is released after it, every time', async () => {
+    const { page, context } = await first();
+    await page.click('#film-skip');
+    await ready(page);
+    await settle(page, 1500);
+    const geometries = () => read(page, () => window.__mreza.three.geometries());
+    const before = await geometries();
+    for (let i = 0; i < 2; i++) {
+      await page.click('#film-again');
+      await hold(page);
+      for (const t of [2, 8, 11, 15.5]) { await page.evaluate((t) => window.__mreza.cinema.seek(t), t); await run(page, 0.05, 0.05); }
+      assert.ok(await geometries() > before);
+      await page.keyboard.press('Escape');
+      await hold(page, false);
+      await frames(page, 3);
+      assert.equal(await geometries(), before);
+    }
+    await context.close();
+  });
+
+  await test('the skip button works before the page\'s script has arrived, and is remembered', async () => {
+    const { page, context } = await first();
+    await page.click('#film-skip');
+    await context.route('**/js/main.js', async (route) => { await new Promise((r) => setTimeout(r, 4000)); await route.continue(); });
+    const late = await context.newPage();
+    await late.evaluate(() => {});
+    await page.evaluate(() => localStorage.removeItem('mreza-film'));
+    await late.goto(page.url(), { waitUntil: 'commit' });
+    await late.locator('#film-skip').click();
+    assert.equal(await late.isVisible('#title'), true);
+    await late.waitForSelector('html.ready');
+    assert.equal(await late.evaluate(() => window.__mreza.state.film), false);
+    assert.equal(await late.evaluate(() => localStorage.getItem('mreza-film')), '1');
+    await context.close();
+  });
+
   await test('a link to a section skips the film', async () => {
     const { page, context } = await first({}, { query: '?q=high#journeys' });
     assert.equal(await filming(page), false);
