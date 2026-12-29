@@ -54,8 +54,6 @@ body.filming > :is(header, nav, main, .explore-bar, .tip, .notice, .toast, .resu
 .more-panel li button.fx-button small { display: none; }
 #how-panel { margin-top: 12px; border-top: 1px solid rgb(196 170 255 / 0.25); padding-top: 12px; }
 #how-panel .count-line { margin: 10px 0 0; }
-.no-webgl .play-slot button { display: inline-flex !important; }
-.no-webgl .storm-button { display: inline-flex !important; }
 .no-webgl .more-panel li:has([data-fire]), .no-webgl .more-panel li:has(#explore) { display: none; }
 body.charging .more-panel { display: none; }
 

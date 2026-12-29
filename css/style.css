@@ -21,7 +21,7 @@ body { margin: 0; color: var(--ink); font: 400 17px/1.6 var(--text); overflow-x:
 #scene { position: fixed; inset: 0; width: 100%; height: 100lvh; display: block; z-index: -1; }
 #cursor-web { position: fixed; inset: 0; width: 100%; height: 100%; z-index: -1; pointer-events: none; }
 .no-webgl #scene, .no-webgl #cursor-web { visibility: hidden; }
-.no-webgl [data-fire], .no-webgl #explore, .no-webgl .hint, .no-webgl .status { display: none; }
+.no-webgl [data-fire], .no-webgl #explore, .no-webgl .hint { display: none; }
 body.no-webgl { background: radial-gradient(90vmax 70vmax at 75% 25%, #3b1a86, transparent 70%), radial-gradient(70vmax 60vmax at 10% 90%, #5a1d6e, transparent 70%); background-attachment: fixed; }
 
 h1, h2, h3 { font-family: var(--display); margin: 0; text-wrap: balance; }

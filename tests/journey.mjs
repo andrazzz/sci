@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { read, until, settle, scrollTo } from './harness.mjs';
+import { read, until, settle, scrollTo, openMore } from './harness.mjs';
 
 /** One visitor going down the page: every section's main interaction, in order. */
 export async function journey({ open, test }) {
@@ -46,6 +46,7 @@ export async function journey({ open, test }) {
     await until(page, () => window.scrollY > 0);
     assert.equal(await read(page, () => window.__mreza.three.view.dist), dist);
     await page.evaluate(() => window.scrollTo({ top: 0, behavior: 'instant' }));
+    await openMore(page);
     await page.click('#explore');
     await page.mouse.move(700, 400);
     await page.mouse.wheel(0, -400);

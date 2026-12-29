@@ -16,12 +16,15 @@ import { sound } from './sound.mjs';
 import { stormTests, playTests, rideTests } from './effects.mjs';
 import { roadTests, silenceTests, mendedTests, flashTests, lightningTests, tickTests } from './review.mjs';
 
+import { filmTests, solidFragments, flatFragments, diaryTests, firstScreenTests } from './story.mjs';
+
 const only = process.argv.find((a) => a.startsWith('--grep='))?.slice(7);
 const checks = process.argv.includes('--shots-only') ? [] : [
   ['journey', journey], ['access', access], ['input', inputFixes], ['layout', layoutFixes],
   ['graphics', graphicsFixes], ['visuals', visuals], ['atlas', atlas], ['scenes', scenes], ['reading', reading], ['fixes', fixes], ['unit', unit], ['pathways', pathways],
   ['sides', sides], ['screen', sidesOnScreen], ['sound', sound], ['storm', stormTests], ['play', playTests], ['ride', rideTests],
   ['road', roadTests], ['silence', silenceTests], ['mended', mendedTests], ['flashes', flashTests], ['lightning', lightningTests], ['tick', tickTests],
+  ['film', filmTests], ['finds', solidFragments], ['clues', flatFragments], ['diary', diaryTests], ['menu', firstScreenTests],
 ];
 const pictures = process.argv.includes('--no-shots') ? [] : [
   ['shots-desktop', screenshots('desktop')], ['shots-phone', screenshots('phone')],

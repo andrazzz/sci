@@ -43,9 +43,11 @@ export function createGroup(name, base, { only, log }) {
   const problems = [];
 
   /** Load the site. `init` runs in the page before anything else; `tolerate` skips expected console messages. */
-  async function load(options, { query, init, tolerate }) {
+  async function load(options, { query, init, tolerate, film }) {
     if (!browser?.isConnected()) browser = await launch(); // one crash must not fail the rest
     const ctx = await browser.newContext({ viewport: { width: 1440, height: 900 }, ...options });
+    // The opening film has its own tests; every other visitor has seen it already.
+    if (!film) await ctx.addInitScript(() => { try { localStorage.setItem('mreza-film', '1'); } catch { /* blocked on purpose */ } });
     if (init) await ctx.addInitScript(init);
     const page = await ctx.newPage();
     page.setDefaultTimeout(120000);
@@ -63,10 +65,10 @@ export function createGroup(name, base, { only, log }) {
 
   // This server has no system fonts, and Chromium sometimes dies while it starts or opens a page.
   // Only that is tried again, and said out loud. A test that has begun is never repeated.
-  async function open(options = {}, { query = '?q=high', init, tolerate } = {}) {
+  async function open(options = {}, { query = '?q=high', init, tolerate, film } = {}) {
     for (let attempt = 1; ; attempt++) {
       const before = problems.length;
-      try { return await load(options, { query, init, tolerate }); }
+      try { return await load(options, { query, init, tolerate, film }); }
       catch (error) {
         if (attempt === 3 || !CRASH.test(error.message)) throw error;
         log(`RETRY [${name}] the browser crashed while starting or opening the page (attempt ${attempt} of 3): ${error.message.split('\n')[0]}`);
@@ -101,6 +103,10 @@ export const frames = (page, n = 2) => page.evaluate((n) => new Promise((done) =
 export const scrollTo = async (page, id, offset = 0) => {
   await page.evaluate(([id, offset]) => window.scrollTo({ top: document.getElementById(id).offsetTop + offset * innerHeight, behavior: 'instant' }), [id, offset]);
   await page.waitForTimeout(150);
+};
+/** Open the menu "Več", where everything that left the first screen lives. */
+export const openMore = async (page) => {
+  if (await page.locator('#more-panel').isHidden()) await page.evaluate(() => document.getElementById('more').click());
 };
 export const phone = { viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true };
 

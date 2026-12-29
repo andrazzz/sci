@@ -1,6 +1,6 @@
 // The score: measured offline (it cannot be listened to here), and how the page plays it.
 import assert from 'node:assert/strict';
-import { read, until, frames, scrollTo, flat } from './harness.mjs';
+import { read, until, frames, scrollTo, flat, openMore } from './harness.mjs';
 import { render, stretch } from './render-audio.mjs';
 import { SAMPLE } from './sample.mjs';
 import { midiOf } from '../js/score.js';
@@ -141,6 +141,7 @@ export async function sound({ open, test }) {
       await act();
       await until(page, `window.__calls.includes('${name}')`);
     };
+    await openMore(page);
     await heard('wave', () => page.click('#brain [data-fire]'));
     await scrollTo(page, 'grow');
     await until(page, () => window.__mreza.grow.neurons > 0);

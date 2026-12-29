@@ -1,6 +1,6 @@
 // One test per defect found in review, plus checks of the reworked scenes.
 import assert from 'node:assert/strict';
-import { read, until, settle, frames, scrollTo, phone, flat } from './harness.mjs';
+import { read, until, settle, frames, scrollTo, phone, flat, openMore } from './harness.mjs';
 
 const yaw = (page) => read(page, () => window.__mreza.three.view.yaw);
 const touchOn = async (context, page) => {
@@ -59,6 +59,7 @@ export async function inputFixes({ open, test }) {
   });
 
   await test('17: no skip link while exploring', async () => {
+    await openMore(page);
     await page.click('#explore');
     assert.equal(await page.locator('.skip').isVisible(), false);
     await page.keyboard.press('Escape');

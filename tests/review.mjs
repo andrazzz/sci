@@ -1,6 +1,6 @@
 // What the review of the sound and the effects found: each of these failed before its fix.
 import assert from 'node:assert/strict';
-import { read, until, settle, frames, scrollTo, phone, flat } from './harness.mjs';
+import { read, until, settle, frames, scrollTo, phone, flat, openMore } from './harness.mjs';
 import { render } from './render-audio.mjs';
 import { CONNECTIONS } from '../js/data/connections.js';
 import { JOURNEYS } from '../js/data/journeys.js';
@@ -130,6 +130,7 @@ export async function mendedTests({ open, test }) {
   const played = () => read(page, () => window.__mreza.play.played);
 
   await test('keys are read by their place, so a Slovenian keyboard plays right; the text says Y–M', async () => {
+    await openMore(page);
     await page.click('#play');
     await settle(page, 2500);
     // On QWERTZ the key between T and U says "z" and the lowest one on the left says "y".
@@ -284,6 +285,7 @@ export async function mendedTests({ open, test }) {
     const cdp = await context.newCDPSession(page);
     const touch = (type, x, y) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: x === undefined ? [] : [{ x, y }] });
     for (const id of ['#play', '#storm']) {
+      if (id === '#play') await openMore(page);
       const b = await page.locator(id).boundingBox();
       const x = b.x + b.width / 2, y = b.y + b.height / 2;
       await touch('touchStart', x, y);
