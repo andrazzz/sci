@@ -80,6 +80,14 @@ export function kinoScenes(parts) {
     v.dist = damp(v.dist, dist, 0.5, dt);
   };
 
+  function show(id) {
+    const t = three();
+    if (!t) return;
+    atlasState.selected = INDEX[id];
+    t.focusStructure(INDEX[id]);
+    emit('region', INDEX[id]);
+  }
+
   const scenes = {
     brain: {
       enter() { done = 0; home(); const v = view(); if (v) v.dist = state.reduced ? 5 : 7.6; },
@@ -113,17 +121,20 @@ export function kinoScenes(parts) {
       leave() { storm.charge = 0; emit('charge', 0); },
     },
     regions: {
-      enter() { done = 0; home(); atlasState.peel = 0; atlasState.selected = -1; const v = view(); if (v) v.dist = CAMERA.home.dist; },
+      enter() {
+        done = 0;
+        home();
+        atlasState.peel = 0;
+        atlasState.selected = -1;
+        const v = view();
+        if (v) v.dist = CAMERA.home.dist;
+        // Still scene: one place, shown from the start.
+        if (state.reduced) show('hipokampus');
+      },
       tick(dt, u, inside) {
         drift(dt, 0.25, 4.8);
         atlasState.peel = state.reduced ? 0.85 : clamp((u - 0.12) * 1.9, 0, 0.9);
-        once(inside, ['hipokampus', 'amigdala', 'talamus'].map((id, k) => [3 + k * 2.8, () => {
-          const t = three();
-          if (!t) return;
-          atlasState.selected = INDEX[id];
-          t.focusStructure(INDEX[id]);
-          emit('region', INDEX[id]);
-        }]));
+        if (!state.reduced) once(inside, ['hipokampus', 'amigdala', 'talamus'].map((id, k) => [3 + k * 2.8, () => show(id)]));
       },
       leave() { atlasState.selected = -1; atlasState.peel = 0; three()?.focusStructure(-1); },
     },
@@ -136,10 +147,10 @@ export function kinoScenes(parts) {
     },
     synapse: { enter() { synapse.show(0.95); } },
     memory: {
-      enter() { done = 0; memory.choose(-1); },
+      enter() { done = 0; memory.choose(state.reduced ? memory.index('svetilnik') : -1); },
       tick(dt, u, inside) {
         const at = (id) => () => memory.choose(memory.index(id));
-        once(inside, [[1.6, at('svetilnik')], [6.8, at('mama')]]);
+        if (!state.reduced) once(inside, [[1.6, at('svetilnik')], [6.8, at('mama')]]);
       },
     },
     grow: {
@@ -147,7 +158,7 @@ export function kinoScenes(parts) {
       tick(dt, u, inside) {
         // Seeds land across the whole garden, a little more often as it goes.
         const spots = [[0.5, 0.5], [0.3, 0.35], [0.72, 0.4], [0.62, 0.72], [0.24, 0.68], [0.82, 0.68], [0.44, 0.24], [0.15, 0.3], [0.88, 0.25], [0.4, 0.82], [0.66, 0.2], [0.1, 0.52]];
-        once(inside, [...spots.map(([x, y], i) => [0.5 + i * 0.6, () => grow.plantAt(x, y)]), [8, () => grow.fire(0, 6)]]);
+        once(inside, [...spots.map(([x, y], i) => [state.reduced ? 0 : 0.5 + i * 0.6, () => grow.plantAt(x, y)]), [state.reduced ? 0 : 8, () => grow.fire(0, 6)]]);
       },
     },
     night: {

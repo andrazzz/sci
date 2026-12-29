@@ -102,6 +102,8 @@ body.kino-on main *, body.kino-on .ride, body.kino-on .ride * { visibility: hidd
 body.kino-on main canvas:not(#trace):not(#chem-trace), body.kino-on #hypnogram, body.kino-on #hypnogram * { visibility: visible !important; }
 body.kino-on main *::before, body.kino-on main *::after { visibility: hidden !important; }
 body.kino-on { cursor: none; }
+/* The browser must not move the page on its own: only the show and the visitor do. */
+html:has(body.kino-on) { overflow-anchor: none; scroll-behavior: auto; }
 body.kino-on #hypnogram { filter: drop-shadow(0 0 8px var(--violet)); }
 .kino { position: fixed; inset: 0; z-index: 45; -webkit-user-select: none; user-select: none; }
 .kino::before, .kino::after { content: ''; position: absolute; left: 0; right: 0; height: 8vh; background: #05010f; box-shadow: 0 0 30px 18px rgb(5 1 15 / 0.75); z-index: 1; }

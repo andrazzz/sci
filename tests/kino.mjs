@@ -22,6 +22,7 @@ const to = async (page, t, dt = 0.25) => {
     await rendered(page);
   }
 };
+const hold = (page, on = true) => page.evaluate((on) => window.__mreza.hold(on), on);
 const begin = async (page) => {
   await page.evaluate(() => window.__mreza.hold(true));
   await openMore(page);
@@ -34,7 +35,7 @@ const picture = async (page, name) => {
 };
 
 /** Everything the visitor has made or chosen. */
-const theirs = (page) => read(page, () => {
+const theirs = async (page) => JSON.parse(await read(page, () => {
   const m = window.__mreza, v = m.three.view, a = m.atlasState;
   return JSON.stringify({
     view: [v.yaw, v.pitch, v.dist, v.target, v.focus, v.region],
@@ -51,11 +52,15 @@ const theirs = (page) => read(page, () => {
     found: m.mystery.found,
     stored: Object.keys(localStorage).sort().filter((k) => k !== 'mreza-film' && k !== 'mreza-volume').map((k) => [k, localStorage.getItem(k)]),
   });
-});
+}));
 
 /** A visitor who has done a bit of everything. */
 const visit = async (page) => {
   await ready(page);
+  // The garden sows itself the first time it is seen: the visitor has seen it.
+  await page.evaluate(() => document.getElementById('grow').scrollIntoView({ behavior: 'instant' }));
+  await until(page, () => window.__mreza.grow.neurons >= 6);
+  await page.evaluate(() => window.scrollTo({ top: 0, behavior: 'instant' }));
   await page.evaluate(() => {
     const m = window.__mreza;
     localStorage.setItem('mreza-mind', '{"v":1,"seed":7,"date":"2026-12-29","results":{"odziv":{"ms":300}}}');
@@ -98,6 +103,7 @@ export async function kinoShow({ open, test }) {
     await test(`the whole show on a hand-run clock (${label}): every stop, its sentence, its effect, no white screen, then the beginning`, async () => {
       const { page, context } = await open(options);
       await visit(page);
+      await hold(page);
       const before = await theirs(page);
       const count = () => read(page, () => ({ flashes: window.__mreza.stormState.flashes, waves: window.__mreza.three.stats.waves }));
       const first = await count();
@@ -125,13 +131,15 @@ export async function kinoShow({ open, test }) {
       const after = await count();
       assert.equal(after.flashes - first.flashes, 1, 'the storm breaks once');
       assert.ok(after.waves > first.waves);
-      await to(page, LENGTH + 1);
+      // To just before the end, then one step over it: no page time may pass after the show.
+      await to(page, LENGTH - 0.3, 0.1);
+      await page.evaluate(() => window.__mreza.advance(0.4, 0.2));
       assert.equal(await running(page), false);
       assert.equal(await page.isVisible('#kino-end'), true);
       assert.equal(await read(page, () => window.scrollY), 0);
       assert.ok((await page.textContent('#kino-end')).includes('Konec predstave.'));
       await picture(page, `kino-${label}-end-card`);
-      assert.equal(await theirs(page), before);
+      assert.deepEqual(await theirs(page), before);
       await page.click('#kino-end button:has-text("Raziskuj sam")');
       assert.equal(await page.isVisible('#kino-end'), false);
       await context.close();
@@ -143,7 +151,6 @@ export async function kinoStops({ open, test }) {
   await test('every way of stopping it, at moments all through the show, leaves the page exactly as it was', async () => {
     const { page, context } = await open(small);
     await visit(page);
-    const before = await theirs(page);
     const ways = {
       Escape: () => page.keyboard.press('Escape'),
       Space: () => page.keyboard.press('Space'),
@@ -162,12 +169,14 @@ export async function kinoStops({ open, test }) {
       const t = moments[i++];
       await page.evaluate(() => window.scrollTo({ top: 0, behavior: 'instant' }));
       await frames(page);
+      await hold(page);
+      const before = await theirs(page);
       await begin(page);
       await to(page, t);
       await way();
       await until(page, () => !window.__mreza.state.kino);
       await frames(page);
-      assert.equal(await theirs(page), before, `${name} at ${t} s`);
+      assert.deepEqual(await theirs(page), before, `${name} at ${t} s`);
       assert.equal(await read(page, () => window.__mreza.state.ride), false, name);
       assert.equal(await read(page, () => document.body.classList.contains('kino-on')), false, name);
       await until(page, () => document.getElementById('kino').hidden);
@@ -199,12 +208,13 @@ export async function kinoStops({ open, test }) {
   await test('a finger stops it at once, at three moments, on a phone', async () => {
     const { page, context } = await open(phone);
     await visit(page);
-    const before = await theirs(page);
     const cdp = await context.newCDPSession(page);
     const touch = (type, y) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: y === undefined ? [] : [{ x: 190, y }] });
     for (const [t, swipe] of [[3, false], [40, true], [80, false]]) {
       await page.evaluate(() => window.scrollTo({ top: 0, behavior: 'instant' }));
       await frames(page);
+      await hold(page);
+      const before = await theirs(page);
       await begin(page);
       await to(page, t);
       if (swipe) {
@@ -214,7 +224,7 @@ export async function kinoStops({ open, test }) {
       } else await page.touchscreen.tap(190, 400);
       await until(page, () => !window.__mreza.state.kino);
       await until(page, () => document.getElementById('kino').hidden);
-      assert.equal(await theirs(page), before, `touch at ${t} s`);
+      assert.deepEqual(await theirs(page), before, `touch at ${t} s`);
       assert.equal(await page.isVisible('#kino-end'), false);
     }
     await context.close();
