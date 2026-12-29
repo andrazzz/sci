@@ -161,6 +161,7 @@ body.playing .toast { bottom: 84px; }
 .mark { white-space: nowrap; }
 @media (max-width: 860px) {
   .hero .actions #find { width: 100%; }
+  .hero .actions #find { grid-column: 1 / -1; }
   .hero .actions .storm-button { flex: 1; }
   .toast, .resume { top: 66px; bottom: auto; width: calc(100% - 20px); }
   body.playing .toast { top: 66px; bottom: auto; }
