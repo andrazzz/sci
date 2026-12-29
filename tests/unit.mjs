@@ -13,7 +13,7 @@ import { SOURCES } from '../js/data/sources.js';
 import { INDEX, OUTSIDE, buildStructures, placeAt, routePoints, structureOf } from '../js/anatomy.js';
 
 export async function unit({ test }) {
-  await test('content: 20 structures, 15 connections, 5 journeys, 7 messengers, 7 myths, 90 sources', async () => {
+  await test('content: 20 structures, 15 connections, 5 journeys, 7 messengers, 7 myths, 106 sources', async () => {
     assert.deepEqual([STRUCTURES.length, CONNECTIONS.length, JOURNEYS.length, TRANSMITTERS.length, MYTHS.length, SOURCES.length], [20, 15, 5, 7, 7, 90]);
     SOURCES.forEach((s, i) => { assert.equal(s.n, i + 1); assert.match(s.url, /^https:\/\//); });
     const cited = JSON.stringify([STRUCTURES, CONNECTIONS, JOURNEYS, TRANSMITTERS, MYTHS, TIMELINE]).matchAll(/"t?s":\[([\d,]+)\]/g);

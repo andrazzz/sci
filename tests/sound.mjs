@@ -17,7 +17,7 @@ export async function sound({ open, test }) {
       for (const to of NEXT[name]) assert.ok(CHORDS[to], `${name} leads to ${to}`);
     }
     assert.equal(new Set(Array.from({ length: 20 }, (_, i) => midiOf(i, 1))).size, 20);
-    for (const id of ['brain', 'regions', 'journeys', 'synapse', 'chem', 'memory', 'grow', 'waves', 'night', 'myths', 'map', 'end', 'sources']) assert.ok(PARTS[id], id);
+    for (const id of ['brain', 'regions', 'journeys', 'synapse', 'chem', 'memory', 'grow', 'waves', 'night', 'myths', 'map', 'end', 'mind', 'sources']) assert.ok(PARTS[id], id);
     assert.deepEqual(Object.keys(BANDS), ['delta', 'theta', 'alfa', 'beta', 'gama']);
     assert.deepEqual(Object.keys(SLEEP), ['W', 'N1', 'N2', 'N3', 'REM']);
   });

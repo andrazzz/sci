@@ -15,6 +15,7 @@
   <link rel="stylesheet" href="css/style.css">
   <link rel="stylesheet" href="css/knowledge.css">
   <link rel="stylesheet" href="css/story.css">
+  <link rel="stylesheet" href="css/mind.css">
   <script type="importmap">
     { "imports": { "three": "./vendor/three/three.module.js", "three/addons/": "./vendor/three/addons/" } }
   </script>
@@ -71,6 +72,7 @@
     <a href="#night"><span>Noč</span></a>
     <a href="#myths"><span>Miti</span></a>
     <a href="#map"><span>Zemljevid</span></a>
+    <a href="#mind"><span>Tvoj um</span></a>
     <a href="#end"><span>Prebujanje</span></a>
     <a href="#sources"><span>Viri</span></a>
   </nav>
@@ -97,6 +99,8 @@
         <div id="more-panel" class="more-panel" role="dialog" aria-labelledby="more-title" hidden>
           <div class="more-head"><h2 id="more-title">Še več</h2><button type="button" class="ghost" id="more-close">Zapri</button></div>
           <ul id="more-list">
+            <li><button type="button" class="ghost" id="go-mind">Tvoj um</button><small>trije kratki preizkusi</small></li>
+            <li class="kino-item"><button type="button" class="ghost" id="go-kino">Kino</button><small>sedi in glej</small></li>
             <li class="play-slot" data-sub="nevroni kot glasbilo"></li>
             <li><button type="button" class="ghost" data-fire>Sproži signal</button><small>poglej, kam steče</small></li>
             <li><button type="button" class="ghost" id="explore">Raziskuj od blizu</button><small>zavrti in približaj</small></li>
@@ -290,6 +294,35 @@
         <p id="mapped" class="real-line small"></p>
       </div>
       <ol id="years" class="years" aria-label="Leta"></ol>
+    </section>
+
+    <section id="mind" class="mind" data-scene="off" aria-labelledby="mind-title">
+      <div class="mind-inner">
+        <div class="mind-head">
+          <h2 id="mind-title"></h2>
+          <p id="mind-lead"></p>
+          <p id="mind-always" class="mind-always"></p>
+          <ol id="mind-tests" class="mind-tests"></ol>
+        </div>
+        <figure class="mind-figure">
+          <canvas id="portrait" role="img" aria-labelledby="mind-portrait-title mind-sentence"></canvas>
+          <figcaption>
+            <h3 id="mind-portrait-title"></h3>
+            <p class="mind-mark" id="mind-mark"></p>
+            <p id="mind-sentence"></p>
+            <p id="mind-partial" class="small"></p>
+            <div class="actions">
+              <button type="button" class="primary" id="mind-save"></button>
+              <button type="button" class="ghost" id="mind-replay"></button>
+              <button type="button" class="ghost" id="mind-erase"></button>
+            </div>
+            <div id="mind-confirm" class="mind-confirm" hidden></div>
+            <p id="mind-note" class="small" role="status"></p>
+            <p id="mind-closing" class="small"></p>
+          </figcaption>
+        </figure>
+        <div id="mind-facts" class="mind-all-facts"></div>
+      </div>
     </section>
 
     <section id="end" class="end" data-scene="end" aria-labelledby="end-title">

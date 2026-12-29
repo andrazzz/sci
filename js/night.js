@@ -152,6 +152,7 @@ export function initNight(section) {
 
   return {
     set,
+    halt: () => play(false),
     frame(dt) {
       if (playing) {
         if (!trace.visible) play(false);

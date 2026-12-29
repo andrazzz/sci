@@ -126,6 +126,8 @@ on('journey-step', ({ step, at }) => { if (state.section === 'journey') now((s, 
 on('note', (n) => now((s, t) => s.neuron(t, { ...world.neuron(n.i), ...(n.height === undefined ? {} : { height: n.height }), level: n.level })));
 on('ending-step', (k) => now((s, t) => { if (k === 0) s.arrive(t + 2.4); else if (k === 8) s.arrive(t); else s.memory(t, k + 2); }));
 on('fragment', ({ n }) => now((s, t) => s.found(t, n)));
+on('mind-light', (i) => now((s, t) => s.region(t, i, (i % 3 - 1) * 0.5)));
+on('mind-grow', (n) => now((s, t) => s.found(t, n)));
 on('film-cue', (i) => now((s, t) => s.cue(t, i)));
 on('charge', (level) => keep('charge', level));
 on('storm', (strength) => now((s, t) => s.storm(t, strength)));

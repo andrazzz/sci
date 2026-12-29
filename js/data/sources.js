@@ -545,5 +545,101 @@ export const SOURCES = [
   "label": "Knecht 2000",
   "url": "https://pubmed.ncbi.nlm.nih.gov/11099452/",
   "more": []
+ },
+ {
+  "n": 91,
+  "label": "Woods 2015, preprosti odzivni čas",
+  "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC4374455/",
+  "more": []
+ },
+ {
+  "n": 92,
+  "label": "MindCrowd in UK Biobank 2021",
+  "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC8249619/",
+  "more": []
+ },
+ {
+  "n": 93,
+  "label": "Anwyl-Irvine 2021, spletne platforme",
+  "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC8367876/",
+  "more": []
+ },
+ {
+  "n": 94,
+  "label": "Pronk 2020, dotik in tipkovnica",
+  "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC7280355/",
+  "more": []
+ },
+ {
+  "n": 95,
+  "label": "Passell 2021, različne naprave (povzetek)",
+  "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC8568735/",
+  "more": []
+ },
+ {
+  "n": 96,
+  "label": "Wikipedia, Corsi block-tapping test",
+  "url": "https://en.wikipedia.org/wiki/Corsi_block-tapping_test",
+  "more": []
+ },
+ {
+  "n": 97,
+  "label": "Kessels 2000 (povzetek)",
+  "url": "https://pubmed.ncbi.nlm.nih.gov/11296689/",
+  "more": []
+ },
+ {
+  "n": 98,
+  "label": "Facchin 2024",
+  "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC11554723/",
+  "more": []
+ },
+ {
+  "n": 99,
+  "label": "Toepper 2014, Corsi v fMRI (povzetek)",
+  "url": "https://pubmed.ncbi.nlm.nih.gov/24550826/",
+  "more": []
+ },
+ {
+  "n": 100,
+  "label": "Todd in Marois 2004 (povzetek)",
+  "url": "https://pubmed.ncbi.nlm.nih.gov/15085133/",
+  "more": []
+ },
+ {
+  "n": 101,
+  "label": "Cowan 2001 (povzetek)",
+  "url": "https://pubmed.ncbi.nlm.nih.gov/11515286/",
+  "more": []
+ },
+ {
+  "n": 102,
+  "label": "Birch 2012 (povzetek)",
+  "url": "https://pubmed.ncbi.nlm.nih.gov/22472762/",
+  "more": []
+ },
+ {
+  "n": 103,
+  "label": "Stroop čez življenje, 2024",
+  "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC11162033/",
+  "more": []
+ },
+ {
+  "n": 104,
+  "label": "Crump 2013",
+  "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC3596391/",
+  "more": []
+ },
+ {
+  "n": 105,
+  "label": "MacDonald 2000, Science (povzetek)",
+  "url": "https://pubmed.ncbi.nlm.nih.gov/10846167/",
+  "more": []
+ },
+ {
+  "n": 106,
+  "label": "Hedge 2018, zanesljivost (povzetek)",
+  "url": "https://pubmed.ncbi.nlm.nih.gov/28726177/",
+  "more": []
  }
 ];

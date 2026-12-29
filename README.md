@@ -30,7 +30,7 @@ Poti vida, dotika, giba in malih možganov se križajo tam kot v telesu. Ko tak�
 
 ## Vsebina in viri
 
-Stran ima atlas, potovanja misli, prenašalce, možganske valove in noč, mite, zgodovino zemljevida in seznam 90 virov. Besedila z oznako »Resnično« (ravna črta) imajo vir, besedila z oznako »Zgodba 2191« (črtkan okvir) so izmišljena. Ocene so posebej označene. Stran je izobraževalna in ni zdravniški nasvet.
+Stran ima atlas, potovanja misli, prenašalce, možganske valove in noč, mite, zgodovino zemljevida in seznam 106 virov. Besedila z oznako »Resnično« (ravna črta) imajo vir, besedila z oznako »Zgodba 2191« (črtkan okvir) so izmišljena. Ocene so posebej označene. Stran je izobraževalna in ni zdravniški nasvet.
 
 Brez WebGL se atlas in potovanja berejo kot besedilo.
 

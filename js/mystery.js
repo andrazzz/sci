@@ -257,7 +257,7 @@ export function initMystery({ openEnding }) {
 
   // ---- Finding ----
   function find(id, { from, delay = 0 } = {}) {
-    if (found.has(id)) return false;
+    if (found.has(id) || state.kino) return false;
     const i = IDS.indexOf(id), f = FRAGMENTS[i];
     found.add(id);
     save(); // kept at once, the show comes after
@@ -307,6 +307,7 @@ export function initMystery({ openEnding }) {
   // 5: three memories, one straight after another.
   const order = [];
   on('memory', (i) => {
+    if (state.kino) return;
     order.push(MEMORIES[i][0]);
     if (order.length > 3) order.shift();
     if (order.join() === 'macka,zarnica,svetilnik') find('d5', { from: at('#memory-list'), delay: 1800 });

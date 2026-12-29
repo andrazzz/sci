@@ -24,7 +24,7 @@ export function initMore() {
   });
   // Turning to the brain or going elsewhere puts the menu away.
   document.addEventListener('pointerdown', (e) => { if (!panel.hidden && !panel.contains(e.target) && !button.contains(e.target)) toggle(false); });
-  document.getElementById('explore').addEventListener('click', () => toggle(false));
+  for (const id of ['explore', 'go-mind', 'go-kino']) document.getElementById(id).addEventListener('click', () => toggle(false));
   panel.querySelector('[data-fire]').addEventListener('click', () => toggle(false, true));
   return {
     close: (focus) => toggle(false, focus),

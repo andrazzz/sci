@@ -121,8 +121,8 @@ export function initMemory(section) {
   let drawn = false; // until the first draw there is no layout to drag in
   const fit = (w, h, dt) => {
     const wide = w > 860;
-    const left = wide ? Math.min(460, w * 0.36) : 16;
-    const right = wide ? 60 : 16;
+    const left = wide && !state.kino ? Math.min(460, w * 0.36) : 16;
+    const right = wide ? (state.kino ? 16 : 60) : 16;
     const top = wide ? 80 : 20;
     const xs = nodes.map((n) => Math.abs(n.x)), ys = nodes.map((n) => Math.abs(n.y));
     // Held still during a drag; afterwards the frame eases to its new size, so nothing jumps.
@@ -277,6 +277,15 @@ export function initMemory(section) {
   return {
     frame: view.frame,
     choose,
+    index: (id) => byId[id],
+    /** What the visitor has chosen and woken, and how to bring it back (the cinema borrows the web). */
+    snapshot: () => ({ selected, chain, chainTime, shown, trail: [...trail.childNodes] }),
+    restore(saved) {
+      ({ selected, chain, chainTime, shown } = saved);
+      items.forEach((b, k) => b.setAttribute('aria-pressed', String(k === selected)));
+      section.querySelector('#memory-clear').hidden = selected < 0;
+      trail.replaceChildren(...saved.trail);
+    },
     get selected() { return selected; },
     positions: () => nodes.map((n) => ({ x: sx(n), y: sy(n) })),
   };

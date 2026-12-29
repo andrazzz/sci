@@ -40,6 +40,7 @@ export const PARTS = {
   myths: { len: 9, cut: 1000, pad: 0.6, bells: 0.3, high: 4, air: 1.2, wet: 1.2, echo: 0.6, bpm: 50, beat: 0.3, arp: 0 },
   map: { len: 8, cut: 700, pad: 0.7, bells: 0.2, high: 3, air: 0.6, wet: 0.9, echo: 0.4, bpm: 50, beat: 0.3, arp: 0 },
   end: { len: 12, cut: 1400, pad: 1.15, bells: 0.5, high: 3, air: 0.7, wet: 1, echo: 0.4, bpm: 44, beat: 0.25, arp: 0 },
+  mind: { len: 9, cut: 1300, pad: 0.9, bells: 0.7, high: 3, air: 0.5, wet: 0.9, echo: 0.5, bpm: 56, beat: 0.5, arp: 0 },
   sources: { len: 12, cut: 600, pad: 0.6, bells: 0.15, high: 3, air: 0.4, wet: 0.8, echo: 0.3, bpm: 44, beat: 0, arp: 0 },
 };
 PARTS.night = PARTS.waves;

@@ -25,6 +25,9 @@ import { initFilm } from './film.js';
 import { initMystery } from './mystery.js';
 import { initEnding } from './ending.js';
 import { initMore } from './more.js';
+import { initMind } from './mind.js';
+import { initKino } from './kino.js';
+import { kinoScenes } from './kino-scenes.js';
 import { clamp } from './util.js';
 
 const $ = (s) => document.querySelector(s);
@@ -60,6 +63,7 @@ try {
     if (!scene) return;
     lost = scene;
     cinema?.skip();
+    kino?.stop();
     ride?.leave();
     storm?.cancel();
     play?.toggle(false);
@@ -161,6 +165,35 @@ $('#find').addEventListener('click', () => mystery.open({ intro: true, trigger: 
 let windowOpen = false;
 on('diary', (open) => { windowOpen = open; if (open) { storm.cancel(); threads.leave(); setHover(-1); } });
 on('ending', (open) => { windowOpen = open; if (open) { storm.cancel(); threads.leave(); setHover(-1); } });
+
+// ---- The visitor's own brain ----
+const mind = initMind($('#mind'));
+on('lab', (open) => { windowOpen = open; if (open) { storm.cancel(); threads.leave(); setHover(-1); } });
+$('#go-mind').addEventListener('click', () => {
+  $('#mind').scrollIntoView();
+  $('#mind-start-odziv').focus({ preventScroll: true });
+});
+
+// ---- Kino: the page shows itself ----
+const show = kinoScenes({
+  three: () => (three && scene ? three : null), road: () => road, ride: () => ride,
+  synapse, memory, grow, night, timeline, journeys,
+});
+const kino = initKino({
+  audio, scrolled: () => readScroll(), ...show,
+  ready: () => !!scene && !state.ride && !state.film && !windowOpen,
+});
+$('#go-kino').addEventListener('click', () => {
+  storm.cancel();
+  setStations(false);
+  setHover(-1);
+  threads.leave();
+  if (state.play) play.toggle(false);
+  if (state.explore) setExplore(false);
+  window.scrollTo({ top: 0, behavior: 'instant' });
+  readScroll();
+  kino.start();
+});
 
 // ---- The opening film ----
 const cinema = initFilm({
@@ -307,7 +340,7 @@ window.addEventListener('wheel', (e) => {
 }, { passive: false });
 
 window.addEventListener('keydown', (e) => {
-  if (state.film || e.defaultPrevented || document.querySelector('dialog[open]')) return;
+  if (state.film || state.kino || e.defaultPrevented || document.querySelector('dialog[open]')) return;
   if (e.key === 'Escape') {
     if (more.open) return more.close(true);
     if ($('#rail').matches('.open')) { setStations(false); return; }
@@ -347,13 +380,13 @@ function readScroll() {
     else a.removeAttribute('aria-current');
   }
   // Close the card only when the visitor leaves the atlas, not while approaching it.
-  if (lastActive === atlasSection && active !== atlasSection && atlas.current >= 0) atlas.select(-1);
+  if (lastActive === atlasSection && active !== atlasSection && atlas.current >= 0 && !state.kino) atlas.select(-1);
   lastActive = active;
   if (active !== hero && active !== atlasSection) setHover(-1);
   if (active !== hero && active !== atlasSection) threads.leave();
   const syn = $('#synapse').getBoundingClientRect();
   // Cables are not drawn under the atlas panels (on a wide screen they stand left and right).
-  if (three) three.view.free = state.section === 'atlas' && window.innerWidth > 860 ? [$('.atlas-panel').getBoundingClientRect().right, $('#card').hidden ? window.innerWidth : $('#card').getBoundingClientRect().left] : null;
+  if (three) three.view.free = state.section === 'atlas' && !state.kino && window.innerWidth > 860 ? [$('.atlas-panel').getBoundingClientRect().right, $('#card').hidden ? window.innerWidth : $('#card').getBoundingClientRect().left] : null;
   if (three) three.view.chem = $('#chem').getBoundingClientRect().top < window.innerHeight * 0.5;
   if (three) three.view.synapseProgress = clamp(-syn.top / Math.max(1, syn.height - window.innerHeight), 0, 1);
 }
@@ -379,6 +412,11 @@ function frame(now) {
   const ms = now - previous;
   previous = now;
   if (document.hidden || held) return;
+  // A test window covers the page and keeps its own clock: the page behind it rests.
+  if (!mind.isOpen) advance(ms);
+}
+/** One step of the whole page, `ms` after the last one. */
+function advance(ms) {
   const real = clamp(ms / 1000, 0, 0.25);
   const dt = Math.min(real, 0.05);
   if (state.film) {
@@ -386,6 +424,7 @@ function frame(now) {
     if (scene) { run('scene', () => scene.update(real, sim)); run('quality', () => scene.watchQuality(ms)); }
     return;
   }
+  if (state.kino) run('kino', () => kino.frame(real));
   // Inside a cable nothing else is seen, so nothing else is worked out or drawn. The page's own
   // clock stands still too, so that the visitor comes back to exactly the view they left.
   // The hidden ending covers everything and draws itself.
@@ -407,6 +446,7 @@ function frame(now) {
   run('memory', () => memory.frame(dt));
   run('grow', () => grow.frame(dt));
   run('waves', () => waves.frame(dt));
+  run('mind', () => mind.frame(real));
 
   if (!scene) return;
   run('brain', () => {
@@ -452,6 +492,9 @@ document.documentElement.classList.add('ready');
 window.__mreza = {
   hold(on) { held = on; },
   film,
+  mind, kino,
+  /** Tests drive the whole page by hand: `seconds` in steps of `dt`. */
+  advance(seconds, dt = 0.1) { for (let i = 0; i < Math.round(seconds / dt); i++) advance(dt * 1000); },
   state, atlasState, storm, stormState, play, ride, cinema, mystery, ending, more, sim, audio, memory, grow, atlas, waves, journeys, chem, night, myths, timeline,
   get three() {
     return three && scene ? {

@@ -135,7 +135,7 @@ export function initTimeline(section) {
 
   const view = canvas2d($('#map-cloud'), ({ ctx, w, h, sizes }, dt) => {
     const wide = w > 860;
-    const cx = w * (wide ? 0.64 : 0.5), cy = h * (wide ? 0.42 : 0.25);
+    const cx = w * (wide && !state.kino ? 0.64 : 0.5), cy = h * (state.kino ? 0.45 : wide ? 0.42 : 0.25);
     const scale = wide ? Math.min(w * 0.27, h * 0.36) : Math.min(w * 0.43, h * 0.2);
     const k = state.reduced ? 1 : 1 - Math.exp(-3 * dt);
     shown += (points - shown) * k;
