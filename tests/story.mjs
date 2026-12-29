@@ -187,11 +187,13 @@ const press = async (locator, key = 'Enter') => { await locator.focus(); await l
 export async function solidFragments({ open, test }) {
   const { page, context } = await open();
   await ready(page);
-  const forget = () => page.evaluate(() => window.__mreza.mystery.reset()).then(() => page.keyboard.press('Escape'));
+  const forget = () => page.evaluate(() => window.__mreza.mystery.reset());
   const charge = async (seconds) => { await run(page, seconds, 0.1); };
+  // Software rendering is slow: the storm is run out by hand instead of being waited for.
   const after = async () => {
+    await hold(page);
+    await run(page, 6, 0.25);
     await hold(page, false);
-    await until(page, () => window.__mreza.stormState.since < 0 || window.__mreza.stormState.since > 3.4);
   };
 
   await test('nothing of the story is on the page before it is found', async () => {
@@ -325,8 +327,8 @@ export async function solidFragments({ open, test }) {
     await run(page, 2.8, 0.1);
     await touch('touchEnd');
     await has(page, 'd1');
+    await run(page, 6, 0.25);
     await hold(page, false);
-    await until(page, () => window.__mreza.stormState.since < 0 || window.__mreza.stormState.since > 3.4);
     await openMore(page);
     await page.locator('#play').tap();
     await until(page, () => window.__mreza.state.play);

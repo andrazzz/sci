@@ -125,6 +125,8 @@ export function initStorm({ hero, actions, status, scene, three }) {
     if (e.key !== ' ' && e.key !== 'Enter') return;
     e.preventDefault();
     release();
+    // Keys leave no click behind: what a screen reader clicks next is its own.
+    setTimeout(() => { spoke = false; });
   });
   // A swipe that began on the button: the page scrolls and no click follows.
   button.addEventListener('pointercancel', () => { spoke = false; });

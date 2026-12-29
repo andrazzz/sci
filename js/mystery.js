@@ -227,7 +227,6 @@ export function initMystery({ openEnding }) {
     paintButton();
     paintEnd();
     if (dialog.open) { paint(); dialog.querySelector('.close').focus({ preventScroll: true }); }
-    else open({ intro: true });
   }
 
   // ---- The small card that says something was found ----
