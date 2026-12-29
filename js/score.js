@@ -542,6 +542,26 @@ export function createScore(ctx, { rand = Math.random, destination = ctx.destina
       [0, 4].forEach((d, k) => tone(t + k * 0.06, midiOf(d + i * 2, 2), { level: 0.1, pan: (k ? 1 : -1) * 0.5, decay: 1.6, ratio: 2, index: 0.6, important: true }));
       low(t, { from: 100, to: 48, level: 0.18, decay: 0.45 });
     },
+    /** The opening film: each of its pictures has its own breath of sound. */
+    cue(t, i) {
+      const bell = (d, at, o) => tone(t + at, midiOf(d, o.octave ?? 1), { decay: 3, ratio: 2, index: 0.3, important: true, ...o });
+      if (i === 0) { // the night sea
+        hiss(t, { from: 160, to: 900, q: 0.5, level: 0.11, attack: 1.4, decay: 2.6, pan: -0.4 });
+        hiss(t + 1.6, { from: 700, to: 190, q: 0.5, level: 0.08, attack: 0.9, decay: 2.2, pan: 0.4 });
+        bell(0, 0.4, { level: 0.07, attack: 0.3, decay: 4 });
+      } else if (i === 1) { // the light goes round
+        [4, 7, 11].forEach((d, k) => bell(d, k * 0.5, { level: 0.08 - k * 0.012, pan: k - 1, attack: 0.05 }));
+        hiss(t + 0.2, { from: 900, to: 3200, q: 2, level: 0.035, attack: 0.8, decay: 1.2, pan: 0.7 });
+      } else if (i === 2) { // the warm window
+        CHORDS.Home.slice(0, 4).forEach((d, k) => bell(d, k * 0.09, { level: 0.06, attack: 0.4, pan: (k - 1.5) * 0.4 }));
+      } else if (i === 3) { // she sleeps
+        [9, 7, 11].forEach((d, k) => bell(d, 0.3 + k * 0.7, { octave: 2, level: 0.055, pan: (k - 1) * 0.3, attack: 0.08 }));
+        low(t, { from: 55, to: 50, level: 0.12, attack: 1, decay: 2 });
+      } else if (i === 4) { // into the eye
+        hiss(t, { from: 300, to: 4200, q: 3, level: 0.07, attack: 1.8, decay: 0.8 });
+        for (let k = 0; k < 9; k++) bell(k * 2, k * 0.22, { level: 0.04, pan: Math.sin(k * 1.4), decay: 1.2 });
+      } else api.arrive(t);
+    },
     arrive(t) {
       CHORDS.Home.forEach((d, i) => tone(t + i * 0.08, midiOf(d, 1), { level: 0.075, attack: 0.05, decay: 3.2, pan: (i - 2.5) * 0.3, ratio: 2, index: 0.4, important: true }));
       low(t, { from: 110, to: 38, level: 0.26, decay: 1.6 });

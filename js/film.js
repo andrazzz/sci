@@ -63,7 +63,8 @@ export function initFilm({ scene, make, audio, onStart, onEnd }) {
     onStart();
     view.setStage(stage);
     caption(0);
-    stage.place(still ? STILLS[0] : 0, still);
+    // A film that cannot start must never keep the page covered.
+    try { stage.place(still ? STILLS[0] : 0, still); } catch (error) { console.error(error); finish(true); return false; }
     setVeil(1);
     skipButton.focus({ preventScroll: true });
     return true;

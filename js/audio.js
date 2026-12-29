@@ -124,6 +124,7 @@ on('myth', (i) => now((s, t) => s.myth(t, i % 2 ? 0.45 : -0.45)));
 on('era', (i) => { score?.era(ctx.currentTime + 0.02, i, !heard()); });
 on('journey-step', ({ step, at }) => { if (state.section === 'journey') now((s, t) => s.journey(t, step, world.x(at), at[1])); });
 on('note', (n) => now((s, t) => s.neuron(t, { ...world.neuron(n.i), level: n.level })));
+on('film-cue', (i) => now((s, t) => s.cue(t, i)));
 on('charge', (level) => keep('charge', level));
 on('storm', (strength) => now((s, t) => s.storm(t, strength)));
 on('rush', (speed) => keep('rush', speed));

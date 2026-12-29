@@ -187,7 +187,7 @@ export function createScene(canvas) {
   let settling = false;
   const settle = () => { settling = true; view.lastInput = performance.now() / 1000; };
   /** What the opening film borrows from the page's picture. */
-  const borrow = () => ({ brain, dust, sky: sky.material });
+  const borrow = () => ({ brain, dust, sky: sky.material, width, height, ratio: renderer.getPixelRatio() });
 
   function update(dt, sim) {
     if (stage) {

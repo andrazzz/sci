@@ -53,9 +53,9 @@ void main() {
   float a = atan(from.y, from.x) - uBeam;
   float off = min(abs(atan(sin(a), cos(a))), abs(atan(sin(a + 3.14159), cos(a + 3.14159))));
   float lit = exp(-off * off * 38.0) * exp(-length(from) * 0.012);
-  col = mix(col, vec3(1.0, 0.82, 0.45), min(1.0, lit * 1.2));
-  alpha += lit * 0.75;
-  size *= 1.0 + lit * 0.7;
+  col = mix(col, vec3(1.0, 0.78, 0.42), min(1.0, lit * 1.2));
+  alpha += lit * 0.4;
+  size *= 1.0 + lit * 0.25;
   // A broken path of moonlight.
   float path = exp(-sq((p.x + 38.0 - p.z * 0.12) * 0.11)) * smoothstep(0.2, 1.0, fract(aPhase * 11.0 + sin(uTime * 2.0 + aPhase * 60.0) * 0.2));
   col += path * vec3(0.35, 0.4, 0.55);
@@ -158,12 +158,13 @@ export function createFilm(kit) {
     const g = bag.geometry();
     owned.push(g);
     const object = asLines ? new THREE.LineSegments(g, material(alpha, defines, false)) : new THREE.Points(g, material(alpha, defines, true));
+    if (defines.IRIS !== undefined || defines.TUNNEL !== undefined) object.renderOrder = 2;
     object.frustumCulled = false;
     world.add(object);
     return object;
   }
   const A = () => ({ value: 1 });
-  const alphas = { sky: A(), sea: A(), tower: A(), face: { value: 0 }, iris: { value: 0 }, tunnel: { value: 0 } };
+  const alphas = { sky: A(), sea: A(), tower: A(), window: A(), face: { value: 0 }, iris: { value: 0 }, tunnel: { value: 0 } };
   const blend = (a, b, t) => `#${new THREE.Color(a).lerp(new THREE.Color(b), t).getHexString()}`;
 
   // ---- Stars, the threads of constellations and the moon ----
@@ -187,7 +188,7 @@ export function createFilm(kit) {
       }
       if (best) threads.line([a, best], '#8f7bff', 0.2, rand());
     }
-    const moon = [-118, 66, -270];
+    const moon = [-205, 92, -262];
     for (let r = 0; r < 22; r++) {
       const radius = 0.6 + r * 0.62, m = Math.floor(10 + r * 7);
       for (let k = 0; k < m; k++) {
@@ -241,16 +242,16 @@ export function createFilm(kit) {
       for (let k = 0; k <= n; k++) {
         const a = k / n * Math.PI * 2, p = at(a, y);
         const front = 0.35 + 0.65 * Math.max(0, Math.cos(a - 0.35));
-        if (!inWindow(p)) dots.add(p, tint(y), front * (0.35 + rand() * 0.45), 0.075, rand());
+        if (!inWindow(p)) dots.add(p, tint(y), front * (0.55 + rand() * 0.45), 0.1, rand());
         ring.push(p);
       }
-      if (Math.round((y - SEA_Y) / 0.26) % 5 === 0) for (let k = 1; k <= n; k++) if (!inWindow(ring[k]) && !inWindow(ring[k - 1])) threads.line([ring[k - 1], ring[k]], tint(y), 0.34);
+      if (Math.round((y - SEA_Y) / 0.26) % 5 === 0) for (let k = 1; k <= n; k++) if (!inWindow(ring[k]) && !inWindow(ring[k - 1])) threads.line([ring[k - 1], ring[k]], tint(y), 0.55);
     }
     for (let k = 0; k < 18; k++) {
       const a = k / 18 * Math.PI * 2;
       const rib = [];
       for (let y = SEA_Y + 0.5; y <= 4.4; y += 0.4) rib.push(at(a, y));
-      for (let i = 1; i < rib.length; i++) if (!inWindow(rib[i]) && !inWindow(rib[i - 1])) threads.line([rib[i - 1], rib[i]], '#9a86ff', 0.2 + 0.3 * Math.max(0, Math.cos(a)));
+      for (let i = 1; i < rib.length; i++) if (!inWindow(rib[i]) && !inWindow(rib[i - 1])) threads.line([rib[i - 1], rib[i]], '#b7a4ff', 0.35 + 0.45 * Math.max(0, Math.cos(a)));
     }
     // The stair winding up inside shows through the walls.
     const stair = [];
@@ -288,26 +289,30 @@ export function createFilm(kit) {
         if (Math.hypot(rocks[i][0] - rocks[j][0], rocks[i][1] - rocks[j][1], rocks[i][2] - rocks[j][2]) < 2.6) { threads.line([rocks[i], rocks[j]], '#7d5ee8', 0.22); joined++; }
       }
     }
+    draw(dots, alphas.tower, {});
+    draw(threads, alphas.tower, {}, true);
+
     // The window: an arch of warm light.
+    const frameDots = collector(), frameLines = collector();
     for (const [grow, a] of [[0, 1], [0.09, 0.75], [0.2, 0.4]]) {
       const w = 0.9 + grow, frame = [[-w, -1.35 - grow, WINDOW_Z], [-w, 0.55, WINDOW_Z]];
       for (let k = 0; k <= 24; k++) frame.push([-Math.cos(k / 24 * Math.PI) * w, 0.55 + Math.sin(k / 24 * Math.PI) * w, WINDOW_Z]);
       frame.push([w, -1.35 - grow, WINDOW_Z], [-w, -1.35 - grow, WINDOW_Z]);
-      threads.line(frame, '#ffd84d', a);
+      frameLines.line(frame, '#ffd84d', a);
       for (let i = 1; i < frame.length; i++) {
         const [p, q] = [frame[i - 1], frame[i]];
         const steps = Math.ceil(Math.hypot(q[0] - p[0], q[1] - p[1]) / 0.07);
-        for (let s = 0; s < steps; s++) dots.add([lerp(p[0], q[0], s / steps), lerp(p[1], q[1], s / steps), WINDOW_Z], '#ffd84d', a * 0.7, 0.05, rand());
+        for (let s = 0; s < steps; s++) frameDots.add([lerp(p[0], q[0], s / steps), lerp(p[1], q[1], s / steps), WINDOW_Z], '#ffd84d', a * 0.7, 0.05, rand());
       }
     }
-    draw(dots, alphas.tower, {});
-    draw(threads, alphas.tower, {}, true);
+    draw(frameDots, alphas.window, {});
+    draw(frameLines, alphas.window, {}, true);
 
     const soft = collector();
-    soft.add(LAMP, '#ffd84d', 0.95, 3.2); soft.add(LAMP, '#fff3c4', 0.9, 1.2); soft.add(LAMP, '#ff9d42', 0.3, 7);
+    soft.add(LAMP, '#ffd84d', 0.85, 2.6); soft.add(LAMP, '#fff3c4', 0.8, 1); soft.add(LAMP, '#ff9d42', 0.2, 6);
     lampGlow = draw(soft, alphas.tower);
     const warm = collector();
-    warm.add([0, 0, WINDOW_Z - 0.3], '#ff9d42', 0.3, 3.2); warm.add([0, -0.2, WINDOW_Z - 0.3], '#ffd84d', 0.2, 1.6);
+    warm.add([0, 0, WINDOW_Z - 0.3], '#ff9d42', 0.22, 2.6); warm.add([0, -0.2, WINDOW_Z - 0.3], '#ffd84d', 0.12, 1.3);
     windowGlow = draw(warm, { value: 1 });
     for (const o of [lampGlow, windowGlow]) o.material.vertexShader = o.material.vertexShader.replace('34.0 * uDpr', '420.0 * uDpr');
 
@@ -344,7 +349,7 @@ export function createFilm(kit) {
   {
     const g = (x, y, cx, cy, sx, sy) => Math.exp(-(((x - cx) / sx) ** 2) - (((y - cy) / sy) ** 2));
     const halfWidth = (y) => (y > 0.3 ? 1.92 * Math.sqrt(Math.max(0, 1 - ((y - 0.3) / 2.25) ** 2))
-      : 1.92 * Math.pow(Math.max(0, 1 - ((0.3 - y) / 2.7) ** 2.2), 0.72));
+      : 1.92 * Math.pow(Math.max(0, 1 - ((0.3 - y) / 2.72) ** 2.5), 0.6));
     const depth = (x, y) => {
       const w = halfWidth(y) + 0.001;
       let z = 1.15 * Math.sqrt(Math.max(0, 1 - (x / (w * 1.04)) ** 2));
@@ -397,9 +402,9 @@ export function createFilm(kit) {
     curve((t) => [-0.2 + t * 0.4, -0.68 - Math.sin(t * Math.PI) * 0.04], '#8fd8ff', 0.65, 30);
     // Lips.
     const bow = (x) => -1.17 + 0.13 * (1 - (x / 0.6) ** 2) - 0.06 * Math.exp(-((x / 0.1) ** 2));
-    curve((t) => { const x = -0.6 + t * 1.2; return [x, Math.max(-1.31, bow(x))]; }, '#ff4fd8', 0.95, 70, 0.055);
-    curve((t) => { const x = -0.6 + t * 1.2; return [x, -1.31 + 0.012 * Math.cos(x * 9)]; }, '#ff8fb3', 0.85, 70);
-    curve((t) => { const x = -0.6 + t * 1.2; return [x, -1.31 - 0.24 * Math.pow(Math.max(0, 1 - (x / 0.6) ** 2), 0.8)]; }, '#ff4fd8', 0.9, 70, 0.055);
+    curve((t) => { const x = -0.6 + t * 1.2; return [x, Math.max(-1.31, bow(x))]; }, '#ff4fd8', 0.7, 70, 0.04);
+    curve((t) => { const x = -0.6 + t * 1.2; return [x, -1.31 + 0.012 * Math.cos(x * 9)]; }, '#ff8fb3', 0.6, 70, 0.036);
+    curve((t) => { const x = -0.6 + t * 1.2; return [x, -1.31 - 0.24 * Math.pow(Math.max(0, 1 - (x / 0.6) ** 2), 0.8)]; }, '#ff4fd8', 0.65, 70, 0.04);
     for (let k = 1; k < 4; k++) curve((t) => { const x = -0.48 + t * 0.96; return [x, -1.31 - 0.065 * k * (1 - (x / 0.6) ** 2)]; }, '#ff6fc0', 0.3, 40, 0.028);
     // The outline of the face, soft.
     for (const s of [-1, 1]) curve((t) => { const y = -2.38 + t * 4.9; return [s * halfWidth(y), y]; }, '#7fb4ff', 0.6, 130, 0.045, 0);
@@ -458,7 +463,7 @@ export function createFilm(kit) {
       const string = (fn, colour, alpha, size = 0.026) => {
         const [shut, wide] = curveAt(fn);
         lids.line(shut, colour, alpha, 0, wide);
-        if (size) shut.forEach((p, k) => lidDots.add(p, colour, alpha, size, rand(), wide[k]));
+        if (size) shut.forEach((p, k) => lidDots.add(p, colour, alpha * 0.75, size * 0.62, rand(), wide[k]));
       };
       string(upper, '#f4efff', 0.95); string(lower, '#c9bfff', 0.7);
       // The crease and the folds of the upper lid.
@@ -514,6 +519,19 @@ export function createFilm(kit) {
     // A catch of light.
     beads.add([0.075, 0.08, EZ + 0.03], '#ffffff', 0.8, 0.024, 0);
     beads.add([-0.07, -0.09, EZ + 0.03], '#bfe9ff', 0.5, 0.012, 0);
+    const hole = new THREE.CircleGeometry(R0 * 0.98, 48);
+    const dark = new THREE.ShaderMaterial({
+      uniforms: { uAlpha: alphas.iris },
+      vertexShader: 'varying vec2 vUv; void main() { vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
+      fragmentShader: 'uniform float uAlpha; varying vec2 vUv; void main() { float d = length(vUv - 0.5) * 2.0; gl_FragColor = vec4(0.015, 0.006, 0.05, smoothstep(1.0, 0.82, d) * min(1.0, uAlpha * 2.0)); }',
+      transparent: true, depthWrite: false, depthTest: false,
+    });
+    const pupil = new THREE.Mesh(hole, dark);
+    pupil.position.set(0, 0, EZ - 0.004);
+    pupil.renderOrder = 1;
+    pupil.frustumCulled = false;
+    owned.push(hole, dark);
+    world.add(pupil);
     const defines = { IRIS: '', EYE_X: '0.0', EYE_Y: '0.0' };
     draw(fibres, alphas.iris, defines, true);
     draw(beads, alphas.iris, defines);
@@ -580,6 +598,7 @@ export function createFilm(kit) {
   scene.add(dust);
   const brainHome = kit.brain.group.parent;
 
+  const api = { bloom: 0.6 };
   // ---- The flight ----
   // t, camera x y z, look at x y z (all in the film's own frame)
   let keys = [];
@@ -663,7 +682,7 @@ export function createFilm(kit) {
     const towards = Math.atan2(local.z - LAMP[2], local.x - LAMP[0]) - beam;
     const facing = Math.max(Math.exp(-(Math.atan2(Math.sin(towards), Math.cos(towards)) ** 2) * 9),
       Math.exp(-(Math.atan2(Math.sin(towards + Math.PI), Math.cos(towards + Math.PI)) ** 2) * 9));
-    flareMaterial.uniforms.uPower.value = (still ? 0.3 : facing) * 0.62 * smooth(46, 62, z) * (probe.z < 1 ? 1 : 0);
+    flareMaterial.uniforms.uPower.value = (still ? 0.3 : facing) * 0.34 * smooth(46, 62, z) * (probe.z < 1 ? 1 : 0);
     // Where the sea meets the sky on screen.
     probe.set(local.x, local.y - 2, local.z - 600).applyMatrix4(world.matrixWorld).project(camera);
     nightMaterial.uniforms.uHorizon.value = clamp((probe.y + 1) / 2, -0.2, 1.2);
@@ -671,16 +690,18 @@ export function createFilm(kit) {
     nightMaterial.uniforms.uAlpha.value = outside;
     alphas.sky.value = outside;
     alphas.sea.value = outside;
-    alphas.tower.value = smooth(WINDOW_Z - 1.6, WINDOW_Z + 3.5, z);
+    alphas.tower.value = smooth(WINDOW_Z - 0.5, WINDOW_Z + 13, z);
+    alphas.window.value = smooth(WINDOW_Z - 1.4, WINDOW_Z + 1.5, z);
     windowGlow.material.uniforms.uAlpha.value = smooth(WINDOW_Z - 0.5, WINDOW_Z + 9, z);
-    alphas.face.value = (1 - smooth(54, 74, z)) * smooth(EZ - 0.2, EZ + 1.4, z);
-    alphas.iris.value = (1 - smooth(44, 58, z)) * smooth(EZ - 0.5, EZ + 0.25, z);
+    alphas.face.value = (1 - smooth(47, 60, z)) * smooth(EZ - 0.2, EZ + 1.4, z);
+    alphas.iris.value = (1 - smooth(44, 56, z)) * smooth(EZ - 0.5, EZ + 0.25, z) * (0.3 + 0.5 * (1 - smooth(EZ + 1, EZ + 7, z)));
+    api.bloom = lerp(0.3, 0.6, smooth(EZ + 1, EZ + 12, z)) + 0.12 * smooth(14.6, 15.4, t) * (1 - smooth(16, LENGTH, t)) - 0.15 * smooth(16, LENGTH, t) * (z < EZ ? 1 : 0);
     shared.uOpen.value = smooth(10.9, 12.5, t);
     shared.uSweep.value = -clock * 1.9;
-    alphas.tunnel.value = smooth(EZ + 4, EZ + 0.6, z) * smooth(0.5, 9, z);
+    alphas.tunnel.value = (1 - smooth(EZ + 0.35, EZ + 1.6, z)) * smooth(0.5, 9, z);
 
     // The brain: behind the pupil it gathers out of its own dust.
-    intro = smooth(14.1, LENGTH + 1.1, t);
+    intro = clamp((t - 13.2) / 3.7, 0, 1);
     const show = z < EZ - 0.15;
     if (show !== borrowed) {
       borrowed = show;
@@ -691,6 +712,9 @@ export function createFilm(kit) {
     u.uTime.value = state.time;
     u.uIntro.value = intro;
     u.uBrain.value = 1;
+    u.uW.value.set(0, 0, 0, 0); // whole, not morphed into another scene's shape
+    u.uAtlas.value = u.uPeel.value = u.uEnd.value = u.uCharge.value = u.uBurst.value = u.uActiveMix.value = 0;
+    u.uWake.value = u.uActive.value = u.uHover.value = -1;
     u.uCalm.value = state.reduced ? 0.12 : 1;
     kit.sky.uniforms.uTime.value = state.reduced ? 0 : state.time;
   }
@@ -705,12 +729,10 @@ export function createFilm(kit) {
     place(last);
   }
 
-  return {
+  resize(kit.width, kit.height, kit.ratio);
+
+  Object.assign(api, {
     scene, camera, place, resize,
-    bloom: 0.62,
-    get intro() { return intro; },
-    get at() { return { z: local.z, x: local.x, y: local.y }; },
-    get borrowed() { return borrowed; },
     /** Give back what was borrowed and release the rest. */
     dispose() {
       brainHome.add(kit.brain.group);
@@ -718,5 +740,9 @@ export function createFilm(kit) {
       for (const thing of owned) thing.dispose();
       scene.clear();
     },
-  };
+  });
+  Object.defineProperties(api, {
+    intro: { get: () => intro }, at: { get: () => ({ x: local.x, y: local.y, z: local.z }) }, borrowed: { get: () => borrowed },
+  });
+  return api;
 }
