@@ -220,7 +220,7 @@ function setHover(i, x, y) {
   placeTip(`${where}, povezav: ${n.links.length}`, x, y);
 }
 
-const isControl = (target) => target.closest('button, a, input, label, summary, .panel, .atlas-panel, .journeys .column');
+const isControl = (target) => target.closest('button, a, input, label, summary, .panel, .more-panel, .atlas-panel, .journeys .column');
 
 for (const surface of [hero, atlasSection]) {
   surface.addEventListener('pointerdown', (e) => {
@@ -433,6 +433,7 @@ function frame(now) {
 // Tests stop the clock and drive a ride or a storm frame by frame.
 let held = false;
 function film(dt) {
+  if (ending.isOpen) return ending.frame(dt);
   if (state.film) cinema.frame(dt);
   else if (state.ride) ride.frame(dt);
   else { storm.frame(dt); state.time += dt; }

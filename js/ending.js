@@ -75,7 +75,8 @@ export function initEnding() {
         const a = rand() * Math.PI * 2;
         if (i < n * 0.6) {
           const r = Math.sqrt(rand());
-          put(i, Math.cos(a) * r * 0.5 * (1 + 0.07 * Math.sin(a * 3)), Math.sin(a) * r * 0.34, r > 0.92 ? C.violet : C.white, 1.4 + (1 - r) * 1.8 + (Math.sin(a) < -0.3 ? 0.8 : 0));
+          const rim = i < n * 0.2, far = rim ? 1 : r;
+          put(i, Math.cos(a) * far * 0.5 * (1 + 0.07 * Math.sin(a * 3)), Math.sin(a) * far * 0.34, rim ? C.white : i % 3 ? C.violet : C.white, rim ? 1.9 : 1 + (Math.sin(a) < -0.2 ? 0.9 : 0));
         } else {
           const ring = i % 3, r = 0.68 + ring * 0.2;
           put(i, Math.cos(a) * r, Math.sin(a) * r * 0.74, ring === 0 ? C.cyan : ring === 1 ? C.violet : C.magenta, 1.6, 5 + ring * 0.1);
@@ -142,7 +143,10 @@ export function initEnding() {
         } else {
           const a = rand() * Math.PI * 2, r = 1.15 + rand() * 0.5;
           put(i, Math.cos(a) * r * 1.3, Math.sin(a) * r, i % 3 ? C.deep : C.green, 2 + rand() * 2, 3);
+          continue;
         }
+        // A little higher and smaller, clear of the words.
+        tx[i] *= 0.86; ty[i] = ty[i] * 0.86 - 0.1;
       }
     },
     // 8: someone hums beside the scanner
@@ -214,7 +218,7 @@ export function initEnding() {
     ctx.globalCompositeOperation = 'source-over';
     // Trails: the last picture is only half wiped.
     ctx.globalAlpha = 1;
-    ctx.fillStyle = fresh || still ? '#0c0526' : 'rgba(12, 5, 38, 0.3)';
+    ctx.fillStyle = fresh || still ? '#0c0526' : 'rgba(12, 5, 38, 0.42)';
     ctx.fillRect(0, 0, w, h);
     fresh = false;
     ctx.globalCompositeOperation = 'lighter';
@@ -231,6 +235,29 @@ export function initEnding() {
       }
       x[i] += (gx - x[i]) * ease;
       y[i] += (gy - y[i]) * ease;
+    }
+    // While they meet, the seven are seen as the shards they are, tied to one another.
+    if (meeting) {
+      const left = 1 - since / ASSEMBLY, far = 1.35 * left * R;
+      ctx.lineWidth = 1.4;
+      for (let k = 0; k < 7; k++) {
+        const turn = k / 7 * Math.PI * 2 - Math.PI / 2 + since * since * 0.25;
+        const sx = cx + Math.cos(turn) * far, sy = cy + Math.sin(turn) * far * 0.7, s = R * (0.19 + 0.05 * left);
+        ctx.strokeStyle = COLOURS[k];
+        ctx.globalAlpha = 0.9 * clamp(since * 2, 0, 1) * clamp(left * 2.5, 0, 1);
+        ctx.beginPath();
+        for (let c = 0; c <= 6; c++) {
+          const a = c / 6 * Math.PI * 2 + since * (k % 2 ? 1 : -1), r = s * (c % 3 ? 0.66 : 1);
+          ctx[c ? 'lineTo' : 'moveTo'](sx + Math.cos(a) * r, sy + Math.sin(a) * r);
+        }
+        ctx.stroke();
+        for (let j = k + 1; j < 7; j += 2) {
+          const other = j / 7 * Math.PI * 2 - Math.PI / 2 + since * since * 0.25;
+          ctx.globalAlpha *= 0.55;
+          ctx.beginPath(); ctx.moveTo(sx, sy); ctx.lineTo(cx + Math.cos(other) * far, cy + Math.sin(other) * far * 0.7); ctx.stroke();
+          ctx.globalAlpha /= 0.55;
+        }
+      }
     }
     // Threads between neighbours: the web the light is made of.
     ctx.lineWidth = 1;
@@ -253,7 +280,7 @@ export function initEnding() {
       aim(i, t);
       const c = meeting ? i % 7 : colour[i];
       const d = size[i] * scale * (meeting ? 1.3 : 1) * 2.4;
-      ctx.globalAlpha = spot.a * (c === C.deep ? 0.42 : 0.72);
+      ctx.globalAlpha = spot.a * (c === C.deep ? 0.4 : c === C.white || c === C.yellow ? 0.34 : 0.55);
       ctx.drawImage(glow(COLOURS[c]), cx + x[i] * R - d, cy + y[i] * R - d, d * 2, d * 2);
     }
     ctx.globalAlpha = 1;

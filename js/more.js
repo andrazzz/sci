@@ -5,13 +5,13 @@ export function initMore() {
   const panel = document.getElementById('more-panel');
   const how = document.getElementById('how');
   const howPanel = document.getElementById('how-panel');
-  const intro = panel.parentElement;
+  const hero = panel.parentElement;
 
   function toggle(open, focus) {
     if (open === !panel.hidden) return;
     panel.hidden = !open;
     button.setAttribute('aria-expanded', String(open));
-    intro.classList.toggle('more-open', open);
+    hero.classList.toggle('more-open', open);
     if (!open) { howPanel.hidden = true; how.setAttribute('aria-expanded', 'false'); }
     if (focus) (open ? panel.querySelector('button:not(#more-close)') : button).focus({ preventScroll: true });
   }

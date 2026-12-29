@@ -80,7 +80,7 @@ export function initStorm({ hero, actions, status, scene, three }) {
 
   // ---- On the brain itself: hold still ----
   hero.addEventListener('pointerdown', (e) => {
-    if (e.button !== 0 || e.target.closest('button, a, input, label, summary, .panel') || state.play || state.explore) return;
+    if (e.button !== 0 || e.target.closest('button, a, input, label, summary, .panel, .more-panel') || state.play || state.explore) return;
     if (press) return cancel(); // a second finger: that is a pinch
     press = { id: e.pointerId, x: e.clientX, y: e.clientY };
     ring.style.transform = `translate(${e.clientX}px, ${e.clientY}px)`;
