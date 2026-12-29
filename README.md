@@ -10,6 +10,16 @@ V Vidinem spominu manjka ena noč: po strani je skritih sedem drobcev. »Dnevnik
 
 Na prvem zaslonu so le glavne stvari; drugo je za gumbom »Več«.
 
+## Tvoj um
+
+Razdelek s tremi kratkimi preizkusi: **odziv** (pet veljavnih poskusov, mediana; čas teče od sličice, ki nariše dražljaj, do dogodka `pointerdown` ali `keydown`), **obseg spomina** (devet področij možganov v vse daljšem zaporedju) in **Stroop** (4 vaje in 24 besed, razlika median neskladnih in skladnih; z »Načinom z oblikami« tudi za barvno slepe). Vsak se da narediti posebej, ponoviti ali prekiniti (`Esc`), z miško, na dotik in s tipkovnico; v skritem zavihku se ustavi.
+
+Iz rezultatov zraste obiskovalčev lasten svetleči možgan (2D risba na platnu, zato dela tudi brez WebGL): odziv določi barvo jedra in hitrost signalov, obseg gostoto mreže, Stroop obliko povezav med polovicama (ravni snopi, prepleteni loki ali široke spirale). Oblika je določena z rezultati, datumom in osebnim semenom. »Shrani sliko« naredi PNG 1600 × 2000 v brskalniku. Rezultati so samo v `localStorage` in jih je mogoče izbrisati. To je igra, ne zdravniški test; dejstva imajo vire.
+
+## Kino
+
+Gumb »Kino« (v meniju »Več«) pokaže 112-sekundno predstavo skozi deset postaj: kamera in stran se premikata sami, vmesnik je skrit, teče glasba (če je bila izklopljena, se po koncu spet izklopi). Vsaka tipka, klik, dotik ali pomik jo ustavi; obiskovalec ostane pri postaji, ki je bila na zaslonu. Tipka `F` ali gumb preklopi celoten zaslon. Vse, česar se Kino dotakne (atlas, sinapsa, mreža spominov, gredica, noč, zemljevid), se nato povrne; za drobce in rezultate ne šteje. Kjer brskalnik to zna, zaslon med predstavo ne ugasne. Pri zmanjšanem gibanju so mirni prizori s prehodi, brez WebGL gumba ni.
+
 ## Zagon
 
 Gradnje ni. Stran potrebuje le statični strežnik:
@@ -84,6 +94,9 @@ Glasbo sestavlja `js/score.js` z WebAudio, brez posnetkov in zunanjih datotek: u
 | `js/storm.js`, `js/storm3d.js` | nevihta misli: upravljanje in slika |
 | `js/film.js`, `js/film3d.js` | uvodni film: potek in slika |
 | `js/mystery.js`, `js/celebrate.js`, `js/ending.js`, `js/data/story.js` | drobci, dnevnik, najdba in konec |
+| `js/mind.js`, `js/mind-score.js`, `js/data/mind.js` | »Tvoj um«: preizkusi, pravila točkovanja in besedila |
+| `js/portrait.js`, `js/portrait-png.js` | možgani iz rezultatov in shranjena slika |
+| `js/kino.js`, `js/kino-scenes.js`, `js/data/kino.js`, `css/mind.css` | »Kino«: potek, dogajanje na postajah, videz |
 | `js/more.js`, `css/story.css` | gumb »Več« ter videz filma, dnevnika in konca |
 | `js/play.js` | možgani kot glasbilo |
 | `js/ride.js`, `js/ride3d.js`, `js/ride-path.js` | vožnja po signalu: upravljanje, predor, pot |

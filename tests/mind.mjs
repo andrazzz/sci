@@ -197,7 +197,8 @@ export async function mindTests({ open, test }) {
     const card = await run(page, 'card');
     const outline = await page.$eval('.stroop-shape > *', (n) => n.tagName);
     assert.equal(outline, ['circle', 'rect', 'polygon', 'polygon'][card.ink]);
-    assert.deepEqual(await page.$$eval('.stroop-answer', (b) => b.map((x) => x.textContent)), ['● rdeča1', '■ modra2', '▲ zelena3', '★ rumena4']);
+    assert.deepEqual(await page.$$eval('.stroop-answer', (b) => b.map((x) => x.textContent)), [' rdeča1', ' modra2', ' zelena3', ' rumena4']);
+    assert.deepEqual(await page.$$eval('.stroop-answer .stroop-icon > *', (n) => n.map((x) => x.tagName)), ['circle', 'rect', 'polygon', 'polygon']);
     await picture(page, 'mind-stroop-phone');
     await page.locator('.stroop-answer').nth(card.ink).tap();
     assert.equal(await page.textContent('.stroop-feedback'), TESTS.stroop.right);

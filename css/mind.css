@@ -79,7 +79,7 @@
 .stroop-feedback { min-height: 1.7em; margin: 0; text-align: center; }
 .stroop-answers { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; width: min(680px, 100%); }
 .stroop-answer { flex-wrap: wrap; min-height: 76px; padding: 8px 6px; border-radius: 22px; border-color: color-mix(in srgb, var(--c) 60%, transparent); background: rgb(22 9 62 / 0.8); touch-action: manipulation; }
-.stroop-answer i { font-style: normal; color: var(--c); font-size: 1.5rem; line-height: 1; }
+.stroop-icon { width: 20px; height: 20px; flex: none; fill: var(--c); }
 .stroop-answer kbd { display: block; width: 100%; font: 400 0.75rem var(--text); color: var(--soft); }
 
 @media (max-width: 860px) {

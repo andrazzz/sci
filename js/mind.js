@@ -587,7 +587,7 @@ export function initMind(section) {
     const progress = el('p', 'stroop-progress');
     const answers = el('div', 'stroop-answers', ...INKS.map((ink, i) => {
       const b = button('stroop-answer', null, null);
-      b.append(el('i', null, ink.shape), ` ${ink.name}`, el('kbd', null, String(i + 1)));
+      b.append(shapeSvg(i, 'stroop-icon'), ` ${ink.name}`, el('kbd', null, String(i + 1)));
       b.style.setProperty('--c', ink.colour);
       b.dataset.i = i;
       b.addEventListener('pointerdown', (e) => { if (e.button === 0) { e.preventDefault(); answer(i, e.timeStamp); } });

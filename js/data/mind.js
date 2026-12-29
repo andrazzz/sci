@@ -64,7 +64,7 @@ export const TESTS = {
   stroop: {
     name: 'Stroop',
     how: 'Izberi barvo črk, ne besede. Hitro, a pravilno. Tipke 1–4.',
-    example: 'Beseda MODRA, napisana rdeče → pravilno: rdeča.',
+    example: 'Beseda MODRA, napisana rdeče. Pravilno: rdeča.',
     shapes: 'Način z oblikami', shapesNote: 'Z oblikami: rezultata ne primerjaj z barvnim načinom.',
     practice: (i, n) => `Vaja ${i}/${n}`, real: (i, n) => `${i}/${n}`,
     right: 'Prav.', wrong: 'To je bila beseda. Glej barvo.',
@@ -92,10 +92,10 @@ export const TESTS = {
 };
 
 export const INKS = [
-  { word: 'RDEČA', name: 'rdeča', shape: '●', colour: '#ff5148' },
-  { word: 'MODRA', name: 'modra', shape: '■', colour: '#6f9dff' },
-  { word: 'ZELENA', name: 'zelena', shape: '▲', colour: '#3fe58c' },
-  { word: 'RUMENA', name: 'rumena', shape: '★', colour: '#fff27a' },
+  { word: 'RDEČA', name: 'rdeča', colour: '#ff5148' },
+  { word: 'MODRA', name: 'modra', colour: '#6f9dff' },
+  { word: 'ZELENA', name: 'zelena', colour: '#3fe58c' },
+  { word: 'RUMENA', name: 'rumena', colour: '#fff27a' },
 ];
 
 export const SENTENCE = {
