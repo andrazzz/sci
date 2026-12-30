@@ -14,7 +14,7 @@ import { INDEX, OUTSIDE, buildStructures, placeAt, routePoints, structureOf } fr
 
 export async function unit({ test }) {
   await test('content: 20 structures, 15 connections, 5 journeys, 7 messengers, 7 myths, 106 sources', async () => {
-    assert.deepEqual([STRUCTURES.length, CONNECTIONS.length, JOURNEYS.length, TRANSMITTERS.length, MYTHS.length, SOURCES.length], [20, 15, 5, 7, 7, 90]);
+    assert.deepEqual([STRUCTURES.length, CONNECTIONS.length, JOURNEYS.length, TRANSMITTERS.length, MYTHS.length, SOURCES.length], [20, 15, 5, 7, 7, 106]);
     SOURCES.forEach((s, i) => { assert.equal(s.n, i + 1); assert.match(s.url, /^https:\/\//); });
     const cited = JSON.stringify([STRUCTURES, CONNECTIONS, JOURNEYS, TRANSMITTERS, MYTHS, TIMELINE]).matchAll(/"t?s":\[([\d,]+)\]/g);
     for (const [, list] of cited) for (const n of list.split(',')) assert.ok(SOURCES[n - 1], `source ${n} is missing`);

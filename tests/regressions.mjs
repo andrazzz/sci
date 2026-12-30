@@ -182,6 +182,11 @@ export async function inputFixes({ open, test }) {
 
     await page.evaluate(() => document.getElementById('web').scrollIntoView({ block: 'center', behavior: 'instant' }));
     await settle(page, 500);
+    // The fling of the first swipe can still be creeping; measure only once the page rests.
+    await page.waitForFunction(() => {
+      if (window.__rest?.y !== window.scrollY) window.__rest = { y: window.scrollY, at: performance.now() };
+      return performance.now() - window.__rest.at > 800;
+    });
     node = await memoryOnScreen(page);
     const still = await read(page, () => window.scrollY);
     await touch('touchStart', node.x, node.y);
