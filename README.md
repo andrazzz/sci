@@ -114,6 +114,8 @@ npm test
 
 Preizkusi zaženejo Chromium s programskim WebGL, preverijo interakcije in popravljene napake ter shranijo posnetke zaslona v `screenshots/`. Neodvisne skupine iz `tests/` tečejo vzporedno (privzeto največ tri, na osemjedrnem računalniku dve; `TEST_WORKERS=1` jih zažene zaporedno). `npm test -- --no-shots` preskoči posnetke, `--shots-only` naredi samo te, `--grep=input` zažene samo eno skupino ali test. Programsko risanje ne pove nič o hitrosti na pravi grafični kartici.
 
+Da je nabor hiter (celoten traja okoli 40 minut na osemjedrnem računalniku brez grafične kartice): strani brez 3D tečejo v brskalniku brez GPU, kjer slika ni predmet preizkusa, ima 3D četrtino točk (razporeditev strani je ista), dolge skupine z neodvisnimi preizkusi tečejo v več delih, čakanje pa odneha šele, ko stran riše naprej brez napredka ali obstane.
+
 Na strežniku brez sistemskih pisav se Chromium občasno sesuje že ob zagonu ali odpiranju strani. Samo takrat preizkus stran odpre še enkrat (največ dvakrat) in to izpiše z `RETRY`; že začetega preizkusa ne ponovi nikoli.
 
 Če Chromiumu manjkajo sistemske knjižnice (npr. `libatk-1.0.so.0`), mu jih pokaži z `LD_LIBRARY_PATH`.

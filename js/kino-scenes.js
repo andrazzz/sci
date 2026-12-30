@@ -169,7 +169,8 @@ export function kinoScenes(parts) {
       enter() { done = 0; timeline.select(0); },
       tick(dt, u, inside) {
         if (state.reduced) return timeline.select(TIMELINE.length - 1);
-        timeline.select(Math.floor(clamp((inside - 1) / 7.5, 0, 1) * (TIMELINE.length - 1)));
+        // Through the years in the first half, so that the whole map then stands long enough to be seen.
+        timeline.select(Math.floor(clamp((inside - 0.8) / 4, 0, 1) * (TIMELINE.length - 1)));
       },
     },
     end: {},
