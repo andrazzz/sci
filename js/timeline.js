@@ -6,7 +6,7 @@ import { PALETTE } from './config.js';
 import { surfacePoint } from './brain-data.js';
 import { fromLeft } from './anatomy.js';
 import { el, cites, tag } from './cite.js';
-import { canvas2d, rng } from './util.js';
+import { canvas2d, drawGlow, noise3, rng } from './util.js';
 import { state, emit } from './state.js';
 
 const MAX = 12000;
@@ -88,7 +88,7 @@ const SHAPES = {
 export function initTimeline(section) {
   const $ = (s) => section.querySelector(s);
   const years = $('#years'), card = $('#era'), count = $('#era-count');
-  const from = new Float32Array(MAX * 3), now = new Float32Array(MAX * 3), shade = new Uint8Array(MAX);
+  const from = new Float32Array(MAX * 3), now = new Float32Array(MAX * 3), shade = new Uint8Array(MAX), patch = new Uint8Array(MAX);
   let current = -1, points = 0, shown = 0, turn = 0, moving = true, drawn = '', threads = new Uint16Array(0), worm = 0;
 
   const buttons = TIMELINE.map((e, i) => {
@@ -118,6 +118,8 @@ export function initTimeline(section) {
     for (let p = 0; p < MAX; p++) {
       const q = shape(rand, p % (e.shape === 'worm' ? 302 : MAX));
       from.set(q, p * 3);
+      // Colour in patches, for the tall cinema: neighbours share one, so no area mixes to white.
+      patch[p] = Math.floor((noise3(q[0] * 2.6 + 7, q[1] * 2.6, q[2] * 2.6) + 1) * 4.5) % PALETTE.length;
       const mark = MARKS[i];
       shade[p] = mark && Math.hypot(q[0] - mark[0], q[1] - mark[1]) < mark[2] ? PALETTE.length : Math.floor(rand() * PALETTE.length);
     }
@@ -135,15 +137,17 @@ export function initTimeline(section) {
 
   const view = canvas2d($('#map-cloud'), ({ ctx, w, h, sizes }, dt) => {
     const wide = w > 860;
-    const cx = w * (wide && !state.kino ? 0.64 : 0.5), cy = h * (state.kino ? 0.45 : wide ? 0.42 : 0.25);
-    const scale = wide ? Math.min(w * 0.27, h * 0.36) : Math.min(w * 0.43, h * 0.2);
+    // The cinema on a tall screen: the brain is seen from above and fills the frame.
+    const tall = state.kino && h > w * 1.2;
+    const cx = w * (wide && !state.kino ? 0.64 : 0.5), cy = h * (tall ? 0.43 : state.kino ? 0.45 : wide ? 0.42 : 0.25);
+    const scale = tall ? Math.min(w * 0.64, h * 0.34) : wide ? Math.min(w * 0.27, h * 0.36) : Math.min(w * 0.43, h * 0.2);
     const k = state.reduced ? 1 : 1 - Math.exp(-3 * dt);
     shown += (points - shown) * k;
     if (!state.reduced) turn += dt * 0.35;
     const a = Math.sin(turn) * 0.5, cos = Math.cos(a), sin = Math.sin(a);
     const n = Math.min(MAX, Math.round(shown));
     // Without motion nothing changes until another year or another size: leave the picture be.
-    const still = `${current} ${sizes}`;
+    const still = `${current} ${sizes} ${tall}`;
     if (state.reduced && !moving && drawn === still) return;
     drawn = still;
     ctx.clearRect(0, 0, w, h);
@@ -153,11 +157,30 @@ export function initTimeline(section) {
       for (let i = 0; i < MAX * 3; i++) { const d = from[i] - now[i]; now[i] += d * k; if (Math.abs(d) > far) far = Math.abs(d); }
       moving = far > 0.002;
     }
-    const px = (i) => { const x = now[i * 3], z = now[i * 3 + 2]; return cx + (x * cos + z * sin) * scale * (1 + (z * cos - x * sin) * 0.22); };
-    const py = (i) => cy + now[i * 3 + 1] * scale * (1 + (now[i * 3 + 2] * cos - now[i * 3] * sin) * 0.22);
+    // Flat screen place of point i, and how near it is. Tall: front at the top, the sides left and right.
+    const top = TIMELINE[current].shape === 'human';
+    const depthOf = tall
+      ? (i) => 1 - (now[i * 3 + 1] * cos + now[i * 3 + 2] * sin) * 0.12
+      : (i) => 1 + (now[i * 3 + 2] * cos - now[i * 3] * sin) * 0.22;
+    const px = tall
+      ? (i) => cx + ((top ? now[i * 3 + 2] : -now[i * 3 + 1]) * cos + (top ? now[i * 3 + 1] : now[i * 3 + 2]) * sin * 0.5) * scale * depthOf(i)
+      : (i) => cx + (now[i * 3] * cos + now[i * 3 + 2] * sin) * scale * depthOf(i);
+    const py = tall ? (i) => cy + now[i * 3] * scale * depthOf(i) : (i) => cy + now[i * 3 + 1] * scale * depthOf(i);
+    if (tall) {
+      // Coloured light behind it, so that it does not hang in an empty screen.
+      for (const [c, x, y, r] of [[0, -0.3, -0.35, 1.1], [1, 0.3, 0.3, 1.15], [2, 0, 0.05, 0.8]]) {
+        ctx.globalAlpha = 0.2;
+        drawGlow(ctx, PALETTE[c], cx + x * scale, cy + y * scale, scale * r);
+      }
+    }
     // The body of the worm fades in around its neurons.
     worm += ((TIMELINE[current].shape === 'worm' ? 1 : 0) - worm) * k;
-    if (worm > 0.02) drawBody(ctx, cx, cy, scale, cos, worm);
+    if (worm > 0.02) {
+      ctx.save();
+      if (tall) { ctx.translate(cx, cy); ctx.rotate(Math.PI / 2); ctx.translate(-cx, -cy); }
+      drawBody(ctx, cx, cy, scale, cos, worm);
+      ctx.restore();
+    }
     // Threads between the points, more of them with every year.
     ctx.lineWidth = 1;
     ctx.globalAlpha = threads.length < 700 ? 0.6 : 0.3;
@@ -172,16 +195,17 @@ export function initTimeline(section) {
       }
       ctx.stroke();
     }
-    const big = n < 600 ? 3.6 : n < 3000 ? 2.4 : 1.6;
+    const big = (n < 600 ? 3.6 : n < 3000 ? 2.4 : 1.6) * (tall ? 1.5 : 1);
+    // Painted over one another instead of added up: the colours stay colours.
+    if (tall) ctx.globalCompositeOperation = 'source-over';
     for (let c = 0; c <= PALETTE.length; c++) {
       ctx.fillStyle = c < PALETTE.length ? PALETTE[c] : '#ffffff';
       ctx.globalAlpha = c < PALETTE.length ? 0.78 : 1;
+      const colours = tall ? patch : shade;
       for (let i = 0; i < n; i++) {
-        if (shade[i] !== c) continue;
-        const x = now[i * 3], z = now[i * 3 + 2];
-        const depth = 1 + (z * cos - x * sin) * 0.22;
-        const size = big * depth * (c === PALETTE.length ? 1.6 : 1);
-        ctx.fillRect(cx + (x * cos + z * sin) * scale * depth - size / 2, cy + now[i * 3 + 1] * scale * depth - size / 2, size, size);
+        if (colours[i] !== c) continue;
+        const size = big * depthOf(i) * (c === PALETTE.length ? 1.6 : 1);
+        ctx.fillRect(px(i) - size / 2, py(i) - size / 2, size, size);
       }
     }
     ctx.globalAlpha = 1;

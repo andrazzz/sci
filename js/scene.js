@@ -248,7 +248,8 @@ export function createScene(canvas) {
     const [tx, ty, tz] = view.target;
     // Being played or charged, the brain comes to the middle of the screen and fills more of it.
     const centre = state.play || state.kino;
-    aim(weights.brain, view.yaw, view.pitch, view.dist * fit * (centre ? 0.93 : 0.99), 0, 0, 0,
+    // In the cinema on a wide screen the brain stands smaller: its sentence runs below it.
+    aim(weights.brain, view.yaw, view.pitch, view.dist * fit * (state.kino && !portrait ? 1.2 : centre ? 0.93 : 0.99), 0, 0, 0,
       centre || portrait ? 0 : 0.215, centre ? (portrait ? -0.06 : 0.02) : portrait ? -0.14 : 0);
     // The atlas sits between its two panels; on a phone above the lower one.
     // The path of sight reaches out to the eyes: between the two panels it needs more room.
@@ -271,7 +272,8 @@ export function createScene(canvas) {
     // The ending: centred, in the upper part of the screen, so the words stay below the stem.
     aim(weights.end, lockedYaw - 0.55, 0.08, portrait ? 8 : 6.8, 0, -0.2, -0.1, 0, portrait ? -0.16 : -0.18);
     // In the cinema no panel stands beside the brain: it stays in the middle.
-    if (state.kino) goal[6] = goal[7] = 0;
+    // Higher up on a wide screen, so the sentence stands clear below the brain.
+    if (state.kino) { goal[6] = 0; goal[7] = portrait ? 0 : -0.125 * weights.brain; }
     // Straight after the film the camera is already where it belongs.
     const hurry = settling;
     settling = false;
