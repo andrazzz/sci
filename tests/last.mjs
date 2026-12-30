@@ -49,7 +49,19 @@ export async function lastTests({ open, test }) {
       Object.defineProperty(document, 'hidden', { configurable: true, get: () => false });
       document.dispatchEvent(new Event('visibilitychange'));
     });
-    await page.click('#lab-resume');
+    // Resume and watch every frame: the test must end without waiting for, or lighting, a sixth try.
+    const phases = await page.evaluate(() => new Promise((done) => {
+      const seen = new Set();
+      document.getElementById('lab-resume').click();
+      const look = () => {
+        const run = window.__mreza.mind.run;
+        if (!run) return done([...seen]);
+        seen.add(run.phase);
+        requestAnimationFrame(look);
+      };
+      look();
+    }));
+    assert.deepEqual(phases.filter((p) => p !== 'shown' && p !== 'done'), []);
     await page.waitForSelector('.lab-body[data-view="result"]');
     assert.equal(await read(page, () => JSON.parse(localStorage.getItem('mreza-mind')).results.odziv.ms), Math.round(median(times)));
     // Space on the result screen must not reach the finished test.
@@ -76,13 +88,15 @@ export async function lastTests({ open, test }) {
     const { page, context } = await open(phone, { query: '' });
     await until(page, () => window.__mreza.three.uniforms.uIntro.value === 1);
     await openMore(page);
-    await mystery(page, "find('d4')");
-    await page.click('#go-kino');
+    // In one step, so that the shard is still in the air when the show begins.
+    await page.evaluate(() => { window.__mreza.mystery.find('d4'); document.getElementById('go-kino').click(); });
+    await page.waitForSelector('.celebrate', { state: 'attached' });
     assert.equal(await read(page, () => window.__mreza.state.kino), true);
     const flying = await read(page, () => { const c = document.querySelector('.celebrate'); return c && getComputedStyle(c).visibility; });
-    assert.ok(flying === null || flying === 'hidden', `the flying shard is ${flying}`);
+    assert.equal(flying, 'hidden', 'the shard flies over the show');
     await page.waitForFunction(() => !document.querySelector('.celebrate'), null, { polling: 200 });
-    assert.equal(await page.isVisible('.toast'), false);
+    // Not merely covered: a covered notice would run out unseen.
+    assert.equal(await read(page, () => document.querySelector('.toast').hidden), true);
     await page.keyboard.press('Escape');
     await page.waitForSelector('.toast', { state: 'visible' });
     assert.match(await page.textContent('.toast'), new RegExp(DIARY.found(1).replace('.', '\\.')));
