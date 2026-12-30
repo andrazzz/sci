@@ -71,6 +71,14 @@ void main() {
   p = mix(position, aOpen, uOpen);
   p.z += sin(uTime * 0.9 + p.x * 3.0) * 0.004;
 #endif
+#ifdef LIT
+  // The light of the tower passes over her, slowly, once a turn.
+  float sweep = (fract((uTime - 10.4) / float(BEAM) + 0.5) - 0.5) * 17.0;
+  float ray = exp(-sq((p.x + p.y * 0.45 - sweep) * 0.75));
+  col = mix(col, vec3(1.0, 0.8, 0.46), ray * 0.75);
+  alpha *= 1.0 + ray * 0.9;
+  size *= 1.0 + ray * 0.2;
+#endif
 #ifdef IRIS
   // The light of the tower still circles in there.
   float ang = atan(p.y - float(EYE_Y), p.x - float(EYE_X)) - uSweep;
@@ -91,7 +99,7 @@ void main() {
   vColor = col;
 }
 `;
-const HEAD = 'float sq(float x) { return x * x; }\n';
+const HEAD = `#define BEAM ${BEAM_PERIOD.toFixed(2)}\nfloat sq(float x) { return x * x; }\n`;
 const DOT = /* glsl */`
 varying vec3 vColor;
 varying float vAlpha;
@@ -344,139 +352,245 @@ export function createFilm(kit) {
     world.add(beams);
   }
 
-  // ---- Vida: a face drawn as a scan in contour lines, hair spread around it, one eye that opens ----
+  // ---- Vida asleep: lying on a pillow, turned almost into profile and half in shadow. Points and
+  // threads like everything else; the light of the tower passes over her. The eye that opens stays on
+  // the axis of the flight and straightens as it opens.
   const eyeAt = [0, 0, EZ];
   {
+    const YAW = 0.96, ROLL = -1.0; // turned away from us, then laid down: crown to the right, nose up
+    const cy = Math.cos(YAW), sy = Math.sin(YAW), cr = Math.cos(ROLL), sr = Math.sin(ROLL);
     const g = (x, y, cx, cy, sx, sy) => Math.exp(-(((x - cx) / sx) ** 2) - (((y - cy) / sy) ** 2));
     const halfWidth = (y) => (y > 0.3 ? 1.92 * Math.sqrt(Math.max(0, 1 - ((y - 0.3) / 2.25) ** 2))
       : 1.92 * Math.pow(Math.max(0, 1 - ((0.3 - y) / 2.72) ** 2.5), 0.6));
     const depth = (x, y) => {
       const w = halfWidth(y) + 0.001;
       let z = 1.15 * Math.sqrt(Math.max(0, 1 - (x / (w * 1.04)) ** 2));
-      z += 0.5 * g(x, y, 0, -0.42, 0.2, 0.26) + 0.28 * Math.exp(-((x / 0.14) ** 2)) * smooth(-0.6, -0.2, y) * (1 - smooth(0.4, 0.9, y));
-      z += 0.16 * (g(x, y, -0.8, 0.72, 0.55, 0.16) + g(x, y, 0.8, 0.72, 0.55, 0.16));
+      z += 0.52 * g(x, y, 0, -0.45, 0.28, 0.3) + 0.34 * Math.exp(-((x / 0.17) ** 2)) * smooth(-0.6, -0.2, y) * (1 - smooth(0.4, 0.9, y));
+      z += 0.2 * (g(x, y, -0.8, 0.72, 0.55, 0.16) + g(x, y, 0.8, 0.72, 0.55, 0.16)) + 0.12 * g(x, y, 0, 0.8, 0.4, 0.3);
       z -= 0.3 * (g(x, y, -EYE[0], 0.3, 0.45, 0.3) + g(x, y, EYE[0], 0.3, 0.45, 0.3));
       z += 0.14 * (g(x, y, -1.05, -0.35, 0.45, 0.4) + g(x, y, 1.05, -0.35, 0.45, 0.4));
-      z += 0.17 * g(x, y, 0, -1.17, 0.42, 0.11) + 0.15 * g(x, y, 0, -1.45, 0.34, 0.11) - 0.09 * g(x, y, 0, -1.31, 0.45, 0.045);
-      z += 0.2 * g(x, y, 0, -2.0, 0.45, 0.3);
-      return z - 0.95; // the eyes lie on the plane z = 0 of the face
+      z += 0.3 * g(x, y, 0, -1.15, 0.42, 0.11) + 0.26 * g(x, y, 0, -1.47, 0.34, 0.11) - 0.1 * g(x, y, 0, -1.31, 0.45, 0.05);
+      z += 0.36 * g(x, y, 0, -2.02, 0.45, 0.28);
+      return z - 0.95;
     };
-    // Face coordinates to the film: the opening eye on the axis.
-    const place = (x, y, lift = 0) => [x - EYE[0], y - EYE[1], EZ + depth(x, y) + lift - depth(EYE[0], EYE[1])];
+    const eyeDepth = depth(EYE[0], EYE[1]);
+    // Head coordinates to the film, around the eye that opens.
+    const turn = (x, y, z) => {
+      const dx = x - EYE[0], dy = y - EYE[1], dz = z - eyeDepth;
+      const X = dx * cy - dz * sy, Z = dx * sy + dz * cy;
+      return [X * cr - dy * sr, X * sr + dy * cr, EZ + Z];
+    };
+    const place = (x, y, lift = 0) => turn(x, y, depth(x, y) + lift);
     const flat = (x, y, z = 0) => [x - EYE[0], y - EYE[1], EZ + z];
-    eyeAt[0] = 0; eyeAt[1] = 0;
+    // How much a patch of the face looks at us, and how much of the window's light it catches.
+    const shade = (x, y) => {
+      const e = 0.03, dzdx = (depth(x + e, y) - depth(x - e, y)) / (2 * e), dzdy = (depth(x, y + e) - depth(x, y - e)) / (2 * e);
+      const l = Math.hypot(dzdx, dzdy, 1), nx = -dzdx / l, ny = -dzdy / l, nz = 1 / l;
+      const X = nx * cy - nz * sy, Z = nx * sy + nz * cy;
+      const sx = X * cr - ny * sr, up = X * sr + ny * cr;
+      return { facing: Z, lit: clamp(sx * 0.15 + up * 0.75 + Z * 0.45, 0, 1) };
+    };
 
-    const skin = collector(), lines = collector(), hair = collector(), hairDots = collector();
-    const inEye = (x, y) => [-1, 1].some((s) => ((x - s * EYE[0]) / 0.55) ** 2 + ((y - EYE[1]) / 0.3) ** 2 < 1);
-    const rows = phone ? 56 : 84, steps = phone ? 90 : 150;
+    const skin = collector(), lines = collector(), hair = collector(), hairDots = collector(), cloth = collector(), clothDots = collector();
+    const inEye = (x, y) => [-1, 1].some((s) => ((x - s * EYE[0]) / 0.56) ** 2 + ((y - EYE[1]) / 0.3) ** 2 < 1);
+    // Contour lines of a scan, faint in the shadow and gone where the head turns away.
+    const rows = phone ? 54 : 80, steps = phone ? 90 : 150;
     for (let j = 0; j <= rows; j++) {
       const y = -2.38 + j / rows * 4.92, w = halfWidth(y);
       if (w <= 0.02) continue;
       let last = null;
       for (let i = 0; i <= steps; i++) {
-        const x = -w + i / steps * 2 * w, hole = inEye(x, y);
+        const x = -w + i / steps * 2 * w;
+        const { facing, lit } = shade(x, y);
+        const seen = smooth(-0.02, 0.22, facing), hole = inEye(x, y) || seen <= 0;
         const p = place(x, y);
-        const light = clamp(0.25 + 0.75 * Math.max(0, (depth(x - 0.06, y + 0.06) - depth(x + 0.06, y - 0.06)) * 3 + 0.3), 0, 1);
-        const edge = Math.pow(Math.abs(x) / w, 5);
-        const colour = blend('#3ee6ff', '#a86bff', clamp(Math.abs(x) / 1.7 + (y < -1 ? 0.25 : 0), 0, 1));
-        if (!hole && last) lines.line([last, p], colour, 0.1 + light * 0.2 + edge * 0.45);
+        const colour = blend('#4b3fd0', '#8fe6ff', lit * lit);
+        const strength = seen * (0.12 + 0.68 * lit * lit);
+        if (!hole && last) lines.line([last, p], colour, strength * 0.75);
         last = hole ? null : p;
-        if (!hole && i % 3 === j % 3) skin.add(p, colour, 0.14 + light * 0.38 + edge * 0.4, 0.028 + rand() * 0.016, rand());
+        if (!hole && i % 3 === j % 3) skin.add(p, colour, strength * 1.25, 0.03 + rand() * 0.018, rand());
       }
     }
-    // Curves that make it a face, drawn bright and as strings of light.
-    const curve = (fn, colour, alpha, n = 60, size = 0.05, lift = 0.05) => {
-      const points = [];
+    // The profile itself: forehead, nose, lips, chin, as one string of light.
+    const rim = [];
+    for (let j = 0; j <= 220; j++) {
+      const y = -2.36 + j / 220 * 4.7, w = halfWidth(y);
+      let best = null;
+      for (let i = 0; i <= 90; i++) {
+        const x = -w + i / 90 * 1.6 * w;
+        const X = (x - EYE[0]) * cy - (depth(x, y) - eyeDepth) * sy;
+        if (!best || X < best.X) best = { X, x };
+      }
+      rim.push(place(best.x, y, 0.02));
+    }
+    const rimColour = (t) => (t < 0.45 ? blend('#ff6fc0', '#ffc2f0', t / 0.45) : blend('#ffc2f0', '#8fe6ff', (t - 0.45) / 0.55));
+    lines.line(rim, rimColour, 0.95);
+    rim.forEach((p, k) => { if (k % 2 === 0) skin.add(p, rimColour(k / 220), 0.8, 0.05, rand()); });
+    // A few soft features, only as far as they can be seen.
+    const curve = (fn, colour, alpha, n = 50, size = 0.04) => {
+      let last = null;
       for (let k = 0; k <= n; k++) {
         const [x, y] = fn(k / n);
-        points.push(place(x, y, lift));
+        const seen = smooth(-0.02, 0.2, shade(x, y).facing), p = place(x, y, 0.04);
+        if (last && seen > 0) lines.line([last, p], colour, alpha * seen);
+        if (seen > 0) skin.add(p, colour, alpha * seen * 0.75, size, rand());
+        last = p;
       }
-      lines.line(points, colour, alpha);
-      for (const p of points) skin.add(p, colour, alpha * 0.85, size, rand());
     };
-    for (const s of [-1, 1]) {
-      for (let k = 0; k < 4; k++) curve((t) => [s * (0.25 + t * 1.15), 0.72 + Math.sin(t * Math.PI * 0.85) * 0.22 - t * t * 0.06 + k * 0.022], '#ffc2f0', 0.55 - k * 0.08, 50, 0.04);
-      curve((t) => [s * (0.14 + 0.06 * Math.sin(t * Math.PI)), 0.55 - t * 0.95], '#8fd8ff', 0.45, 40, 0.032);
-      curve((t) => [s * (0.1 + 0.2 * Math.sin(t * Math.PI)), -0.5 - 0.13 * t], '#8fd8ff', 0.6, 24, 0.036);
-    }
-    curve((t) => [-0.2 + t * 0.4, -0.68 - Math.sin(t * Math.PI) * 0.04], '#8fd8ff', 0.65, 30);
-    // Lips.
-    const bow = (x) => -1.17 + 0.13 * (1 - (x / 0.6) ** 2) - 0.06 * Math.exp(-((x / 0.1) ** 2));
-    curve((t) => { const x = -0.6 + t * 1.2; return [x, Math.max(-1.31, bow(x))]; }, '#ff4fd8', 0.7, 70, 0.04);
-    curve((t) => { const x = -0.6 + t * 1.2; return [x, -1.31 + 0.012 * Math.cos(x * 9)]; }, '#ff8fb3', 0.6, 70, 0.036);
-    curve((t) => { const x = -0.6 + t * 1.2; return [x, -1.31 - 0.24 * Math.pow(Math.max(0, 1 - (x / 0.6) ** 2), 0.8)]; }, '#ff4fd8', 0.65, 70, 0.04);
-    for (let k = 1; k < 4; k++) curve((t) => { const x = -0.48 + t * 0.96; return [x, -1.31 - 0.065 * k * (1 - (x / 0.6) ** 2)]; }, '#ff6fc0', 0.3, 40, 0.028);
-    // The outline of the face, soft.
-    for (const s of [-1, 1]) curve((t) => { const y = -2.38 + t * 4.9; return [s * halfWidth(y), y]; }, '#7fb4ff', 0.6, 130, 0.045, 0);
-
-    // Hair: long threads from the crown, falling and spreading as on water.
-    const strands = phone ? 170 : 420;
-    for (let i = 0; i < strands; i++) {
-      const side = i % 2 ? 1 : -1, r = rand();
-      const start = Math.PI / 2 - side * Math.pow(rand(), 0.8) * 1.45; // along the upper rim
-      const sx = Math.cos(start) * 1.92 * (0.96 + rand() * 0.08), sy = 0.3 + Math.sin(start) * 2.25 * (0.93 + rand() * 0.08);
-      const out = 0.35 + rand() * 1.9, fall = 1.2 + rand() * 3.6, curl = rand() * 6.3, back = -0.2 - rand() * 1.4;
-      const points = [];
-      const phaseOf = rand();
-      for (let k = 0; k <= 34; k++) {
-        const t = k / 34;
-        const x = sx * (1 - t * 0.1) + side * Math.sin(t * Math.PI * 0.62) * out + Math.sin(t * 7 + curl) * 0.16 * t;
-        const y = sy + Math.sin(t * Math.PI) * 0.35 * (1 - t) - Math.pow(t, 1.5) * fall + Math.cos(t * 5 + curl) * 0.1 * t;
-        points.push(flat(x, y, -0.55 + back * t));
-      }
-      const colour = r < 0.5 ? '#a86bff' : r < 0.82 ? '#ff4fd8' : '#3ee6ff';
-      hair.line(points, colour, (t) => (0.34 - t * 0.2) * (0.6 + r * 0.6), phaseOf + 0.001);
-      for (let k = 3; k < points.length; k += 7) hairDots.add(points[k], colour, 0.4 * (1 - k / 40), 0.03, phaseOf + 0.001);
-    }
-    // Parting: strands over the forehead.
-    for (let i = 0; i < (phone ? 50 : 110); i++) {
-      const side = i % 2 ? 1 : -1, rise = 2.54 - rand() * 0.22, wide = 1.7 + rand() * 0.45, low = 0.1 - rand() * 1.8, ph = rand();
-      const points = [];
+    curve((t) => [0.3 + t * 1.1, 0.74 + Math.sin(t * Math.PI * 0.85) * 0.2 - t * t * 0.06], '#c9a8ff', 0.5);
+    curve((t) => [-1.3 + t * 1.05, 0.72 + Math.sin(t * Math.PI) * 0.17], '#c9a8ff', 0.35);
+    curve((t) => [0.04 + 0.27 * Math.sin(t * Math.PI), -0.5 - 0.14 * t], '#8fd8ff', 0.5, 24, 0.032);
+    curve((t) => { const x = -0.2 + t * 0.78; return [x, -1.31 + 0.012 * Math.cos(x * 9)]; }, '#ff8fb3', 0.7, 50, 0.034);
+    curve((t) => { const x = -0.2 + t * 0.7; return [x, -1.14 - 0.14 * t * t]; }, '#ff4fd8', 0.45, 40, 0.03);
+    curve((t) => { const x = -0.2 + t * 0.7; return [x, -1.55 + 0.2 * t * t]; }, '#ff4fd8', 0.4, 40, 0.03);
+    // Jaw and ear.
+    curve((t) => { const y = -2.3 + t * 2.0; return [halfWidth(y) * 0.99, y]; }, '#7fb4ff', 0.6, 60);
+    for (const [size, a] of [[1, 0.65], [0.6, 0.45]]) {
+      const ear = [];
       for (let k = 0; k <= 30; k++) {
-        const t = k / 30;
-        const x = side * Math.sin(t * Math.PI / 2) * wide + 0.12 * (1 - t);
-        const y = lerp(rise, low, t * t) + Math.sin(t * 9 + i) * 0.035;
-        points.push(flat(x, y, 0.15 - t * 0.6));
+        const t = -0.35 + k / 30 * 1.55 * Math.PI;
+        ear.push(turn(2.0 + Math.cos(t) * 0.1, -0.25 + Math.sin(t) * 0.46 * size, -1.05 - Math.cos(t) * 0.26 * size));
       }
-      hair.line(points, ph < 0.55 ? '#a86bff' : '#ff4fd8', 0.3, ph + 0.001);
+      lines.line(ear, '#b9a8ff', a);
+      for (const p of ear) skin.add(p, '#d9ccff', a * 0.6, 0.032, rand());
     }
-    draw(skin, alphas.face);
-    draw(lines, alphas.face, {}, true);
-    draw(hair, alphas.face, { HAIR: '' }, true);
-    draw(hairDots, alphas.face, { HAIR: '' });
 
-    // Eyes. The closed one rests; the other opens its lids.
+    // Neck: threads down and rings around, with its two edges drawn as lines of light.
+    const neck = (t, a) => {
+      const flare = 1 + Math.pow(t, 3) * 0.6;
+      return turn(Math.sin(a) * 0.8 * flare + 0.1, -1.8 - t * 2.0 - (1 - Math.cos(a)) * 0.05, -1.1 + Math.cos(a) * 0.74 * flare - t * 0.3);
+    };
+    const front = [], nape = [];
+    for (let k = 2; k <= 24; k++) {
+      let low = null, high = null;
+      for (let a = -Math.PI; a < Math.PI; a += 0.08) {
+        const p = neck(k / 24, a), across = p[0] * cr + p[1] * sr; // across the neck, whatever its lean
+        if (!low || across < low.across) low = { p, across };
+        if (!high || across > high.across) high = { p, across };
+      }
+      front.push(low.p); nape.push(high.p);
+    }
+    for (const [edge, colour, a] of [[front, '#cfe4ff', 0.85], [nape, '#8f7bff', 0.45]]) {
+      lines.line(edge, colour, (u) => a * (1 - u * 0.45));
+      edge.forEach((p, k) => skin.add(p, colour, a * 0.7 * (1 - k / 40), 0.045, rand()));
+    }
+    for (let a = -1.5; a <= 1.6; a += phone ? 0.24 : 0.17) {
+      const points = [];
+      for (let k = 2; k <= 22; k++) points.push(neck(k / 24, a));
+      const bright = clamp(0.5 - Math.sin(a) * 0.35, 0.2, 0.85);
+      lines.line(points, blend('#4b3fd0', '#8fe6ff', bright), (u) => bright * (1 - u * 0.6));
+    }
+    for (let k = 4; k <= 22; k += phone ? 3 : 2) {
+      const ring = [];
+      for (let a = -1.7; a <= 1.8; a += 0.14) ring.push(neck(k / 24, a));
+      lines.line(ring, '#8fb4ff', 0.6 * (1 - k / 40));
+      for (let i = k % 3; i < ring.length; i += 2) skin.add(ring[i], '#a9c4ff', 0.6, 0.032, rand());
+    }
+    // Shoulder and blanket, in the frame of the room: the rise of the shoulder and soft folds below it.
+    const ridge = [[-8.6, -5], [-6.6, -3.1], [-5.1, -2.15], [-3.9, -2.15], [-2.9, -2.9], [-1.4, -3.45], [0.4, -3.5], [2.6, -4.1]];
+    const top = (x) => {
+      const i = Math.max(1, ridge.findIndex((p) => p[0] >= x));
+      const [[x0, y0], [x1, y1]] = [ridge[i - 1], ridge[i]], u = smooth(0, 1, (x - x0) / (x1 - x0));
+      return lerp(lerp(y0, y1, (x - x0) / (x1 - x0)), lerp(y0, y1, u), 0.5);
+    };
+    const folds = phone ? 14 : 22;
+    for (let j = 0; j <= folds; j++) {
+      const v = j / folds, points = [];
+      for (let k = 0; k <= 60; k++) {
+        const x = -8.6 + k / 60 * 11.2;
+        points.push([x + Math.sin(v * 4 + k * 0.11) * 0.2 * v,
+          top(x) - v * 3.6 + Math.sin(x * 1.7 + v * 6) * 0.22 * v + Math.sin(x * 0.8 - v * 9) * 0.2 * v,
+          EZ - 1.2 - v * 0.6 + Math.sin(x * 2 + v * 5) * 0.2]);
+      }
+      const a = j === 0 ? 1 : 0.46 * (1 - v * 0.6);
+      const colour = blend('#8f7bff', '#ff4fd8', v * 0.85);
+      cloth.line(points, colour, (u) => a * Math.sin(Math.PI * clamp(u * 0.92 + 0.04, 0, 1)));
+      for (let k = j % 3; k < points.length; k += j ? 3 : 1) clothDots.add(points[k], colour, a * 0.8 * Math.sin(Math.PI * (k / 62 + 0.015)), j ? 0.03 : 0.055, rand());
+    }
+
+    // Hair: from the hairline back over the head, then loose across the pillow.
+    const strands = phone ? 160 : 360;
+    for (let i = 0; i < strands; i++) {
+      const r = rand(), along = rand();
+      const y0 = lerp(2.5, -0.1, Math.pow(along, 1.25)), x0 = halfWidth(y0) * lerp(0.05, 0.93, smooth(0, 0.8, along) * (0.6 + rand() * 0.4)) + (along < 0.25 ? (rand() - 0.62) * 1.2 : 0);
+      const start = [x0, y0, depth(x0, y0) + 0.03];
+      const out = [x0 * 0.55 + 1.3 + rand() * 1.5, y0 * 0.8 + 1.0 - rand() * 2.2, -2.1 - rand() * 0.9];
+      const over = [x0 * 0.8 + 0.7, y0 + 0.75 + rand() * 0.45, -0.5 - rand() * 0.5];
+      const end = [out[0] + 0.5 + rand() * 2.2, out[1] - 0.4 - rand() * 3.2, -2.9];
+      const curl = rand() * 6.3, ph = rand(), points = [];
+      for (let k = 0; k <= 30; k++) {
+        const t = k / 30, u = 1 - t;
+        const at = (n) => u * u * u * start[n] + 3 * u * u * t * over[n] + 3 * u * t * t * out[n] + t * t * t * end[n];
+        points.push(turn(at(0) + Math.sin(t * 9 + curl) * 0.13 * t, at(1) + Math.cos(t * 7 + curl) * 0.13 * t, at(2)));
+      }
+      const colour = r < 0.55 ? '#a86bff' : r < 0.86 ? '#ff4fd8' : '#3ee6ff';
+      hair.line(points, colour, (t) => (0.2 - t * 0.12) * (0.4 + r * 0.8), ph + 0.001);
+      for (let k = 3; k < points.length; k += 7) hairDots.add(points[k], colour, 0.4 * (1 - k / 36), 0.03, ph + 0.001);
+    }
+
+    // The pillow: a soft woven shape under her head, pressed in where she lies.
+    {
+      const centre = [0.75, -0.85], tilt = -0.2, ct = Math.cos(tilt), st = Math.sin(tilt);
+      const under = (p) => { // hidden behind the head
+        const x = p[0] * cr + p[1] * sr, y = -p[0] * sr + p[1] * cr;
+        return ((x + 0.3) / 1.65) ** 2 + ((y + 0.2) / 2.5) ** 2 < 1;
+      };
+      const at = (u, v) => { // u, v in -1..1
+        const bulge = Math.sqrt(Math.max(0, 1 - 0.3 * u * u * v * v));
+        const x = u * 4.3 * (1 - 0.16 * v * v) * bulge, y = v * 2.75 * (1 - 0.22 * u * u) * bulge;
+        const press = Math.exp(-(((x + 0.5) / 2.1) ** 2 + ((y - 0.6) / 1.7) ** 2));
+        const X = x * (1 - 0.14 * press), Y = y - 0.45 * press;
+        return [centre[0] + X * ct - Y * st, centre[1] + X * st + Y * ct, EZ - 3.1 - press * 0.6 + (1 - u * u) * (1 - v * v) * 0.7];
+      };
+      const thread = (points, a) => {
+        for (let k = 1; k < points.length; k++) if (!under(points[k]) && !under(points[k - 1])) cloth.line([points[k - 1], points[k]], '#7a63f0', a);
+      };
+      const across = phone ? 12 : 18;
+      for (let j = 0; j <= across; j++) {
+        const v = j / across * 2 - 1, row = [], column = [], edge = Math.abs(v) > 0.99;
+        for (let k = 0; k <= 60; k++) { row.push(at(k / 30 - 1, v)); column.push(at(v, k / 30 - 1)); }
+        thread(row, edge ? 0.8 : 0.24); thread(column, edge ? 0.8 : 0.15);
+        for (let k = 0; k <= 60; k += edge ? 1 : 3) for (const p of [row[k], column[k]]) if (!under(p)) clothDots.add(p, '#b7a4ff', edge ? 0.6 : 0.3, edge ? 0.05 : 0.032, rand());
+      }
+    }
+    draw(cloth, alphas.face, { LIT: '' }, true);
+    draw(clothDots, alphas.face, { LIT: '' });
+    draw(skin, alphas.face, { LIT: '' });
+    draw(lines, alphas.face, { LIT: '' }, true);
+    draw(hair, alphas.face, { HAIR: '', LIT: '' }, true);
+    draw(hairDots, alphas.face, { HAIR: '', LIT: '' });
+
+    // Eyes. The far one stays closed; the near one opens its lids and turns to us as it does.
     const lids = collector(true), lidDots = collector(true);
     for (const s of [-1, 1]) {
       const cx = s * EYE[0], opens = s > 0;
+      const seen = opens ? 1 : 0.55 * smooth(-0.02, 0.3, shade(cx, EYE[1]).facing);
       const upper = (t, open) => EYE[1] + (open ? 0.27 : -0.075) * Math.sin(t * Math.PI) + (open ? 0 : -0.01);
       const lower = (t, open) => EYE[1] - (open ? 0.23 : 0.09) * Math.sin(t * Math.PI);
-      const curveAt = (fn) => {
+      const shutAt = (x, y, z) => turn(x, y, depth(x, y) + z);
+      const wideAt = (x, y, z) => (opens ? flat(x, y, z) : shutAt(x, y, z));
+      const string = (fn, colour, alpha, size = 0.026) => {
         const shut = [], wide = [];
         for (let k = 0; k <= 48; k++) {
           const t = k / 48, x = cx - 0.52 + t * 1.04;
-          shut.push(flat(x, fn(t, false), 0.05 + 0.06 * Math.sin(t * Math.PI)));
-          wide.push(flat(x, fn(t, opens), 0.05 + 0.02 * Math.sin(t * Math.PI)));
+          shut.push(shutAt(x, fn(t, false), 0.1));
+          wide.push(wideAt(x, fn(t, opens), 0.05 + 0.02 * Math.sin(t * Math.PI)));
         }
-        return [shut, wide];
+        lids.line(shut, colour, alpha * seen, 0, wide);
+        if (size) shut.forEach((p, k) => lidDots.add(p, colour, alpha * seen * 0.75, size * 0.62, rand(), wide[k]));
       };
-      const string = (fn, colour, alpha, size = 0.026) => {
-        const [shut, wide] = curveAt(fn);
-        lids.line(shut, colour, alpha, 0, wide);
-        if (size) shut.forEach((p, k) => lidDots.add(p, colour, alpha * 0.75, size * 0.62, rand(), wide[k]));
-      };
-      string(upper, '#f4efff', 0.95); string(lower, '#c9bfff', 0.7);
+      string(upper, '#f4efff', 0.95); string(lower, '#c9bfff', opens ? 0.6 : 0.4);
       // The crease and the folds of the upper lid.
       for (let k = 1; k <= 5; k++) string((t, o) => upper(t, o) + k * (o ? 0.028 : 0.04) * Math.sin(t * Math.PI), '#8f7bff', 0.42 - k * 0.055, 0);
       for (let k = 0; k <= 26; k++) {
         const t = 0.08 + k / 26 * 0.86, x = cx - 0.52 + t * 1.04, long = 0.1 + Math.sin(t * Math.PI) * 0.1 + rand() * 0.04;
-        const lean = s * (t - 0.5) * 0.25 * s;
-        lids.line([flat(x, upper(t, false), 0.1), flat(x + lean * 0.5, upper(t, false) - long * 0.7, 0.16), flat(x + lean, upper(t, false) - long, 0.2)],
-          '#f4efff', (u) => 0.7 - u * 0.45, 0, [flat(x, upper(t, opens), 0.1), flat(x + lean * 0.5, upper(t, opens) + (opens ? long * 0.45 : -long * 0.7), 0.18), flat(x + lean, upper(t, opens) + (opens ? long * 0.62 : -long), 0.24)]);
+        const lean = (t - 0.5) * 0.25;
+        lids.line([shutAt(x, upper(t, false), 0.12), shutAt(x + lean * 0.5, upper(t, false) - long * 0.7, 0.2), shutAt(x + lean, upper(t, false) - long, 0.3)],
+          '#f4efff', (u) => (0.75 - u * 0.45) * seen, 0, [wideAt(x, upper(t, opens), 0.1), wideAt(x + lean * 0.5, upper(t, opens) + (opens ? long * 0.45 : -long * 0.7), 0.18), wideAt(x + lean, upper(t, opens) + (opens ? long * 0.62 : -long), 0.24)]);
       }
     }
-    draw(lids, alphas.face, { LID: '' }, true);
-    draw(lidDots, alphas.face, { LID: '' });
+    draw(lids, alphas.face, { LID: '', LIT: '' }, true);
+    draw(lidDots, alphas.face, { LID: '', LIT: '' });
 
     // The iris: a web of fibres around the pupil.
     const fibres = collector(), beads = collector();
@@ -613,7 +727,7 @@ export function createFilm(kit) {
       [6, 7, 0.6, 80, -3.2, 0.6, 44],
       [8.2, 1.2, 0.1, 57, -0.4, 0, 20],
       [9.7, 0, 0, 45, -0.7, -0.3, EZ],
-      [11.4, -0.5, -0.2, EZ + (portrait ? 10.5 : 8.6), -0.75, -0.3, EZ],
+      [11.4, -0.4, -0.4, EZ + (portrait ? 10.6 : 7.3), -0.45, -0.5, EZ],
       [13.3, -0.02, 0, EZ + 1.15, 0, 0, EZ - 1],
       [14.4, 0, 0, EZ + 0.3, 0, 0, 0],
       [15.3, 0, 0, EZ - 2, 0, 0, -D],
@@ -694,7 +808,7 @@ export function createFilm(kit) {
     alphas.window.value = smooth(WINDOW_Z - 1.4, WINDOW_Z + 1.5, z);
     windowGlow.material.uniforms.uAlpha.value = smooth(WINDOW_Z - 0.5, WINDOW_Z + 9, z);
     alphas.face.value = (1 - smooth(47, 60, z)) * smooth(EZ - 0.2, EZ + 1.4, z);
-    alphas.iris.value = (1 - smooth(44, 56, z)) * smooth(EZ - 0.5, EZ + 0.25, z) * (0.3 + 0.5 * (1 - smooth(EZ + 1, EZ + 7, z)));
+    alphas.iris.value = smooth(11.3, 12.2, t) * (1 - smooth(44, 56, z)) * smooth(EZ - 0.5, EZ + 0.25, z) * (0.3 + 0.5 * (1 - smooth(EZ + 1, EZ + 7, z)));
     api.bloom = lerp(0.3, 0.6, smooth(EZ + 1, EZ + 12, z)) + 0.12 * smooth(14.6, 15.4, t) * (1 - smooth(16, LENGTH, t)) - 0.15 * smooth(16, LENGTH, t) * (z < EZ ? 1 : 0);
     shared.uOpen.value = smooth(10.9, 12.5, t);
     shared.uSweep.value = -clock * 1.9;
