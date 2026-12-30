@@ -10,7 +10,7 @@ export const FX = {
   },
   play: {
     button: 'Zaigraj na možgane', title: 'Možgani so glasbilo',
-    how: 'Vleci ali drsi čez nevrone. Igraš lahko tudi s tipkami A–L, Q–P in Y–M.',
+    how: 'Vleci ali drsi čez nevrone. Igraš lahko tudi s tipkami A–L, Q–P in spodnjo vrsto (Y–M, na angleški tipkovnici Z–M).',
     howTouch: 'Tapni ali vleci čez nevrone.',
     silent: 'Zvok je izklopljen.', sound: 'Vklopi zvok',
     loop: 'Ponovi kot zanko', stop: 'Ustavi zanko', clear: 'Počisti', close: 'Končaj (Esc)',

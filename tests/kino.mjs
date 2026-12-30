@@ -116,6 +116,7 @@ export async function kinoShow({ open, test }) {
         assert.equal(await read(page, () => window.__mreza.kino.scene), stop.id);
         assert.equal(await page.textContent('.kino-line'), stop.text);
         assert.ok((await page.textContent('.kino-mark')).includes(stop.source ? 'Resnično' : 'Zgodba 2191'), stop.id);
+        if (stop.source) assert.ok((await page.textContent('.kino-mark')).endsWith(`vir ${stop.source}`), stop.id);
         const shown = await page.evaluate(() => [...document.querySelectorAll('header button, .rail a, main button, main h2, main h3, main p')]
           .filter((n) => n.checkVisibility({ visibilityProperty: true })).map((n) => n.id || n.textContent.slice(0, 30)));
         assert.deepEqual(shown, [], `${stop.id}: the interface shows`);

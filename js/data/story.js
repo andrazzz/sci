@@ -45,7 +45,7 @@ export const FRAGMENTS = [
   {
     id: 'd6', name: 'Uspavanka', color: '#3ee6ff',
     text: 'Jok noče nehati. Zapoješ ji mamino uspavanko, napačno, natanko tako kot mama. Drobna pest se zapre okoli tvojega prsta. Morja ne slišiš več.',
-    hints: ['Nekaj se da samo zapeti.', 'Med spomini je pesem. Preberi, kako gre, in jo zaigraj na možgane.', 'Odpri ›Zaigraj na možgane‹ in tapni: zgoraj, zgoraj, sredina, spodaj (tipke Q, Q, A, Z).'],
+    hints: ['Nekaj se da samo zapeti.', 'Med spomini je pesem. Preberi, kako gre, in jo zaigraj na možgane.', 'Odpri ›Zaigraj na možgane‹ in tapni: zgoraj, zgoraj, sredina, spodaj (tipke Q, Q, A in prva v spodnji vrsti: na slovenski tipkovnici Y, na angleški Z).'],
     flat: 'Brez 3D: pod ›Več › Zaigraj na možgane‹ so tri tipke, visoko, sredina in nizko.',
   },
   {

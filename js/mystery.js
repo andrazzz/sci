@@ -220,6 +220,8 @@ export function initMystery({ openEnding }) {
     showIntro = true;
     said = DIARY.forgotten;
     fresh = null;
+    waiting = null;
+    era++;
     order.length = 0; tune.length = 0; picked = -1; manualDepth = 0; chem = 'glutamat'; strength = 60;
     save();
     closeToast();
@@ -234,15 +236,17 @@ export function initMystery({ openEnding }) {
   toast.hidden = true;
   toast.setAttribute('role', 'status');
   document.querySelector('header.top').after(toast);
-  let toastTimer = 0, waiting = null;
+  let toastTimer = 0, waiting = null, shown = null, era = 0;
   function closeToast() {
     clearTimeout(toastTimer);
+    shown = null;
     toast.hidden = true;
     toast.replaceChildren();
   }
   function showToast(f) {
-    if (state.ride || state.film) { waiting = f; return; }
+    if (state.ride || state.film || state.kino) { waiting = f; return; }
     closeToast();
+    shown = f;
     toast.style.setProperty('--c', f.color);
     toast.append(el('p', null, DIARY.found(found.size)),
       el('div', null,
@@ -250,10 +254,18 @@ export function initMystery({ openEnding }) {
         found.size === 7 ? push('primary', DIARY.assemble, () => { closeToast(); openEnding(button); }) : null,
         push('ghost', DIARY.close, () => { closeToast(); button.focus({ preventScroll: true }); })));
     toast.hidden = false;
-    const wait = () => { toastTimer = setTimeout(() => (toast.matches(':hover, :focus-within') || found.size === 7 ? wait() : closeToast()), 14000); };
+    // Not while the visitor is on it, and not under the card that ends the Kino.
+    const stay = () => toast.matches(':hover, :focus-within') || found.size === 7 || document.getElementById('kino-end')?.open;
+    const wait = () => { toastTimer = setTimeout(() => (stay() ? wait() : closeToast()), 14000); };
     wait();
   }
-  on('ride-left', () => { if (waiting) { showToast(waiting); waiting = null; } });
+  const flush = () => { const f = waiting; waiting = null; if (f) showToast(f); };
+  on('ride-left', flush);
+  // The Kino hides the page: a notice waits for its end.
+  on('kino', (running) => {
+    if (!running) return flush();
+    if (shown) { waiting = shown; closeToast(); }
+  });
 
   // ---- Finding ----
   function find(id, { from, delay = 0 } = {}) {
@@ -267,10 +279,12 @@ export function initMystery({ openEnding }) {
     const start = box && box.width
       ? { x: Math.max(20, Math.min(innerWidth - 20, box.left + box.width / 2)), y: Math.max(40, Math.min(innerHeight - 40, box.top + box.height / 2)) }
       : { x: innerWidth / 2, y: innerHeight / 2 };
-    setTimeout(() => celebrate({
+    const since = era; // forgetting the progress also forgets this show
+    setTimeout(() => since === era && celebrate({
       color: f.color, seed: i + 1, from: start,
       to: () => { const b = button.getBoundingClientRect(); return { x: b.left + b.width / 2, y: b.top + b.height / 2 }; },
       done: () => {
+        if (since !== era) return;
         paintButton();
         paintEnd();
         button.classList.remove('got');

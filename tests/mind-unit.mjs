@@ -68,6 +68,6 @@ export async function mindUnit({ test }) {
     for (const t of Object.values(TESTS)) for (const [, list] of [...t.facts, ...(t.colourBlind ? [t.colourBlind] : [])]) for (const n of list) assert.ok(SOURCES[n - 1], `source ${n}`);
     const length = STOPS.reduce((s, stop) => s + stop.s, 0);
     assert.ok(length >= 90 && length <= 120, `${length} s`);
-    assert.deepEqual(STOPS.filter((s) => s.source).map((s) => [s.id, s.source]), [['brain', 29]]);
+    assert.deepEqual(STOPS.filter((s) => s.source).map((s) => [s.id, s.source]), [['brain', 29], ['synapse', 44], ['night', 59]]);
   });
 }

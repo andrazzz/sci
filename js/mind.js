@@ -444,7 +444,10 @@ export function initMind(section) {
       },
       pause() {
         if (phase === 'done') return;
-        phase = 'wait'; at = null; lit = 0;
+        lit = 0;
+        // Five times are in: no sixth try, the next frame after the return ends the test.
+        if (times.length >= REACTION.tries) { phase = 'shown'; at = 0; return; }
+        phase = 'wait'; at = null;
         word.textContent = t.wait;
       },
     };

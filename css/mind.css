@@ -97,7 +97,7 @@
 
 /* ---- Kino ---- */
 .no-webgl .kino-item { display: none; }
-body.kino-on > :is(header, nav, .explore-bar, .tip, .notice, .toast, .resume, .storm-tag, .charge-ring), body.kino-on .skip, body.kino-on #cursor-web { visibility: hidden !important; }
+body.kino-on > :is(header, nav, .explore-bar, .tip, .notice, .toast, .resume, .storm-tag, .charge-ring, .celebrate), body.kino-on .skip, body.kino-on #cursor-web { visibility: hidden !important; }
 body.kino-on main *, body.kino-on .ride, body.kino-on .ride * { visibility: hidden !important; }
 body.kino-on main canvas:not(#trace):not(#chem-trace), body.kino-on #hypnogram, body.kino-on #hypnogram * { visibility: visible !important; }
 body.kino-on main *::before, body.kino-on main *::after { visibility: hidden !important; }

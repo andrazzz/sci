@@ -67,7 +67,7 @@ export function initKino({ audio, scrolled, snapshot, scenes, aim, ready }) {
     const stop = STOPS[i];
     line.textContent = stop.text;
     line.dataset.id = stop.id;
-    mark.replaceChildren(tag(stop.source ? 'real' : 'fiction'), stop.source ? el('span', null, ` ${KINO.source}`) : '');
+    mark.replaceChildren(tag(stop.source ? 'real' : 'fiction'), stop.source ? el('span', null, ` ${KINO.source(stop.source)}`) : '');
     line.classList.remove('arrive');
     void line.offsetWidth;
     line.classList.add('arrive');

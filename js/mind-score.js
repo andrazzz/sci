@@ -56,6 +56,12 @@ export function stroopScore(trials) {
   return { errors, same: Math.round(median(c)), other: Math.round(median(i)), diff: Math.round(median(i) - median(c)) };
 }
 
+/** A real day written as YYYY-MM-DD: 2026-02-30 is none. */
+const day = (d) => {
+  if (typeof d !== 'string' || !/^\d{4}-\d\d-\d\d$/.test(d)) return false;
+  const time = Date.parse(`${d}T12:00:00Z`);
+  return !Number.isNaN(time) && new Date(time).toISOString().startsWith(d);
+};
 const whole = (v, min, max) => Number.isFinite(v) && v >= min && v <= max;
 
 /** Whatever was stored, only sound values come out. */
@@ -65,7 +71,7 @@ export function parseStore(text) {
   try { data = JSON.parse(text); } catch { return out; }
   if (!data || typeof data !== 'object') return out;
   if (whole(data.seed, 1, 4294967295)) out.seed = Math.floor(data.seed);
-  if (typeof data.date === 'string' && /^\d{4}-\d\d-\d\d$/.test(data.date)) out.date = data.date;
+  if (day(data.date)) out.date = data.date;
   const r = data.results && typeof data.results === 'object' ? data.results : {};
   if (whole(r.odziv?.ms, REACTION.min, REACTION.max)) out.results.odziv = { ms: Math.round(r.odziv.ms) };
   if (whole(r.spomin?.n, SPAN.from, SPAN.to)) out.results.spomin = { n: Math.round(r.spomin.n) };
