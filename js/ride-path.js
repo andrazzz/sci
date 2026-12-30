@@ -82,5 +82,5 @@ export function journeyRoad(j) {
     stops.push({ name: step.place, struct: id[0] === '@' ? -1 : structureOf(id), point: at, i: points.length ? points.length - 1 : 0 });
   }
   stops.at(-1).i = points.length - 1; // the destination is where the road ends
-  return finish(points, stops, journey.name, journey.color);
+  return { ...finish(points, stops, journey.name, journey.color), id: journey.id };
 }

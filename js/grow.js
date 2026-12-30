@@ -279,6 +279,12 @@ export function initGrow(section) {
   return {
     frame: view.frame,
     fire,
+    /** A seed at a share of the garden's width and height. */
+    plantAt(x, y) { if (view.w) plant(x * view.w, y * view.h); },
+    clear() { neurons = []; axons = []; pulses = []; seeded = true; width = 0; updateCount(); },
+    /** The visitor's garden as it is, and how to bring it back (the cinema borrows it). */
+    snapshot: () => ({ neurons, axons, pulses, seeded, clock }),
+    restore(saved) { ({ neurons, axons, pulses, seeded, clock } = saved); width = 0; updateCount(); },
     get neurons() { return neurons.length; },
     get connections() { return axons.length; },
     get signals() { return pulses.map((p) => [p.axon.from, p.axon.to]); },

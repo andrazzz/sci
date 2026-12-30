@@ -61,7 +61,7 @@ export function initAtlas(section, { onSelect }) {
     atlasState.peel = value / 100;
     depth.setAttribute('aria-valuetext', value < 30 ? 'površje' : value < 70 ? 'skorja se razpira' : 'globoke strukture');
   };
-  depth.addEventListener('input', () => setDepth(Number(depth.value)));
+  depth.addEventListener('input', () => { setDepth(Number(depth.value)); emit('depth-user', Number(depth.value)); });
   setDepth(0);
 
   // ---- Tabs ----
@@ -248,6 +248,7 @@ export function initAtlas(section, { onSelect }) {
     card.hidden = false;
     section.classList.toggle('open', i >= 0);
     onSelect(i);
+    emit('atlas-select', i < 0 ? '' : STRUCTURES[i].id);
     emit('story', -1);
     if (i >= 0) emit('region', i);
   }

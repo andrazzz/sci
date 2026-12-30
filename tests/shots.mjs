@@ -7,7 +7,7 @@ export const screenshots = (label) => async ({ open, test }) => {
   await mkdir(shots, { recursive: true });
   await test(`screenshots ${label}`, async () => {
     const { page, context } = await open(label === 'phone' ? phone : {});
-    const shot = (name) => page.screenshot({ path: join(shots, `${label}-${name}.png`), timeout: 120000 });
+    const shot = (name) => page.screenshot({ path: join(shots, `${label}-${name}.png`) });
     await until(page, () => window.__mreza.three.uniforms.uIntro.value === 1);
     await settle(page, 3000);
     await shot('1-brain');

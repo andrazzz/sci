@@ -246,7 +246,7 @@ input:focus-visible + .wire { outline: 3px solid var(--yellow); outline-offset: 
 #source-list a:hover { color: var(--cyan); }
 
 /* Without the 3D picture the atlas and the journeys are read as text. */
-.no-webgl .labels, .no-webgl .depth, .no-webgl .journey-pin { display: none; }
+.no-webgl .labels, .no-webgl .journey-pin { display: none; }
 
 /* ---------- Small screens ---------- */
 @media (max-width: 860px) {
@@ -332,7 +332,7 @@ input:focus-visible + .wire { outline: 3px solid var(--yellow); outline-offset: 
 }
 
 /* ---------- The three things to play with ---------- */
-.no-webgl .fx-button, .no-webgl .ride-button { display: none !important; }
+.no-webgl .ride-button { display: none !important; }
 .fx-button { border-color: rgb(255 216 77 / 0.55); background: linear-gradient(110deg, rgb(62 230 255 / 0.16), rgb(255 79 216 / 0.2), rgb(255 216 77 / 0.16)); backdrop-filter: blur(8px); touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
 .fx-button:hover { border-color: var(--yellow); box-shadow: 0 0 26px rgb(255 216 77 / 0.45); }
 .fx-button i { width: 12px; height: 12px; flex: none; border-radius: 50%; background: conic-gradient(var(--cyan), var(--magenta), var(--yellow), var(--cyan)); box-shadow: 0 0 12px var(--magenta); }

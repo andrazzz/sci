@@ -1,6 +1,6 @@
 // The three effects: the thought storm, playing the brain and riding a signal.
 import assert from 'node:assert/strict';
-import { read, until, settle, frames, scrollTo, phone, flat } from './harness.mjs';
+import { read, until, settle, frames, scrollTo, phone, flat, openMore } from './harness.mjs';
 import { CONNECTIONS } from '../js/data/connections.js';
 import { JOURNEYS } from '../js/data/journeys.js';
 import { cableRoad, journeyRoad } from '../js/ride-path.js';
@@ -15,7 +15,7 @@ const touching = async (context, page) => {
 };
 /** Mean and near-white share of what is on screen. */
 const light = async (page) => {
-  const shot = (await page.screenshot({ timeout: 120000 })).toString('base64');
+  const shot = (await page.screenshot()).toString('base64');
   return page.evaluate(async (data) => {
     const image = new Image();
     image.src = `data:image/png;base64,${data}`;
@@ -145,6 +145,7 @@ export async function playTests({ open, test }) {
   const played = () => read(page, () => window.__mreza.play.played);
 
   await test('the mode takes over, offers sound, and moving over neurons plays them', async () => {
+    await openMore(page);
     await page.click('#play');
     assert.equal(await read(page, () => window.__mreza.state.play), true);
     assert.equal(await page.isVisible('#title'), false);
@@ -198,13 +199,14 @@ export async function playTests({ open, test }) {
     await page.keyboard.press('Escape');
     assert.equal(await read(page, () => window.__mreza.state.play), false);
     assert.equal(await page.isVisible('#title'), true);
-    assert.equal(await page.evaluate(() => document.activeElement.id), 'play');
+    assert.equal(await page.evaluate(() => document.activeElement.id), 'more'); // #play sits in the closed menu, so the menu's button gets the focus
   });
   await context.close();
 
   await test('touch: tapping and dragging play, the page does not scroll, everything fits 390 px', async () => {
     const { page, context } = await open(phone);
     await ready(page);
+    await openMore(page);
     await page.locator('#play').tap();
     await settle(page, 2000);
     const touch = await touching(context, page);
@@ -345,9 +347,11 @@ export async function rideTests({ open, test }) {
     await context.close();
   });
 
-  await test('without WebGL the effects are hidden and the sound still works', async () => {
+  await test('without WebGL the ride is hidden, storm and tones stay for the hunt and the sound works', async () => {
     const { page, context } = await open({}, flat);
-    for (const id of ['#storm', '#play', '#journey-ride']) assert.equal(await page.isVisible(id), false, id);
+    assert.equal(await page.isVisible('#journey-ride'), false);
+    await openMore(page);
+    for (const id of ['#storm', '#play']) assert.equal(await page.isVisible(id), true, id);
     await page.click('#sound');
     await until(page, () => window.__mreza.audio.running && window.__mreza.audio.score.voices > 0);
     await context.close();

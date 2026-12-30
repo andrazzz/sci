@@ -48,6 +48,15 @@ export function focusStructure(i) {
   view.lastInput = performance.now() / 1000;
 }
 
+/** Where the camera stands on the first screen: the film has to end exactly there. */
+export function homePose(aspect) {
+  const portrait = aspect < 0.85;
+  return {
+    yaw: view.yaw, pitch: view.pitch, dist: view.dist * clamp(0.9 / aspect, 1, 1.85) * 0.99,
+    shiftX: portrait ? 0 : 0.215, shiftY: portrait ? -0.14 : 0,
+  };
+}
+
 /** Turn to a given side, the short way round. The visitor can turn on from there. */
 export function lookFrom([yaw, pitch]) {
   view.yaw = yaw + Math.PI * 2 * Math.round((view.yaw - yaw) / (Math.PI * 2));
@@ -175,10 +184,15 @@ export function createScene(canvas) {
     picture.camera = next ? next.camera : camera;
   }
 
+  let settling = false;
+  const settle = () => { settling = true; view.lastInput = performance.now() / 1000; };
+  /** What the opening film borrows from the page's picture. */
+  const borrow = () => ({ brain, dust, sky: sky.material, width, height, ratio: renderer.getPixelRatio() });
+
   function update(dt, sim) {
     if (stage) {
       stage.resize(width, height, renderer.getPixelRatio(), quality.level);
-      bloom.strength = 0.5;
+      bloom.strength = stage.bloom ?? 0.5;
       composer.render(dt);
       renders++;
       return;
@@ -233,8 +247,9 @@ export function createScene(canvas) {
     goal.fill(0);
     const [tx, ty, tz] = view.target;
     // Being played or charged, the brain comes to the middle of the screen and fills more of it.
-    const centre = state.play;
-    aim(weights.brain, view.yaw, view.pitch, view.dist * fit * (centre ? 0.93 : 0.99), 0, 0, 0,
+    const centre = state.play || state.kino;
+    // In the cinema on a wide screen the brain stands smaller: its sentence runs below it.
+    aim(weights.brain, view.yaw, view.pitch, view.dist * fit * (state.kino && !portrait ? 1.2 : centre ? 0.93 : 0.99), 0, 0, 0,
       centre || portrait ? 0 : 0.215, centre ? (portrait ? -0.06 : 0.02) : portrait ? -0.14 : 0);
     // The atlas sits between its two panels; on a phone above the lower one.
     // The path of sight reaches out to the eyes: between the two panels it needs more room.
@@ -256,7 +271,13 @@ export function createScene(canvas) {
     aim(weights.waves, lockedYaw, 0.3, 7.2 * (portrait ? 1.2 : 1), 0, -0.9, 0, 0, 0);
     // The ending: centred, in the upper part of the screen, so the words stay below the stem.
     aim(weights.end, lockedYaw - 0.55, 0.08, portrait ? 8 : 6.8, 0, -0.2, -0.1, 0, portrait ? -0.16 : -0.18);
-    for (let i = 0; i < POSE.length; i++) pose[POSE[i]] = damp(pose[POSE[i]], goal[i], rate(u.uIntro.value < 1 ? 1.3 : 3.2), dt);
+    // In the cinema no panel stands beside the brain: it stays in the middle.
+    // Higher up on a wide screen, so the sentence stands clear below the brain.
+    if (state.kino) { goal[6] = 0; goal[7] = portrait ? 0 : -0.125 * weights.brain; }
+    // Straight after the film the camera is already where it belongs.
+    const hurry = settling;
+    settling = false;
+    for (let i = 0; i < POSE.length; i++) pose[POSE[i]] = damp(pose[POSE[i]], goal[i], hurry ? 1000 : rate(u.uIntro.value < 1 ? 1.3 : 3.2), hurry ? 1 : dt);
     const cp = Math.cos(pose.pitch);
     camera.position.set(pose.x + Math.sin(pose.yaw) * cp * pose.dist, pose.y + Math.sin(pose.pitch) * pose.dist, pose.z + Math.cos(pose.yaw) * cp * pose.dist);
     camera.lookAt(pose.x, pose.y, pose.z);
@@ -327,5 +348,5 @@ export function createScene(canvas) {
     return best;
   }
 
-  return { brain, atlas, tempest, setStage, get stage() { return stage; }, update, pick, pickStructure, project, nearest, watchQuality, quality, camera, get renders() { return renders; } };
+  return { brain, atlas, tempest, setStage, settle, borrow, get geometries() { return renderer.info.memory.geometries; }, get stage() { return stage; }, update, pick, pickStructure, project, nearest, watchQuality, quality, camera, get renders() { return renders; } };
 }

@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { read, until, scrollTo } from './harness.mjs';
+import { read, until, scrollTo, openMore } from './harness.mjs';
 
 const sections = ['brain', 'regions', 'journeys', 'synapse', 'chem', 'memory', 'grow', 'waves', 'night', 'myths', 'map', 'end', 'sources'];
 const overflow = (page) => page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
@@ -12,8 +12,10 @@ export async function access({ open, test }) {
     const ring = async () => page.evaluate(() => getComputedStyle(document.activeElement).outlineStyle);
     await page.keyboard.press('Tab');
     assert.equal(await ring(), 'solid', 'focus is not visible');
+    await press(page.locator('#more'));
     await press(page.locator('#brain [data-fire]'));
     await until(page, () => window.__mreza.three.stats.waves > 0);
+    await press(page.locator('#more'));
     await press(page.locator('#explore'));
     const yaw = await read(page, () => window.__mreza.three.view.yaw);
     await page.keyboard.press('ArrowRight');

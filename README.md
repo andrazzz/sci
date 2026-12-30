@@ -2,6 +2,24 @@
 
 Znanstvenofantastična interaktivna stran z resničnim znanjem o možganih. Leta 2191 raziskovalci odprejo prvi celotni zemljevid živega uma, ti pa potuješ po njem: živi 3D možgani, atlas 20 struktur in povezav, miselna potovanja, pogled v sinapso, mreža spominov, gojenje lastne nevronske mreže in možganski valovi. Zraven igra živa, sproti sestavljena glasba, z možgani pa se lahko tudi igraš.
 
+## Uvodni film in skrivnost
+
+Ob prvem obisku steče kratek film (okoli 17 s), sestavljen v brskalniku iz točk in niti: od nočnega morja do možganov. Preskočiš ga z gumbom »Preskoči«, s tipko `Esc`, s klikom ali s pomikom; povezava na razdelek (`#journeys`) ga preskoči sama. Pri naslednjih obiskih ga ponovi gumb »Uvodni film«. Pri zmanjšanem gibanju so namesto leta mirne slike s kratkimi prehodi, brez WebGL filma ni.
+
+V Vidinem spominu manjka ena noč: po strani je skritih sedem drobcev. »Dnevnik« v glavi kaže napredek in ponuja namige v treh stopnjah. Napredek ostane v brskalniku (`localStorage`), nikamor se ne pošilja in ga je mogoče pozabiti; če brskalnik shranjevanja ne dovoli, stran to pove in deluje naprej. Vse se da najti z miško, na dotik in s tipkovnico, tudi brez 3D. Besedila so v `js/data/story.js` (**razkrijejo zgodbo**).
+
+Na prvem zaslonu so le glavne stvari; drugo je za gumbom »Več«.
+
+## Tvoj um
+
+Razdelek s tremi kratkimi preizkusi: **odziv** (pet veljavnih poskusov, mediana; čas teče od sličice, ki nariše dražljaj, do dogodka `pointerdown` ali `keydown`), **obseg spomina** (devet področij možganov v vse daljšem zaporedju) in **Stroop** (4 vaje in 24 besed, razlika median neskladnih in skladnih; z »Načinom z oblikami« tudi za barvno slepe). Vsak se da narediti posebej, ponoviti ali prekiniti (`Esc`), z miško, na dotik in s tipkovnico; v skritem zavihku se ustavi.
+
+Iz rezultatov zrastejo obiskovalčevi lastni svetleči možgani (2D risba na platnu, zato dela tudi brez WebGL): odziv določi barvo jedra in hitrost signalov, obseg gostoto mreže, Stroop obliko povezav med polovicama (ravni snopi, prepleteni loki ali široke spirale). Oblika je določena z rezultati, datumom in osebnim semenom. »Shrani sliko« naredi PNG 1600 × 2000 v brskalniku. Rezultati so samo v `localStorage` in jih je mogoče izbrisati. To je igra, ne zdravniški test; dejstva imajo vire.
+
+## Kino
+
+Gumb »Kino« (v meniju »Več«) pokaže 112-sekundno predstavo skozi deset postaj: kamera in stran se premikata sami, vmesnik je skrit, teče glasba (če je bila izklopljena, se po koncu spet izklopi). Vsaka tipka, klik, dotik ali pomik jo ustavi; obiskovalec ostane pri postaji, ki je bila na zaslonu. Tipka `F` ali gumb preklopi celoten zaslon. Vse, česar se Kino dotakne (atlas, sinapsa, mreža spominov, gredica, noč, zemljevid), se nato povrne; za drobce in rezultate ne šteje. Kjer brskalnik to zna, zaslon med predstavo ne ugasne; po navadnem `http` (npr. `http://192.168.…:3300`) brskalniki tega ne dovolijo, zato se tam lahko ugasne, predstava pa teče naprej. Pri zmanjšanem gibanju so mirni prizori s prehodi, brez WebGL gumba ni.
+
 ## Zagon
 
 Gradnje ni. Stran potrebuje le statični strežnik:
@@ -22,7 +40,7 @@ Poti vida, dotika, giba in malih možganov se križajo tam kot v telesu. Ko tak�
 
 ## Vsebina in viri
 
-Stran ima atlas, potovanja misli, prenašalce, možganske valove in noč, mite, zgodovino zemljevida in seznam 90 virov. Besedila z oznako »Resnično« (ravna črta) imajo vir, besedila z oznako »Zgodba 2191« (črtkan okvir) so izmišljena. Ocene so posebej označene. Stran je izobraževalna in ni zdravniški nasvet.
+Stran ima atlas, potovanja misli, prenašalce, možganske valove in noč, mite, zgodovino zemljevida in seznam 106 virov. Besedila z oznako »Resnično« (ravna črta) imajo vir, besedila z oznako »Zgodba 2191« (črtkan okvir) so izmišljena. Ocene so posebej označene. Stran je izobraževalna in ni zdravniški nasvet.
 
 Brez WebGL se atlas in potovanja berejo kot besedilo.
 
@@ -35,7 +53,7 @@ Brez WebGL se atlas in potovanja berejo kot besedilo.
 
 ## Trije učinki
 
-Vsi trije so predstava iz leta 2191 (tako so tudi označeni), ne prikaz pravih možganov. Brez WebGL so skriti.
+Vsi trije so predstava iz leta 2191 (tako so tudi označeni), ne prikaz pravih možganov. Brez WebGL ostaneta le nabiranje nevihte in trije toni, ker jih potrebuje skrivnost.
 
 - **Nevihta misli**: na začetni strani pridrži možgane (ali gumb; s tipkovnico preslednico ali Enter) in spusti. Dlje ko držiš, močnejša je. Kratek klik še vedno sproži navaden signal, vlečenje vrti, poteg s prstom pomika stran. Med dvema nevihtama mine vsaj 3 s.
 - **Zaigraj na možgane**: vleci ali drsi čez nevrone oziroma igraj s tipkami A–L, Q–P in Y–M (šteje lega tipke, zato velja za vsako razporeditev). Višina tona je višina nevrona, stran zvoka njegova stran, barva tona njegovo območje. »Ponovi kot zanko« predvaja zaigrano. `Esc` zapre.
@@ -74,6 +92,12 @@ Glasbo sestavlja `js/score.js` z WebAudio, brez posnetkov in zunanjih datotek: u
 | `js/waves.js` | možganski valovi |
 | `js/score.js`, `js/data/score.js`, `js/audio.js` | graditelj zvoka (deluje tudi v `OfflineAudioContext`), akordi in barve postaj, predvajanje v strani |
 | `js/storm.js`, `js/storm3d.js` | nevihta misli: upravljanje in slika |
+| `js/film.js`, `js/film3d.js` | uvodni film: potek in slika |
+| `js/mystery.js`, `js/celebrate.js`, `js/ending.js`, `js/data/story.js` | drobci, dnevnik, najdba in konec |
+| `js/mind.js`, `js/mind-score.js`, `js/data/mind.js` | »Tvoj um«: preizkusi, pravila točkovanja in besedila |
+| `js/portrait.js`, `js/portrait-png.js` | možgani iz rezultatov in shranjena slika |
+| `js/kino.js`, `js/kino-scenes.js`, `js/data/kino.js`, `css/mind.css` | »Kino«: potek, dogajanje na postajah, videz |
+| `js/more.js`, `css/story.css` | gumb »Več« ter videz filma, dnevnika in konca |
 | `js/play.js` | možgani kot glasbilo |
 | `js/ride.js`, `js/ride3d.js`, `js/ride-path.js` | vožnja po signalu: upravljanje, predor, pot |
 | `js/config.js`, `js/content.js` | nastavitve in slovenska vsebina |
@@ -89,6 +113,8 @@ npm test
 ```
 
 Preizkusi zaženejo Chromium s programskim WebGL, preverijo interakcije in popravljene napake ter shranijo posnetke zaslona v `screenshots/`. Neodvisne skupine iz `tests/` tečejo vzporedno (privzeto največ tri, na osemjedrnem računalniku dve; `TEST_WORKERS=1` jih zažene zaporedno). `npm test -- --no-shots` preskoči posnetke, `--shots-only` naredi samo te, `--grep=input` zažene samo eno skupino ali test. Programsko risanje ne pove nič o hitrosti na pravi grafični kartici.
+
+Da je nabor hiter (celoten traja okoli 40 minut na osemjedrnem računalniku brez grafične kartice): strani brez 3D tečejo v brskalniku brez GPU, kjer slika ni predmet preizkusa, ima 3D četrtino točk (razporeditev strani je ista), dolge skupine z neodvisnimi preizkusi tečejo v več delih, čakanje pa odneha šele, ko stran riše naprej brez napredka ali obstane.
 
 Na strežniku brez sistemskih pisav se Chromium občasno sesuje že ob zagonu ali odpiranju strani. Samo takrat preizkus stran odpre še enkrat (največ dvakrat) in to izpiše z `RETRY`; že začetega preizkusa ne ponovi nikoli.
 

@@ -2,6 +2,7 @@
 // timbre its region. What was played leaves glowing threads and can be heard again as a loop.
 import { state, emit } from './state.js';
 import { FX } from './content.js';
+import { PADS } from './data/story.js';
 import { el, tag } from './cite.js';
 import { clamp, drawGlow } from './util.js';
 
@@ -13,12 +14,13 @@ const GRID = 0.14, GAP = 1.1;  // the loop: notes on a grid, long pauses shorten
 const ROWS = ['qwertyuiop', 'asdfghjkl', 'zxcvbnm']; // high, middle, low
 const COLOURS = ['#ffd84d', '#a86bff', '#ff6f61', '#3ee6ff', '#ff4fd8', '#7dffb0'];
 
-export function initPlay({ hero, actions, scene, three, audio, onChange }) {
+export function initPlay({ hero, actions, scene, three, audio, onChange, focusBack }) {
   const button = el('button', 'ghost fx-button play-button', el('i', null), el('span', null, FX.play.button));
   button.type = 'button';
   button.id = 'play';
   button.setAttribute('aria-pressed', 'false');
   actions.append(button);
+  if (actions.dataset.sub) actions.append(el('small', null, actions.dataset.sub));
 
   const canvas = el('canvas', 'play-canvas');
   canvas.id = 'play-canvas';
@@ -112,7 +114,36 @@ export function initPlay({ hero, actions, scene, three, audio, onChange }) {
   }
 
   let before = null; // the view and the place of the page as they were
+  // ---- Without 3D the instrument is three tones ----
+  let pads = null;
+  function flat() {
+    if (!pads) {
+      pads = el('dialog', 'pads');
+      pads.setAttribute('aria-label', PADS.title);
+      const pad = (band, name, height) => {
+        const b = el('button', 'pad', name);
+        b.type = 'button';
+        b.dataset.band = band;
+        const press = () => { emit('note', { i: 0, level: 0.13, height }); emit('tune-press', band); };
+        b.addEventListener('pointerdown', (e) => { if (e.button === 0) press(); });
+        b.addEventListener('keydown', (e) => { if ((e.key === 'Enter' || e.key === ' ') && !e.repeat) { e.preventDefault(); press(); } });
+        b.addEventListener('click', (e) => { if (e.detail === 0) e.preventDefault(); });
+        return b;
+      };
+      pads.append(el('h2', null, PADS.title), el('p', 'small', PADS.note), pad(0, PADS.high, 0.9), pad(1, PADS.mid, 0), pad(2, PADS.low, -0.9),
+        make('ghost', FX.play.sound, async () => { await audio.toggle(); }), make('primary', FX.play.close, () => pads.close()));
+      pads.addEventListener('keydown', (e) => {
+        const letter = /^Key[A-Z]$/.test(e.code) ? e.code[3].toLowerCase() : '';
+        const row = letter ? ROWS.findIndex((r) => r.includes(letter)) : -1;
+        if (row >= 0 && !e.repeat) pads.querySelector(`[data-band="${row}"]`).dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter' }));
+      });
+      document.body.append(pads);
+    }
+    pads.showModal();
+  }
+
   function toggle(on) {
+    if (on && !state.webgl) return flat();
     if (on === state.play || (on && !scene())) return;
     state.play = on;
     if (on) {
@@ -132,21 +163,49 @@ export function initPlay({ hero, actions, scene, three, audio, onChange }) {
       window.scrollTo({ top: before.scroll, behavior: 'instant' });
     }
     if (on) closeButton.focus({ preventScroll: true });
-    else button.focus({ preventScroll: true });
+    else (focusBack?.() || button).focus({ preventScroll: true });
   }
   button.addEventListener('click', () => toggle(true));
 
+  // Where the brain is on screen right now.
+  const box = { left: 0, right: 0, top: 0, bottom: 0 };
+  function outline(view) {
+    box.left = box.top = Infinity; box.right = box.bottom = -Infinity;
+    for (const n of three.graph.nodes) {
+      view.project(n.x, n.y, n.z, at);
+      box.left = Math.min(box.left, at.x); box.right = Math.max(box.right, at.x); box.top = Math.min(box.top, at.y); box.bottom = Math.max(box.bottom, at.y);
+    }
+    return box;
+  }
+  const nearestTo = (view, x, y) => {
+    let best = -1, near = Infinity;
+    three.graph.nodes.forEach((n, i) => {
+      view.project(n.x, n.y, n.z, at);
+      const d = Math.hypot(at.x - x, at.y - y);
+      if (d < near) { near = d; best = i; }
+    });
+    return best;
+  };
+
   // ---- Hands ----
-  function touch(e) {
+  function touch(e, pressed) {
     const view = scene();
     if (!view) return;
-    const i = view.pick(e.clientX, e.clientY, e.pointerType === 'mouse' ? 28 : 40);
+    let i = view.pick(e.clientX, e.clientY, e.pointerType === 'mouse' ? 28 : 40);
+    // A press tells which third of the brain it fell into, also between two neurons.
+    if (pressed) {
+      const { left, right, top, bottom } = outline(view);
+      if (e.clientX >= left && e.clientX <= right && e.clientY >= top && e.clientY <= bottom) {
+        if (i < 0) i = nearestTo(view, e.clientX, e.clientY);
+        emit('tune-press', Math.min(2, Math.floor((e.clientY - top) / (bottom - top) * 3)));
+      }
+    }
     if (i < 0 || under.get(e.pointerId) === i) return;
     under.set(e.pointerId, i);
     note(i);
   }
   const playing = (e) => state.play && !e.target.closest('button, a, input, .play-head');
-  hero.addEventListener('pointerdown', (e) => { if (e.button === 0 && playing(e)) { under.delete(e.pointerId); touch(e); } });
+  hero.addEventListener('pointerdown', (e) => { if (e.button === 0 && playing(e)) { under.delete(e.pointerId); touch(e, true); } });
   hero.addEventListener('pointermove', (e) => { if (playing(e) && (e.pointerType === 'mouse' || e.buttons)) touch(e); });
   for (const type of ['pointerup', 'pointercancel']) window.addEventListener(type, (e) => under.delete(e.pointerId));
 
@@ -156,25 +215,15 @@ export function initPlay({ hero, actions, scene, three, audio, onChange }) {
     const letter = /^Key[A-Z]$/.test(code) ? code[3].toLowerCase() : '';
     const row = letter ? ROWS.findIndex((r) => r.includes(letter)) : -1;
     if (!view || row < 0) return false;
-    // Where the brain is on screen right now.
-    let left = Infinity, right = -Infinity, top = Infinity, bottom = -Infinity;
-    for (const n of three.graph.nodes) {
-      view.project(n.x, n.y, n.z, at);
-      left = Math.min(left, at.x); right = Math.max(right, at.x); top = Math.min(top, at.y); bottom = Math.max(bottom, at.y);
-    }
+    const { left, right, top, bottom } = outline(view);
     const x = left + (right - left) * (ROWS[row].indexOf(letter) + 0.5) / ROWS[row].length;
     const y = top + (bottom - top) * [0.2, 0.46, 0.72][row];
-    let best = -1, near = Infinity;
-    three.graph.nodes.forEach((n, i) => {
-      view.project(n.x, n.y, n.z, at);
-      const d = Math.hypot(at.x - x, at.y - y);
-      if (d < near) { near = d; best = i; }
-    });
-    note(best);
+    note(nearestTo(view, x, y));
+    emit('tune-press', row);
     return true;
   }
   window.addEventListener('keydown', (e) => {
-    if (!state.play || e.ctrlKey || e.metaKey || e.altKey) return;
+    if (!state.play || e.ctrlKey || e.metaKey || e.altKey || document.querySelector('dialog[open]')) return;
     // The volume slider keeps the keys that move it.
     if (e.target.matches?.('input') && /^(Arrow|Page|Home|End)/.test(e.key)) return;
     if (['PageUp', 'PageDown', 'Home', 'End'].includes(e.key) || (e.key === ' ' && !e.target.closest('button'))) return e.preventDefault();
@@ -247,7 +296,7 @@ export function initPlay({ hero, actions, scene, three, audio, onChange }) {
 
   clear();
   return {
-    toggle, note, key, startLoop, stopLoop,
+    toggle, note, key, startLoop, stopLoop, button,
     get looping() { return looping; },
     get played() { return played.map((n) => n.i); },
     frame(dt) {

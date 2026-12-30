@@ -129,6 +129,7 @@ export function initSynapse(root) {
     sim.strength = clamp(s, 0, 1);
     slider.value = Math.round(sim.strength * 100);
     out.percent.textContent = `${slider.value} %`;
+    emit('strength', Number(slider.value));
   };
   slider.addEventListener('input', () => setStrength(slider.value / 100));
 
@@ -180,6 +181,17 @@ export function initSynapse(root) {
 
   return {
     setStrength,
+    /** The cinema shows a full signal, then gives back the visitor's strength and counts. */
+    show(strength) { sim.strength = strength; sim.clock = SYNAPSE.interval - 0.6; },
+    snapshot: () => ({ strength: sim.strength, released: sim.released, potential: sim.potential, fires: sim.fires, flash: sim.flash, peak: sim.peak, clock: sim.clock, verdict: out.verdict.textContent, firing: out.verdict.classList.contains('firing') }),
+    restore({ verdict, firing, ...saved }) {
+      Object.assign(sim, saved);
+      for (const m of sim.molecules) m.on = false;
+      for (const v of sim.vesicles) { v.busy = false; v.phase = 0; v.pos[1] = v.home[1]; }
+      out.verdict.textContent = verdict;
+      out.verdict.classList.toggle('firing', firing);
+      textClock = 1;
+    },
     frame(dt, also) { if (trace.visible || also || !state.webgl) stepSynapse(dt * (state.reduced ? 0.45 : 1)); trace.frame(dt); },
   };
 }

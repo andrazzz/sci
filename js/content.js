@@ -10,7 +10,7 @@ export const FX = {
   },
   play: {
     button: 'Zaigraj na možgane', title: 'Možgani so glasbilo',
-    how: 'Vleci ali drsi čez nevrone. Igraš lahko tudi s tipkami A–L, Q–P in Y–M.',
+    how: 'Vleci ali drsi čez nevrone. Igraš lahko tudi s tipkami A–L, Q–P in spodnjo vrsto (Y–M, na angleški tipkovnici Z–M).',
     howTouch: 'Tapni ali vleci čez nevrone.',
     silent: 'Zvok je izklopljen.', sound: 'Vklopi zvok',
     loop: 'Ponovi kot zanko', stop: 'Ustavi zanko', clear: 'Počisti', close: 'Končaj (Esc)',
@@ -89,7 +89,7 @@ export const MEMORIES = [
   ['slive', 'Slive', 3, 'Vijoličaste, z belim prahom, ki ga obrišeš v rokav.'],
   ['vrt', 'Vrt za stolpom', 3, 'Paradižniki rastejo postrani, stran od vetra.'],
   ['hci', 'Prvi jok', 0, 'Ura v sobi stoji, ti pa slišiš vse.'],
-  ['uspavanka', 'Uspavanka', 0, 'Poješ jo napačno, tako kot jo je pela mama.'],
+  ['uspavanka', 'Uspavanka', 0, 'Poješ jo napačno, tako kot jo je pela mama.', 'Dvakrat visoko, enkrat na sredi, enkrat čisto nizko.'],
   ['galeb', 'Enonogi galeb', 1, 'Vsako jutro ob šestih potrka na okno.'],
   ['zvezde', 'Zvezde nad rtom', 3, 'Luka jim daje imena po vaških mačkah.'],
   ['macka', 'Mačka Sol', 2, 'Spi v škatli od rezervnih žarnic.'],

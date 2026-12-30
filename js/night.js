@@ -87,6 +87,7 @@ export function initNight(section) {
 
   function play(on) {
     playing = on;
+    if (on) emit('night-play');
     playButton.textContent = on ? 'Ustavi noč' : 'Prespi noč v minuti';
     playButton.setAttribute('aria-pressed', String(on));
   }
@@ -95,13 +96,14 @@ export function initNight(section) {
     play(!playing);
     if (playing) { setMode(STAGES[stage].band); }
   });
-  range.addEventListener('input', () => { play(false); set(Number(range.value)); setMode(STAGES[stage].band); });
+  range.addEventListener('input', () => { play(false); set(Number(range.value)); setMode(STAGES[stage].band); emit('night-user', minute); });
 
   // Drag anywhere across the night.
   let dragging = false;
   const drag = (e) => {
     const box = svg.getBoundingClientRect();
     set((e.clientX - box.left - LEFT) / (width - LEFT - 8) * MINUTES);
+    emit('night-user', minute);
   };
   svg.addEventListener('pointerdown', (e) => {
     if (e.button !== 0) return;
@@ -150,6 +152,7 @@ export function initNight(section) {
 
   return {
     set,
+    halt: () => play(false),
     frame(dt) {
       if (playing) {
         if (!trace.visible) play(false);

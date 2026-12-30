@@ -8,8 +8,8 @@ import { tag } from './cite.js';
 export function initMemory(section) {
   const canvas = section.querySelector('#web');
   const rand = rng(77);
-  const nodes = MEMORIES.map(([id, title, color, text], i) => ({
-    id, title, text, color: PALETTE[color], x: Math.cos(i * 2.4) * (0.2 + rand() * 0.8), y: Math.sin(i * 2.4) * (0.2 + rand() * 0.8),
+  const nodes = MEMORIES.map(([id, title, color, text, song], i) => ({
+    id, title, text, song, color: PALETTE[color], x: Math.cos(i * 2.4) * (0.2 + rand() * 0.8), y: Math.sin(i * 2.4) * (0.2 + rand() * 0.8),
     vx: 0, vy: 0, links: [], pulse: 0,
   }));
   const byId = Object.fromEntries(nodes.map((n, i) => [n.id, i]));
@@ -33,7 +33,7 @@ export function initMemory(section) {
     return b;
   });
 
-  const paragraph = (title, text, why) => {
+  const paragraph = (title, text, why, song) => {
     const p = document.createElement('p');
     p.className = 'fiction';
     p.append(tag('fiction'));
@@ -45,6 +45,12 @@ export function initMemory(section) {
     const strong = document.createElement('strong');
     strong.textContent = title;
     p.append(strong, document.createTextNode(text));
+    if (song) {
+      const line = document.createElement('span');
+      line.className = 'song';
+      line.textContent = song;
+      p.append(line);
+    }
     return p;
   };
 
@@ -76,7 +82,7 @@ export function initMemory(section) {
     section.querySelector('#memory-clear').hidden = i < 0;
     if (i < 0) return;
     nodes[i].pulse = 1;
-    trail.append(paragraph(nodes[i].title, nodes[i].text));
+    trail.append(paragraph(nodes[i].title, nodes[i].text, null, nodes[i].song));
     emit('memory', i);
   }
   section.querySelector('#memory-clear').addEventListener('click', () => choose(-1));
@@ -115,8 +121,8 @@ export function initMemory(section) {
   let drawn = false; // until the first draw there is no layout to drag in
   const fit = (w, h, dt) => {
     const wide = w > 860;
-    const left = wide ? Math.min(460, w * 0.36) : 16;
-    const right = wide ? 60 : 16;
+    const left = wide && !state.kino ? Math.min(460, w * 0.36) : 16;
+    const right = wide ? (state.kino ? 16 : 60) : 16;
     const top = wide ? 80 : 20;
     const xs = nodes.map((n) => Math.abs(n.x)), ys = nodes.map((n) => Math.abs(n.y));
     // Held still during a drag; afterwards the frame eases to its new size, so nothing jumps.
@@ -185,7 +191,7 @@ export function initMemory(section) {
           shown = k + 1;
           emit('memory-link', { to: hop.to, x: sx(nodes[hop.to]) / w * 2 - 1 });
           nodes[hop.to].pulse = 1;
-          trail.append(paragraph(nodes[hop.to].title, nodes[hop.to].text, l.why));
+          trail.append(paragraph(nodes[hop.to].title, nodes[hop.to].text, l.why, nodes[hop.to].song));
           trail.scrollTo({ top: trail.scrollHeight, behavior: state.reduced ? 'instant' : 'smooth' });
         }
       });
@@ -271,6 +277,15 @@ export function initMemory(section) {
   return {
     frame: view.frame,
     choose,
+    index: (id) => byId[id],
+    /** What the visitor has chosen and woken, and how to bring it back (the cinema borrows the web). */
+    snapshot: () => ({ selected, chain, chainTime, shown, trail: [...trail.childNodes] }),
+    restore(saved) {
+      ({ selected, chain, chainTime, shown } = saved);
+      items.forEach((b, k) => b.setAttribute('aria-pressed', String(k === selected)));
+      section.querySelector('#memory-clear').hidden = selected < 0;
+      trail.replaceChildren(...saved.trail);
+    },
     get selected() { return selected; },
     positions: () => nodes.map((n) => ({ x: sx(n), y: sy(n) })),
   };
