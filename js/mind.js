@@ -95,7 +95,7 @@ export function initMind(section) {
       }
       ctx.clearRect(0, 0, w, h);
       drawStars(ctx, model, w, h, Math.min(1, w / 600));
-      drawPortrait(ctx, model, { x: w / 2, y: h * 0.49, w, h, grown, time: state.reduced ? 3.3 : time, yaw: 0.16 + turn + (state.reduced ? 0 : Math.sin(time * 0.23) * 0.42) });
+      drawPortrait(ctx, model, { x: w / 2, y: h * 0.49, w, h, grown, time: state.reduced ? 3.3 : time, yaw: 0.06 + turn + (state.reduced ? 0 : Math.sin(time * 0.23) * 0.24) });
     });
     return view;
   }

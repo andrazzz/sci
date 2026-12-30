@@ -15,7 +15,7 @@ const PACE = { hitro: [1.5, 7, 150], tipicno: [0.75, 5, 110], pocasi: [0.32, 4, 
 const DENSITY = { vec: [1700, 0.72, 3], tipicno: [850, 1.1, 3], manj: [330, 2.15, 3], neutral: [640, 1.3, 2] };
 export const GROWTH = [0.14, 0.64, 0.83, 1]; // how much has grown after 0, 1, 2 and 3 tests
 
-const PITCH = 1.02; // seen from above and a little from behind
+const PITCH = 1.22; // seen from above and a little from behind
 
 /** Build the network. `traits` comes from mind-score.js. */
 export function buildPortrait(traits, seed) {
@@ -26,13 +26,17 @@ export function buildPortrait(traits, seed) {
   const wide = 0.94 + rand() * 0.12, long = 0.94 + rand() * 0.12;
   const fold = (x, y, z) => noise3(x * 3.1 + off[0], y * 3.1 + off[1], z * 3.1 + off[2]);
 
-  /** A point of one hemisphere from a direction: flat towards the middle, folded outside. */
+  /**
+   * A point of one hemisphere from a direction: round and folded outside, a flat wall towards the
+   * middle, so that the two halves lie against each other with one narrow furrow between them.
+   */
   function surface(side, dx, dy, dz, depth) {
     const out = dx * side > 0;
-    const ax = (out ? 0.66 : 0.44) * wide;
+    // How far from the hemisphere's own axis, sideways: outwards as it goes, inwards up to the wall.
+    const sideways = out ? dx * 0.66 * wide : -side * 0.35 * Math.min(1, Math.abs(dx) * 1.8) ** 0.6;
     const taper = 1 - 0.14 * Math.max(0, -dz); // the forehead a little narrower
     const r = depth * (1 + 0.075 * noise3(dx * 2.4 + off[1], dy * 2.4 + off[2], dz * 2.4 + side * 7));
-    return [side * 0.56 + dx * ax * r * taper, dy * (dy > 0 ? 0.7 : 0.45) * r, dz * 1.18 * long * r];
+    return [side * 0.41 + sideways * (out ? r * taper : 1), dy * (dy > 0 ? 0.7 : 0.45) * r, dz * 1.18 * long * r];
   }
   const direction = () => {
     const u = rand() * 2 - 1, a = rand() * Math.PI * 2, s = Math.sqrt(1 - u * u);
@@ -125,7 +129,7 @@ export function buildPortrait(traits, seed) {
     bridges.push({ points, colour: colourIndex, width, born: 0.45 + rand() * 0.25 });
   };
   const kind = traits.bridge || 'neutral';
-  const inside = (side, y, z) => [side * (0.42 + rand() * 0.22), y, z];
+  const inside = (side, y, z) => [side * (0.22 + rand() * 0.24), y, z];
   if (kind === 'hitro') {
     // Straight bundles, like beams.
     for (let b = 0; b < 7; b++) {
@@ -140,13 +144,13 @@ export function buildPortrait(traits, seed) {
     // Arcs that cross one another.
     for (let b = 0; b < 30; b++) {
       const z1 = -0.85 + rand() * 1.7, z2 = -z1 * (0.5 + rand() * 0.6) + (rand() - 0.5) * 0.3;
-      const h = 0.35 + rand() * 0.75, lean = (rand() - 0.5) * 0.45;
+      const h = 0.2 + rand() * 0.5, lean = (rand() - 0.5) * 0.45;
       bend(inside(-1, 0.3, z1), inside(1, 0.3, z2), (t) => [0, Math.sin(t * Math.PI) * h, Math.sin(t * Math.PI * 2) * lean], b % 3, b % 5 ? 0.9 : 2.2);
     }
   } else if (kind === 'pocasi') {
     // Wide spirals.
     for (let b = 0; b < 9; b++) {
-      const z = -0.75 + b * 0.19, turns = 1.5 + rand() * 1.5, radius = 0.3 + rand() * 0.32, turn = rand() * 6.28;
+      const z = -0.75 + b * 0.19, turns = 1.5 + rand() * 1.5, radius = 0.24 + rand() * 0.26, turn = rand() * 6.28;
       for (let n = 0; n < 2; n++) {
         bend(inside(-1, 0.42, z), inside(1, 0.42, -z * 0.35), (t) => {
           const r = Math.sin(t * Math.PI) * radius, a = turn + n * Math.PI + t * turns * Math.PI * 2;
@@ -226,7 +230,10 @@ function strokeLine(ctx, points, upto) {
  */
 export function drawPortrait(ctx, m, { x, y, w, h, grown, time, yaw }) {
   cx = x; cy = y;
-  unit = Math.min(w / 2.62, h / 2.5);
+  // Before the first test the brain sleeps: it breathes, slowly.
+  const asleep = !m.traits.done && grown <= GROWTH[0];
+  const breath = asleep ? Math.sin(time * 1.15) : 0;
+  unit = Math.min(w / 2.4, h / 2.82) * (1 + breath * 0.028);
   cosYaw = Math.cos(yaw); sinYaw = Math.sin(yaw);
   const k = unit / 250; // line and dot sizes follow the size of the picture
   const g = grown * 1.08;
@@ -239,17 +246,19 @@ export function drawPortrait(ctx, m, { x, y, w, h, grown, time, yaw }) {
   ctx.globalAlpha = 0.2;
   glowAt(ctx, m.palette[0], cx, cy, unit * (0.5 + 0.68 * grown));
   ctx.globalAlpha = 0.13;
-  project(-0.62, 0, 0); glowAt(ctx, m.palette[1], px, py, unit * 0.68 * grown);
-  project(0.62, 0, 0); glowAt(ctx, m.palette[2], px, py, unit * 0.68 * grown);
+  project(-0.45, 0, 0); glowAt(ctx, m.palette[1], px, py, unit * 0.68 * grown);
+  project(0.45, 0, 0); glowAt(ctx, m.palette[2], px, py, unit * 0.68 * grown);
 
-  // Folds: faint where nothing has grown yet, so the shape to come can be guessed.
+  // Folds: faint where nothing has grown yet, so the shape to come can be guessed; on the sleeping
+  // brain they glow and fade with its breath.
   for (let i = 0; i < m.folds.length; i++) {
     const f = m.folds[i];
     const a = clamp((g - f.born) * 3, 0, 1);
     ctx.strokeStyle = m.palette[f.colour];
     strokeLine(ctx, f.points, f.points.length / 3);
-    ctx.globalAlpha = 0.05 + 0.07 * a; ctx.lineWidth = 6 * k; ctx.stroke();
-    ctx.globalAlpha = 0.07 + 0.34 * a; ctx.lineWidth = 1.2 * k; ctx.stroke();
+    const dream = asleep ? 1 + breath * 0.3 : 0;
+    ctx.globalAlpha = 0.05 + 0.07 * a + 0.015 * dream; ctx.lineWidth = 6 * k; ctx.stroke();
+    ctx.globalAlpha = 0.07 + 0.34 * a + 0.085 * dream; ctx.lineWidth = 1.2 * k; ctx.stroke();
   }
 
   // Neurons to the screen.
@@ -282,6 +291,31 @@ export function drawPortrait(ctx, m, { x, y, w, h, grown, time, yaw }) {
     const twinkle = 0.86 + 0.14 * Math.sin(time * 1.7 + m.phase[i]);
     ctx.globalAlpha = clamp(0.62 + sz[i] * 0.3, 0.25, 1) * Math.min(1, age) * twinkle * (m.count > 1200 ? 0.8 : 1);
     glowAt(ctx, m.palette[m.colour[i]], sx[i], sy[i], 6.2 * m.big[i] * fresh * k * (1 + sz[i] * 0.16));
+  }
+
+  // Asleep: where the neurons will grow there are seeds, a few of them stirring in turn.
+  if (asleep) {
+    for (let i = 0; i < count; i += 2) {
+      const stir = Math.max(0, Math.sin(time * 0.7 + m.phase[i] * 3)) ** 8;
+      ctx.globalAlpha = 0.2 + 0.1 * breath + stir * 0.7;
+      glowAt(ctx, m.palette[m.colour[i]], sx[i], sy[i], (3.4 + stir * 9) * k * (1 + sz[i] * 0.16));
+    }
+    // Soft rings leave the core with every breath, and small lights rise from it like dreams.
+    project(0, -0.1, 0.2);
+    for (let i = 0; i < 2; i++) {
+      const u = (time * 0.183 + i / 2) % 1;
+      ctx.strokeStyle = m.palette[i + 1];
+      ctx.globalAlpha = 0.3 * Math.sin(u * Math.PI);
+      ctx.lineWidth = 1.4 * k;
+      ctx.beginPath();
+      ctx.ellipse(px, py, unit * (0.1 + u * 0.75), unit * (0.1 + u * 0.82), 0, 0, Math.PI * 2);
+      ctx.stroke();
+    }
+    for (let i = 0; i < 14; i++) {
+      const u = (time * 0.07 + i * 0.618) % 1;
+      ctx.globalAlpha = 0.75 * Math.sin(u * Math.PI);
+      glowAt(ctx, m.palette[i % 4], px + Math.sin(u * 5 + i * 2.4) * unit * (0.12 + u * 0.5), py - u * unit * 1.25, (5 + (i % 4) * 2) * k);
+    }
   }
 
   // Bridges, drawn from one side to the other as they grow.

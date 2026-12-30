@@ -2,7 +2,7 @@
 
 /* ---- The section ---- */
 .mind { padding: 90px var(--edge) 60px; }
-.mind-inner { display: grid; grid-template-columns: minmax(300px, 440px) 1fr; gap: 28px 40px; align-items: start; max-width: 1280px; margin: 0 auto; }
+.mind-inner { display: grid; grid-template-columns: minmax(300px, 440px) 1fr; grid-template-rows: auto 1fr; gap: 18px 40px; align-items: start; max-width: 1280px; margin: 0 auto; }
 .mind-head { grid-column: 1; }
 .mind-figure { grid-column: 2; grid-row: 1 / span 2; margin: 0; text-align: center; min-width: 0; }
 .mind-all-facts { grid-column: 1; }
@@ -85,7 +85,7 @@
 @media (max-width: 860px) {
   .mind { padding: 80px var(--edge) 40px; }
   .mind-inner { display: flex; flex-direction: column; align-items: stretch; padding-right: 8px; }
-  #portrait { height: min(54svh, 440px); }
+  #portrait { height: min(46svh, 380px); }
   .stroop-answers { grid-template-columns: repeat(2, 1fr); }
 }
 @media (max-height: 560px) {

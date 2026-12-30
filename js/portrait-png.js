@@ -44,7 +44,7 @@ export async function paintPoster(model, { title, sentence, rows, stamp, date, g
   }
   ctx.setLineDash([]);
   ctx.globalAlpha = 1;
-  drawPortrait(ctx, model, { x: W / 2, y: 860, w: 1620, h: 1350, grown, time: 3.3, yaw: 0.16 });
+  drawPortrait(ctx, model, { x: W / 2, y: 860, w: 1620, h: 1350, grown, time: 3.3, yaw: 0.06 });
 
   const write = (text, x, y) => { written.push(text); ctx.fillText(text, x, y); };
   ctx.textAlign = 'center';
