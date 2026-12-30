@@ -31,7 +31,7 @@ const begin = async (page) => {
 };
 const picture = async (page, name) => {
   await mkdir(shots, { recursive: true });
-  await page.screenshot({ path: join(shots, `${name}.png`), timeout: 120000 });
+  await page.screenshot({ path: join(shots, `${name}.png`) });
 };
 
 /** Everything the visitor has made or chosen. */
@@ -79,7 +79,7 @@ const visit = async (page) => {
 };
 
 const light = async (page) => {
-  const shot = (await page.screenshot({ timeout: 120000 })).toString('base64');
+  const shot = (await page.screenshot()).toString('base64');
   return page.evaluate(async (data) => {
     const image = new Image();
     image.src = `data:image/png;base64,${data}`;

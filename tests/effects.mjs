@@ -15,7 +15,7 @@ const touching = async (context, page) => {
 };
 /** Mean and near-white share of what is on screen. */
 const light = async (page) => {
-  const shot = (await page.screenshot({ timeout: 120000 })).toString('base64');
+  const shot = (await page.screenshot()).toString('base64');
   return page.evaluate(async (data) => {
     const image = new Image();
     image.src = `data:image/png;base64,${data}`;

@@ -31,26 +31,44 @@ if (!existsSync('/etc/fonts/fonts.conf')) {
   env.FONTCONFIG_FILE = join(dir, 'fonts.conf');
   await writeFile(env.FONTCONFIG_FILE, `<fontconfig><dir>${join(root, 'vendor/fonts')}</dir><cachedir>${dir}</cachedir></fontconfig>`);
 }
-const launch = () => chromium.launch({ env, args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
+// Two kinds of browser. Pages without the 3D scene run with no GPU at all: drawing their flat canvases
+// through the software GPU made every frame tens of times dearer and starved everything beside them.
+const ARGS = {
+  solid: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'],
+  flat: ['--disable-gpu'],
+};
+const launch = (kind) => chromium.launch({ env, args: ARGS[kind] });
+
+// Every page counts its frames: a wait gives up on lack of progress, not on the time of the clock.
+const BEAT = () => { let n = 0; const beat = () => { window.__beat = ++n; requestAnimationFrame(beat); }; requestAnimationFrame(beat); };
+const SLICE = 30000, PATIENCE = { frames: 900, ms: 120000 }, CAP = 900000;
 
 // What Playwright says when the browser or the page process is gone.
 const CRASH = /has been closed|crashed|Browser closed/i;
 
-/** One group of tests: its own browser, so groups can run side by side. */
-export function createGroup(name, base, { only, log }) {
-  let browser = null;
+/**
+ * One group of tests: its own browsers, so groups can run side by side.
+ * `sharp`: the picture itself is tested, so 3D pages keep their full canvas; elsewhere it has a quarter
+ * of the pixels (the layout is the same). `part` = [k, n]: run every n-th test, for independent ones.
+ */
+export function createGroup(name, base, { only, log, sharp = false, part = null }) {
+  const browsers = {};
+  let ordinal = 0;
+  const closeAll = async () => { for (const kind of Object.keys(browsers)) { await browsers[kind].close().catch(() => {}); delete browsers[kind]; } };
   const result = { passed: 0, failed: 0 };
   const problems = [];
 
   /** Load the site. `init` runs in the page before anything else; `tolerate` skips expected console messages. */
-  async function load(options, { query, init, tolerate, film }) {
-    if (!browser?.isConnected()) browser = await launch(); // one crash must not fail the rest
-    const ctx = await browser.newContext({ viewport: { width: 1440, height: 900 }, ...options });
+  async function load(options, { query, init, tolerate, film, gpu = true }) {
+    const kind = gpu ? 'solid' : 'flat';
+    if (!browsers[kind]?.isConnected()) browsers[kind] = await launch(kind); // one crash must not fail the rest
+    const ctx = await browsers[kind].newContext({ viewport: { width: 1440, height: 900 }, ...(gpu && !sharp ? { deviceScaleFactor: 0.5 } : {}), ...options });
+    ctx.setDefaultTimeout(CAP);
+    await ctx.addInitScript(BEAT);
     // The opening film has its own tests; every other visitor has seen it already.
     if (!film) await ctx.addInitScript(() => { try { localStorage.setItem('mreza-film', '1'); } catch { /* blocked on purpose */ } });
     if (init) await ctx.addInitScript(init);
     const page = await ctx.newPage();
-    page.setDefaultTimeout(120000);
     const report = (text) => { if (!tolerate?.test(text)) problems.push(text); };
     page.on('console', (m) => { if (m.type() === 'error') report(`console: ${m.text()}`); });
     page.on('pageerror', (e) => report(`page: ${e.message}`));
@@ -59,28 +77,29 @@ export function createGroup(name, base, { only, log }) {
     page.on('request', (r) => { if (!r.url().startsWith(base) && !r.url().startsWith('data:')) report(`external: ${r.url()}`); });
     page.on('response', (r) => { if (r.status() >= 400) report(`http ${r.status()}: ${r.url()}`); });
     await page.goto(base + query);
-    await page.waitForSelector('html.ready');
+    await until(page, () => document.documentElement.classList.contains('ready'));
     return { page, context: ctx };
   }
 
   // This server has no system fonts, and Chromium sometimes dies while it starts or opens a page.
   // Only that is tried again, and said out loud. A test that has begun is never repeated.
-  async function open(options = {}, { query = '?q=high', init, tolerate, film } = {}) {
+  async function open(options = {}, { query = '?q=high', init, tolerate, film, gpu } = {}) {
     for (let attempt = 1; ; attempt++) {
       const before = problems.length;
-      try { return await load(options, { query, init, tolerate, film }); }
+      try { return await load(options, { query, init, tolerate, film, gpu }); }
       catch (error) {
         if (attempt === 3 || !CRASH.test(error.message)) throw error;
         log(`RETRY [${name}] the browser crashed while starting or opening the page (attempt ${attempt} of 3): ${error.message.split('\n')[0]}`);
         problems.length = before;
-        await browser?.close().catch(() => {});
-        browser = null;
+        await closeAll();
       }
     }
   }
 
-  async function test(title, fn) {
+  /** `always`: a check of the whole group, run by every part of it. */
+  async function test(title, fn, { always = false } = {}) {
     if (only && !title.includes(only) && !name.includes(only)) return;
+    if (part && !always && ordinal++ % part[1] !== part[0]) return;
     const started = Date.now();
     const seconds = () => `${((Date.now() - started) / 1000).toFixed(0)} s`;
     try { await fn(); result.passed++; log(`ok    [${name}] ${title} (${seconds()})`); }
@@ -89,12 +108,30 @@ export function createGroup(name, base, { only, log }) {
 
   return {
     name, open, test, problems, result,
-    close: async () => { await browser?.close(); },
+    close: closeAll,
   };
 }
 
 export const read = (page, expr) => page.evaluate(expr);
-export const until = (page, expr) => page.waitForFunction(expr, null, { polling: 200 });
+/**
+ * Wait for a condition as long as the page keeps drawing: give up when it has drawn many frames (and a
+ * long while has passed) without the condition coming true, or when it draws none at all.
+ */
+export async function until(page, expr, polling = 200) {
+  const started = Date.now();
+  const beat = () => page.evaluate(() => window.__beat ?? 0).catch(() => 0);
+  let first = null;
+  for (;;) {
+    try { return await page.waitForFunction(expr, null, { polling, timeout: SLICE }); }
+    catch (error) {
+      if (error.name !== 'TimeoutError') throw error;
+      const now = await beat();
+      first ??= now;
+      const long = Date.now() - started;
+      if (long > CAP || (long > PATIENCE.ms && now - first > PATIENCE.frames) || (long > PATIENCE.ms && now === first)) throw error;
+    }
+  }
+}
 export const settle = (page, ms = 3500) => page.waitForTimeout(ms);
 export const frames = (page, n = 2) => page.evaluate((n) => new Promise((done) => {
   const next = (k) => (k ? requestAnimationFrame(() => next(k - 1)) : done());
@@ -112,6 +149,7 @@ export const phone = { viewport: { width: 390, height: 844 }, hasTouch: true, is
 
 // Options for pages that test only the flat parts: without the 3D scene they run many times faster.
 export const flat = {
+  gpu: false,
   init: () => {
     const get = HTMLCanvasElement.prototype.getContext;
     HTMLCanvasElement.prototype.getContext = function (type, ...a) { return type.startsWith('webgl') ? null : get.call(this, type, ...a); };

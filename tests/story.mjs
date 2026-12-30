@@ -18,7 +18,7 @@ const touching = async (context, page) => {
 const centre = async (page, selector) => { const b = await page.locator(selector).boundingBox(); return { x: b.x + b.width / 2, y: b.y + b.height / 2 }; };
 /** Mean and near-white share of what is on screen. */
 const light = async (page) => {
-  const shot = (await page.screenshot({ timeout: 120000 })).toString('base64');
+  const shot = (await page.screenshot()).toString('base64');
   return page.evaluate(async (data) => {
     const image = new Image();
     image.src = `data:image/png;base64,${data}`;
@@ -41,7 +41,7 @@ export async function filmTests({ open, test }) {
   const first = (options = {}, extra = {}) => open(options, { film: true, ...extra });
 
   await test('first visit: the film runs through its six captions and ends on the assembled brain', async () => {
-    const { page, context } = await first();
+    const { page, context } = await first({ deviceScaleFactor: 1 }); // its light is measured
     assert.equal(await filming(page), true);
     assert.equal(await page.isVisible('#film-skip'), true);
     assert.equal(await page.getAttribute('#film-skip', 'aria-label'), 'Preskoči uvodni film');
@@ -518,8 +518,8 @@ export async function flatFragments({ open, test }) {
   });
 }
 
-const stored = (value) => ({ init: `try { if (!sessionStorage.getItem('set')) { localStorage.setItem('mreza-diary', ${JSON.stringify(value)}); sessionStorage.setItem('set', '1'); } } catch {}`, tolerate: /WebGL/ });
-const flatStored = (value) => ({ init: `(${flat.init.toString()})(); ${stored(value).init}`, tolerate: /WebGL/ });
+const stored = (value) => ({ init: `try { if (!sessionStorage.getItem('set')) { localStorage.setItem('mreza-diary', ${JSON.stringify(value)}); sessionStorage.setItem('set', '1'); } } catch {}`, tolerate: /WebGL/, gpu: false });
+const flatStored = (value) => ({ init: `(${flat.init.toString()})(); ${stored(value).init}`, tolerate: /WebGL/, gpu: false });
 const all = FRAGMENTS.map((f) => f.id);
 
 export async function diaryTests({ open, test }) {
@@ -576,7 +576,7 @@ export async function diaryTests({ open, test }) {
   });
 
   await test('with storage blocked the hunt works and the diary says it will not remember', async () => {
-    const { page, context } = await open({}, { init: `(${flat.init.toString()})(); Object.defineProperty(window, 'localStorage', { get() { throw new Error('blocked'); } });`, tolerate: /WebGL/ });
+    const { page, context } = await open({}, { init: `(${flat.init.toString()})(); Object.defineProperty(window, 'localStorage', { get() { throw new Error('blocked'); } });`, tolerate: /WebGL/, gpu: false });
     await page.evaluate(() => window.__mreza.mystery.find('d1'));
     await openDiary(page);
     assert.ok((await page.textContent('#diary-dialog')).includes(DIARY.unsaved));

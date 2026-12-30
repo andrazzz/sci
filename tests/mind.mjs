@@ -17,7 +17,7 @@ const run = (page, expr) => page.evaluate(`window.__mreza.mind.run.${expr}`);
 const phase = (page, value) => page.waitForFunction((v) => window.__mreza.mind.run?.phase === v, value, { polling: 'raf' });
 const picture = async (page, name) => {
   await mkdir(shots, { recursive: true });
-  await page.screenshot({ path: join(shots, `${name}.png`), timeout: 120000 });
+  await page.screenshot({ path: join(shots, `${name}.png`) });
 };
 const start = async (page, id) => {
   await toMind(page);
@@ -239,7 +239,7 @@ export async function mindTests({ open, test }) {
     await picture(page, 'mind-empty');
     await context.close();
     for (const [count, r] of [[1, { odziv: { ms: 215 } }], [2, { odziv: { ms: 215 }, spomin: { n: 8 } }], [3, FAST]]) {
-      const made = await open({}, { ...stored(r, noGL), tolerate: /WebGL/ });
+      const made = await open({}, { ...stored(r, noGL), tolerate: /WebGL/, gpu: false });
       await toMind(made.page);
       assert.equal(await read(made.page, () => window.__mreza.mind.grown), [0.14, 0.64, 0.83, 1][count]);
       assert.equal(await made.page.textContent('#mind-partial'), count < 3 ? MIND.partial(count) : '');
@@ -249,7 +249,7 @@ export async function mindTests({ open, test }) {
 
   await test('very different results draw measurably different brains; the same results the same one', async () => {
     const draw = async (r) => {
-      const { page, context } = await open({ reducedMotion: 'reduce' }, { ...stored(r, noGL), tolerate: /WebGL/ });
+      const { page, context } = await open({ reducedMotion: 'reduce' }, { ...stored(r, noGL), tolerate: /WebGL/, gpu: false });
       const pixels = await page.evaluate(async () => {
         const big = await window.__mreza.mind.poster();
         const small = document.createElement('canvas');
@@ -305,7 +305,7 @@ export async function mindTests({ open, test }) {
   }
 
   await test('results stay in this browser, survive a reload and can be deleted', async () => {
-    const { page, context } = await open({}, { ...stored(MIDDLE, noGL), tolerate: /WebGL/ });
+    const { page, context } = await open({}, { ...stored(MIDDLE, noGL), tolerate: /WebGL/, gpu: false });
     await toMind(page);
     await page.reload();
     await page.waitForSelector('html.ready');
@@ -324,12 +324,12 @@ export async function mindTests({ open, test }) {
 
   await test('damaged storage starts anew; blocked storage still plays and says so', async () => {
     for (const bad of ['{{{', 'null', '{"results":{"odziv":{"ms":-5},"spomin":"7"}}']) {
-      const { page, context } = await open({}, { init: `${noGL} localStorage.setItem('mreza-mind', ${JSON.stringify(bad)});`, tolerate: /WebGL/ });
+      const { page, context } = await open({}, { init: `${noGL} localStorage.setItem('mreza-mind', ${JSON.stringify(bad)});`, tolerate: /WebGL/, gpu: false });
       assert.deepEqual(await read(page, () => window.__mreza.mind.store.results), {}, bad);
       assert.equal(await page.textContent('#mind-sentence'), MIND.empty);
       await context.close();
     }
-    const { page, context } = await open({}, { init: `${noGL} Object.defineProperty(window, 'localStorage', { get() { throw new Error('blocked'); } });`, tolerate: /WebGL/ });
+    const { page, context } = await open({}, { init: `${noGL} Object.defineProperty(window, 'localStorage', { get() { throw new Error('blocked'); } });`, tolerate: /WebGL/, gpu: false });
     await start(page, 'spomin');
     await playSpan(page, 2, (i) => page.locator('.spot').nth(i).click());
     await page.click('#lab-abort');

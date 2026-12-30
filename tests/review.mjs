@@ -387,17 +387,19 @@ export const filmRoad = (page, kind, index, { fps = 30, at: pace } = {}) => page
 }, [kind, index, fps, pace]);
 
 export async function flashTests({ open, test }) {
-  for (const [name, options, roads] of [
-    ['every journey and cable', { viewport: { width: 400, height: 250 } }, [...JOURNEYS.map((_, j) => ['journey', j]), ...CONNECTIONS.map((_, k) => ['cable', k])]],
-    ['the journeys on a phone', { ...phone, viewport: { width: 195, height: 422 } }, JOURNEYS.map((_, j) => ['journey', j])],
+  const desktop = { viewport: { width: 400, height: 250 } };
+  // The loop of the first journey is the hardest stretch: there also at the speeds below the top.
+  for (const [name, options, roads, speeds] of [
+    ['every journey', desktop, JOURNEYS.map((_, j) => ['journey', j]), [100, 200]],
+    ['every cable', desktop, CONNECTIONS.map((_, k) => ['cable', k]), []],
+    ['the journeys on a phone', { ...phone, viewport: { width: 195, height: 422 } }, JOURNEYS.map((_, j) => ['journey', j]), [100, 200]],
   ]) {
     await test(`at top speed no more than two flashes a second and no jump: ${name}`, async () => {
       const { page, context } = await open(options);
       await ready(page);
       const found = [];
       for (const [kind, i] of roads) found.push(await filmRoad(page, kind, i));
-      // The loop of the first journey is the hardest stretch: there also at the speeds below the top.
-      for (const at of [100, 200]) found.push(await filmRoad(page, 'journey', 0, { at }));
+      for (const at of speeds) found.push(await filmRoad(page, 'journey', 0, { at }));
       const most = Math.max(...found.map((r) => r.flashes)), jump = Math.max(...found.map((r) => r.jump));
       console.log(`      ${found.length} roads, ${found.reduce((a, r) => a + r.frames, 0)} pictures: at most ${most} flashes a second, largest jump ${jump.toFixed(3)}, brightest picture ${Math.max(...found.map((r) => r.brightest))}`);
       for (const r of found) {
